@@ -1,4 +1,10 @@
 
+=== Lettering ===
+Special Elite by Astigmatic, Apache License 2.0.
+Nothing You Could Do by Kimberly Geswein, copyright (c) 2010, SIL Open Font License 1.1.
+Full licence texts: Fonts/LICENSES.txt.
+=== Icons ===
+The button pictures on screen are drawn by the game's own code. The app icon is a render of this game's own ghost.
 === Models, surfaces, night sky: Poly Haven (polyhaven.com), CC0 1.0 ===
 === Sounds: OpenGameArt.org, CC0 1.0, listed one by one in Audio/SOURCES.txt ===
 === Bodies, faces, hair and motion capture: Microsoft Rocketbox Avatar Library ===
