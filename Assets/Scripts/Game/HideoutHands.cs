@@ -4,11 +4,13 @@ namespace Phasmo
     /// <summary>
     /// Your own arms, as the camera sees them. Friends see the shot exactly as it was captured; seen from inside your own head
     /// it would be out of sight at the waist and then fill the screen, so while you hold or shoot the arms are carried
-    /// where the ball can be watched up past the right of the rim to the release. Dribbling stays on the real floor.
+    /// where the ball can be watched up past the right of the rim to the release. A dribble at your hip would be out of
+    /// sight too, so it is carried up into the bottom of the view, and settles onto the real floor as you look down at it.
     /// </summary>
     public sealed partial class Hideout
     {
-        float armsView, armsGone, armsAside, lift;
+        float armsView, armsGone, armsAside, dribbleView, lift;
+        string dribbled = "dribble";
         /// <summary>The shoulders seen from the ball through the shot (seconds, right, up, forward), from shot.py's poses.</summary>
         static readonly float[,] Shoulders = { { 0, -.05f, .31f, -.2f }, { .133f, -.07f, .33f, -.24f }, { .267f, -.08f, .3f, -.26f }, { .367f, -.11f, .05f, -.29f }, { .433f, -.12f, -.04f, -.3f }, { .5f, -.15f, -.22f, -.28f }, { .567f, -.16f, -.34f, -.26f }, { .667f, -.17f, -.52f, -.34f } };
         /// <summary>Where the ball rides in view: seconds, then right, up and forward of the camera.</summary>
@@ -36,14 +38,26 @@ namespace Phasmo
             var player = Player.I; var cam = player.Cam.transform; var yaw = Quaternion.Euler(0, player.Yaw, 0);
             bool shot = mine.Gun; var name = mine.ClipName;
             armsView = Mathf.MoveTowards(armsView, shot || name == "hold" ? 1 : 0, dt * 5);
-            // on the floor where you stand; the dribble a little further out, so the top of it can be seen
-            var world = player.transform.position - yaw * Vector3.forward * .1f;
-            if (name == "dribble" || name == "walkball") world += yaw * new Vector3(-.03f, 0, .24f);
+            // on the floor where you stand
+            var world = player.transform.position - yaw * Vector3.forward * .1f; var stance = yaw;
+            bool dribbling = name == "dribble" || name == "walkball"; if (dribbling) dribbled = name;
+            dribbleView = Mathf.MoveTowards(dribbleView, dribbling ? 1 : 0, dt * 5);
+            if (dribbleView > 0)
+            {
+                // eyes on the rim: the arms tip back about the top of the bounce, low and right. Eyes down: the real floor.
+                float down = Mathf.DeltaAngle(0, cam.eulerAngles.x), k = Mathf.SmoothStep(0, 1, (50 - down) / 30);
+                var tipped = Quaternion.AngleAxis(-Mathf.Lerp(down, 50, k), cam.right) * cam.rotation;
+                var top = BallerRig.BallTop(dribbled);
+                var real = cam.InverseTransformDirection(world + yaw * top - cam.position);
+                var carried = cam.TransformPoint(Vector3.Lerp(real, new Vector3(.25f, -.24f, .66f), k)) - tipped * top;
+                float d = Mathf.SmoothStep(0, 1, dribbleView);
+                world = Vector3.Lerp(world, carried, d); stance = Quaternion.Slerp(yaw, tipped, d);
+            }
             float release = shot ? mine.ReleaseAt : 0, t = shot ? Mathf.Min(mine.Clock, release) : 0;
             var anchor = BallerRig.BallIn(shot ? name : "hold", t);
             // swing the arms about the ball until the shoulders are below and behind it
             var seen = cam.InverseTransformDirection(yaw * Along(Shoulders, t));
-            float swing = Mathf.Clamp(Mathf.DeltaAngle(Mathf.Atan2(seen.y, seen.z) * Mathf.Rad2Deg, Mathf.Atan2(-.42f, -.26f) * Mathf.Rad2Deg), 0, 57);
+            float swing = Mathf.Clamp(Mathf.DeltaAngle(Mathf.Atan2(seen.y, seen.z) * Mathf.Rad2Deg, Mathf.Atan2(-.42f, -.26f) * Mathf.Rad2Deg), 0, 78);
             var turn = Quaternion.AngleAxis(-swing, cam.right) * yaw;
             var to = cam.TransformPoint(Along(InView, t)) - turn * anchor;
             // after the release the hands move aside and drop out of the way of the flight
@@ -51,7 +65,7 @@ namespace Phasmo
             armsGone = Mathf.MoveTowards(armsGone, shot && !Charging ? Mathf.Clamp01((mine.Clock - release - .15f) / .4f) : 0, dt * 4);
             to += cam.right * (.12f * armsAside) - cam.up * (.6f * Mathf.SmoothStep(0, 1, armsGone));
             float w = Mathf.SmoothStep(0, 1, armsView);
-            mine.transform.SetPositionAndRotation(Vector3.Lerp(world, to, w), Quaternion.Slerp(yaw, turn, w));
+            mine.transform.SetPositionAndRotation(Vector3.Lerp(world, to, w), Quaternion.Slerp(stance, turn, w));
         }
     }
 }

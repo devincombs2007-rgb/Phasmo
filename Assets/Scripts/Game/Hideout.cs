@@ -93,7 +93,7 @@ namespace Phasmo
                 if (!mine.Active && code == BallerRig.Empty) mine.gameObject.SetActive(false);
                 else if (mine.Bounced) Sound(sounds[CourtCue.Bounce], mine.BallAt, .3f);
             }
-            if (!mine.gameObject.activeSelf) { armsView = 1; armsGone = .8f; armsAside = 0; }      // next time they come up from below
+            if (!mine.gameObject.activeSelf) { armsView = 1; armsGone = .8f; armsAside = 0; dribbleView = 0; }      // next time they come up from below
             player.Stroll(dt, Free, Origin + S.V(HideoutLayout.Spawn(M.MeId)), 0, EyeLift(dt), Charging, ball != null);
             if (mine.gameObject.activeSelf) PlaceArms(dt);
 

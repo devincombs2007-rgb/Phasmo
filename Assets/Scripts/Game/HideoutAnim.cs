@@ -167,6 +167,14 @@ namespace Phasmo
             float f = Mathf.Clamp(at * 30, 0, c.Frames - 1); int a = (int)f; return Vector3.Lerp(c.Ball[a], c.Ball[Mathf.Min(c.Frames - 1, a + 1)], f - a);
         }
 
+        /// <summary>Where the ball is at the top of a clip's bounce.</summary>
+        public static Vector3 BallTop(string name)
+        {
+            var c = Baller.Clip(name); if (c == null) return new Vector3(.12f, 1.1f, .35f);
+            var top = c.Ball[0]; foreach (var at in c.Ball) if (at.y > top.y) top = at;
+            return top;
+        }
+
         void Frame(out int a, out int b, out float t)
         {
             float f = Mathf.Max(0, time * 30);
