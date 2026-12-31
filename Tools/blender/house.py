@@ -106,7 +106,7 @@ def grass():
     p=Part("grass"); r=random.Random(31); t={"grass_blade":bmesh.new(),"grass_dry":bmesh.new()}; n=0
     while n<15500:
         x,y=r.gauss(7,9),r.gauss(-2,9)
-        if -1.0<x<15.0 and -3.2<y<12 or abs(x-7)<1.25+.25*math.sin(y*1.7) and y<0 or not(-13<x<27 and -17<y<20) or abs(x-HOUSE["truckX"])<1.4 and abs(y-HOUSE["truckZ"])<2.7: continue
+        if -1.0<x<15.0 and -3.2<y<12 or abs(x-7)<1.25+.25*math.sin(y*1.7) and y<0 or not(-13<x<27 and -17<y<20) or -20.2<x<-10.8 and -3.2<y<10.2 or abs(x-HOUSE["truckX"])<1.4 and abs(y-HOUSE["truckZ"])<2.7: continue
         n+=1; tuft=math.sin(x*1.3)*math.cos(y*1.1); H0=r.uniform(.10,.30)*(1.25+.8*tuft); a=r.uniform(0,6.3); w=r.uniform(.004,.009); b=r.uniform(.2,.75)*H0; d=Vector((math.cos(a),math.sin(a),0)); s=Vector((-d.y,d.x,0))*w; g=-.43 if(-4<x<18 and -12<y<14) else -.43+.35*math.sin(x*.21)*math.cos(y*.17)+.012*max(0,abs(x-7)-14)**1.6; o=Vector((x,y,g)); m=o+d*b*.35+Vector((0,0,H0*.62)); e=o+d*b+Vector((0,0,H0)); q=t["grass_dry" if r.random()<.42 else "grass_blade"]; v=[q.verts.new(c) for c in(o-s,o+s,m+s*.7,m-s*.7,e)]; q.faces.new((v[0],v[1],v[2],v[3])); q.faces.new((v[3],v[2],v[4]))
     for k,q in t.items():
         ge=bmesh.ops.duplicate(q,geom=q.verts[:]+q.edges[:]+q.faces[:]); bmesh.ops.reverse_faces(q,faces=[f for f in ge["geom"] if isinstance(f,bmesh.types.BMFace)]); p._add(q,k,Matrix())
@@ -119,12 +119,9 @@ def shell():
     side(p,"siding","x",0,-h,X+h,-1,-.4,C+.2,False); side(p,"siding","x",Z,-h,X+h,1,-.4,C+.2,False); side(p,"siding","z",0,-h,Z+h,-1,-.4,C+.2,False); side(p,"siding","z",X,-h,Z+h,1,-.4,C+.2,False)
     for l in(0,5,Z,4.5,7): reveals(p,"x",l)
     for l in(0,6,8,X,11): reveals(p,"z",l)
-    # curtains
-    r=random.Random(4)
+    # curtain rods (the cloth is hung by the game, so it can move)
     for w in H["windows"]:
         ins=1 if (w["z"] if w["axis"]=="x" else w["x"])<1 else -1; ax=w["axis"]; ln=(w["z"] if ax=="x" else w["x"])+ins*(W/2+.07); u0=w["x"] if ax=="x" else w["z"]; Q=lambda u,d,z:(u,ln+ins*d,z) if ax=="x" else (ln+ins*d,u,z); p.tube("brass",[Q(u0-w["width"]/2-.2,0,2.28),Q(u0+w["width"]/2+.2,0,2.28)],.011)
-        for s in(-1,1):
-            wd=w["width"]*r.uniform(.24,.42); p.sheet("fabric_cream",lambda u,v:Q(u0+s*(w["width"]/2+.16)-s*u*wd*(1-.15*math.sin(v*3)),.03*math.sin(u*34)*(.5+.5*v),2.27-v*(1.62+.05*math.sin(u*7))),34,8)
     # picture frames
     for u,ax,ln,f,z,w,h2,k,t in ((1.15,"z",6,1,1.58,.36,.44,"dc_photo0",0),(3.95,"z",8,-1,1.6,.46,.46,"dc_photo2",4),(7.35,"z",8,-1,1.62,.32,.40,"dc_photo3",-2),(6.7,"z",6,1,1.6,.46,.38,"dc_photo1",0),(3.6,"z",14,-1,1.6,.42,.52,"dc_photo1",3),(1.6,"z",0,1,1.62,.40,.48,"dc_photo2",-3)):
         y=ln+f*(W/2+.013); c=(u,y,z) if ax=="x" else (y,u,z); rx=(t*(-f),0,0) if ax=="z" else (0,t*f,0)
@@ -144,13 +141,14 @@ def outside():
     a=[(3,-2.95,2.35),(11,-2.95,2.35),(11,0,2.95),(3,0,2.95)]; p.quad("roof",*a); p.quad("blue_paint",*[(x,y,z-.05) for x,y,z in a][::-1]); p.box("white_paint",(7,-2.5,2.5),(7.6,.08,.16))
     for x0,x1 in((3.5,5.7),(8.3,10.4)): [p.box("white_paint",((x0+x1)/2,-2.45,z),(x1-x0,.05,.05)) for z in(.85,.18)]; [p.box("white_paint",(x0+.2+.16*i,-2.45,.5),(.03,.03,.66),bevel=.003) for i in range(int((x1-x0-.2)/.16))]
     for i in range(3): p.box("old_wood",(7,-2.75-.3*i,-.12-.13*i),(1.6,.32,.05))
-    n=26; gx=lambda u:-22+u*58; gy=lambda v:-26+v*56; hg=lambda x,y:-.42 if (-4<x<18 and -12<y<14) else -.42+.35*math.sin(x*.21)*math.cos(y*.17)+.012*max(0,abs(x-7)-14)**1.6
+    n=26; gx=lambda u:-22+u*58; gy=lambda v:-26+v*56; hg=lambda x,y:-.42 if (-4<x<18 and -12<y<14) else min(-.06 if (-21.5<x<-9.6 and -4.5<y<11.5) else 9,-.42+.35*math.sin(x*.21)*math.cos(y*.17)+.012*max(0,abs(x-7)-14)**1.6)   # kept under the barn floor
     p.sheet("grass",lambda u,v:(gx(u),gy(v),hg(gx(u),gy(v))),44,44,two=False); p.sheet("gravel",lambda u,v:(7+(u-.5)*(2.0+v*4)+math.sin(v*4)*.4,-3.1-v*22,-.40+.0*u),6,24,two=False)
     spots=[]; k=0
     while len(spots)<34 and k<900:
         k+=1; x,y=r.uniform(-20,34),r.uniform(-24,28)
         if -3.5<x<17.5 and -11<y<14 or abs(x-7)<4.5 and y<0 or any((x-a)**2+(y-b)**2<7 for a,b in spots): continue
         spots.append((x,y))
+    spots=[(x,y) for x,y in spots if not(-21.5<x<-9.5 and -5<y<12) and not(-9.5<x<-5 and 12.5<y<17) and not(-3<x<3.6 and 13.5<y<18)]      # not through the barn, the wind pump or the graves
     def branch(q,d,l,rad,dep):
         pts=[q]; 
         for i in range(4): d=(d+Vector((r.uniform(-.28,.28),r.uniform(-.28,.28),r.uniform(-.1,.16)))).normalized(); pts.append(pts[-1]+d*l/4)

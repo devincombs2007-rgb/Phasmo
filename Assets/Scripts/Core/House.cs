@@ -9,10 +9,14 @@ namespace Phasmo.Core
     [Serializable] public class WindowDef { public string axis; public float x, z, width; }
     [Serializable] public class Furniture { public string kind; public float x, z, rot, sx, sz; public bool hide; }
     [Serializable] public class LightDef { public string room; public float x, z, sx, sz, sr; }
+    /// <summary>A model set down or hung up somewhere that isn't furniture the ghost has to walk round.</summary>
+    [Serializable] public class Prop { public string kind; public float x, y, z, rot; }
+    /// <summary>An unseen box you can't walk through: centre and size.</summary>
+    [Serializable] public class Block { public float x, y, z, sx, sy, sz; }
     [Serializable] public class House
     {
         public float ceiling, wall, doorHeight, windowSill, windowTop, spawnX, spawnZ, truckX, truckZ, fuseX, fuseZ;
-        public Room[] rooms; public DoorDef[] doors; public WindowDef[] windows; public Furniture[] furniture; public LightDef[] lights;
+        public Room[] rooms; public DoorDef[] doors; public WindowDef[] windows; public Furniture[] furniture; public LightDef[] lights; public Prop[] props; public Block[] blocks;
         public Room RoomAt(float x, float z) { foreach (var r in rooms) if (r.Has(x, z)) return r; return null; }
         public Room RoomNamed(string n) { foreach (var r in rooms) if (r.name == n) return r; return null; }
     }

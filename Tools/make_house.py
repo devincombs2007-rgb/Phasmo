@@ -1,5 +1,5 @@
 # Single source of truth for the farmhouse. Blender builds from it, Unity plays from it.
-import json, os
+import json, os, math
 R=lambda n,x0,z0,x1,z1,wall,floor:dict(name=n,x0=x0,z0=z0,x1=x1,z1=z1,wall=wall,floor=floor)
 rooms=[R("Hallway",6,0,8,11,"wallpaper_green","wood_floor"),R("Living Room",0,0,6,5,"wallpaper_red","wood_floor"),
 R("Kitchen",0,5,6,11,"plaster","tile_floor"),R("Bedroom",8,0,14,4.5,"wallpaper_blue","wood_floor"),
@@ -19,6 +19,22 @@ F("bed",12.9,1.6,270,2.1,1.7),F("nightstand",13.7,.45,270,.5,.5),F("wardrobe",9.
 F("tub",10.55,5.75,270,.8,1.8),F("toilet",9.7,6.65,180,.5,.7),F("sink",9.0,4.8,0,.6,.5),
 F("washer",13.6,5.0,270,.7,.7),F("heater",13.6,6.6,270,.6,.6),F("fusebox",11.12,5.8,90),
 F("crib",13.1,10.3,180,1.3,.75),F("rocking_chair",13.1,8.0,300,.8,.9),F("toy_chest",9.0,10.65,180,.9,.5),F("closet",10.9,7.35,0,1.3,.6,True),F("dollhouse",9.9,10.6,180,.6,.45),
-F("hall_table",6.25,5.3,90,.35,1.0),F("coat_rack",7.7,.45,0,.4,.4),F("runner",7,5.5),F("covered",7.0,10.35,180,.6,.55)]
+F("hall_table",6.25,5.3,90,.35,1.0),F("coat_rack",7.7,.45,0,.4,.4),F("runner",7,5.5),F("covered",7.0,10.35,180,.6,.55),
+F("shelves",12.2,6.74,180,.95,.45),F("spinwheel",13.5,4.05,215,.55,.55),F("radiostand",.36,1.4,90,.45,.45)]
 lights=[dict(room=n,x=x,z=z,sx=sx,sz=sz,sr=sr) for n,x,z,sx,sz,sr in [("Hallway",7,3.2,6.1,.9,90),("Living Room",3,2.5,5.9,3.3,270),("Kitchen",3.4,8.1,5.9,7.2,270),("Bedroom",11,2.4,8.1,1.4,90),("Bathroom",9.5,5.7,8.1,6.5,90),("Utility",12.5,5.8,13.2,4.6,0),("Nursery",11,9,8.1,8.2,90)]]
-json.dump(dict(ceiling=2.7,wall=.16,doorHeight=2.08,windowSill=.85,windowTop=2.1,spawnX=7,spawnZ=-7.2,truckX=11.2,truckZ=-7.6,fuseX=11.2,fuseZ=5.8,rooms=rooms,doors=doors,windows=windows,furniture=furniture,lights=lights),open(os.path.join(os.path.dirname(__file__),"../Assets/Resources/house.json"),"w"),indent=1)
+# ---- outside the house: things with no part in the ghost's map. y is up. Models built in world coordinates sit at 0,0,0.
+def ground(x,z): return -.42 if (-4<x<18 and -12<z<14) else -.42+.35*math.sin(x*.21)*math.cos(z*.17)+.012*max(0,abs(x-7)-14)**1.6
+BF=ground(-15.5,3.5)+.02   # the barn floor
+def P(k,x=0,y=0,z=0,rot=0): return dict(kind=k,x=round(x,3),y=round(y,3),z=round(z,3),rot=rot)
+props=[P("barnstuff"),P("yard"),P("clutter"),
+P("tyreswing",-2.6,ground(-2.6,-8.2)+4.15,-8.25),P("linen",18.75,ground(18.8,2.6)+1.87,2.6),P("barndoor",-13.9,BF-.32,-3.08,-50),P("porchswing",9.3,2.68,-1.2),P("porchlamp",7.85,2.05,-.08),
+P("barnlantern",-15.5,BF+3.24,1.5),P("hookchain",-18.6,BF+3.24,-.5),P("hookchain",-12.3,BF+3.24,3.5),P("hookchain",-12.7,BF+3.24,7.5),P("rotor",-7.4,ground(-7.4,14.6)+6.6,14.25),P("mobile",13.1,1.85,10.3)]
+# invisible boxes that stop the player walking through the bigger things: centre and size
+def B(x,y,z,sx,sy,sz): return dict(x=round(x,3),y=round(y,3),z=round(z,3),sx=sx,sy=sy,sz=sz)
+def On(x,z,sx,sy,sz,base=None): return B(x,(ground(x,z) if base is None else base)+sy/2,z,sx,sy,sz)
+blocks=[On(-18.85,z,2.2,1.4,.12,BF) for z in(.8,3.5,6.2)]+[On(x,z,.18,3.3,.18,BF) for x in(-17.75,-13.25) for z in(-.5,3.5,7.5)]+[
+On(-18.35,7.95,3.0,1.3,.5,BF),On(-14.85,7.95,2.0,1.3,.5,BF),On(-11.45,1.5,.75,.9,2.3,BF),On(-11.6,6.28,.55,.85,1.5,BF),On(-19.15,-2.5,1.4,.9,.75,BF),On(-19.45,5.0,.45,.4,.85,BF),
+On(-11.5,8.6,.45,.65,1.0,BF),On(-11.9,9.5,1.3,.7,.6,BF),On(-12.35,7.05,.6,.5,1.2,BF),
+On(-7.4,14.6,1.9,2.0,1.9),On(-5.9,14.2,1.35,.5,1.35),On(18.4,-2.3,1.65,1.1,1.65),On(12.7,-1.9,1.0,.9,1.05),On(14.55,5.6,.7,.75,2.6),On(15.6,8.2,.55,.5,.55),
+On(-.65,9.6,.65,1.0,.6),B(9.3,.5,-1.15,1.45,1.0,.6),B(4.55,.2,-.42,.6,.45,.5)]
+json.dump(dict(ceiling=2.7,wall=.16,doorHeight=2.08,windowSill=.85,windowTop=2.1,spawnX=7,spawnZ=-7.2,truckX=11.2,truckZ=-7.6,fuseX=11.2,fuseZ=5.8,rooms=rooms,doors=doors,windows=windows,furniture=furniture,lights=lights,props=props,blocks=blocks),open(os.path.join(os.path.dirname(__file__),"../Assets/Resources/house.json"),"w"),indent=1)

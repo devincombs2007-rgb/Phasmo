@@ -50,8 +50,8 @@ namespace Phasmo
             {
                 var c = van.TransformPoint(new Vector3(side == 0 ? -TableX : TableX, 0, TableZ)); ground[side] = Physics.Raycast(c + Vector3.up * 2, Vector3.down, out var h, 6, 1 << World.SolidLayer) ? h.point.y : c.y;
                 var t = new GameObject("gear table").transform; t.SetParent(transform, false); t.SetPositionAndRotation(new Vector3(c.x, ground[side], c.z), van.rotation);
-                var top = Props.Box(t, "old_wood", .74f, .036f, 2.25f, .008f, new Vector3(0, TableTop - .018f, 0)); top.layer = World.SolidLayer; top.AddComponent<BoxCollider>().size = new Vector3(.74f, .036f, 2.25f);
-                for (int x = -1; x <= 1; x += 2) { for (int z = -1; z <= 1; z += 2) Props.Box(t, "black_metal", .035f, TableTop - .036f, .035f, .006f, new Vector3(x * .32f, (TableTop - .036f) / 2, z * 1.04f)); Props.Box(t, "black_metal", .025f, .025f, 2.08f, .006f, new Vector3(x * .32f, .22f, 0)); }
+                Art.Make("geartable", t);
+                var top = new GameObject("top"); top.layer = World.SolidLayer; top.transform.SetParent(t, false); top.transform.localPosition = new Vector3(0, TableTop - .018f, 0); top.AddComponent<BoxCollider>().size = new Vector3(.74f, .036f, 2.25f);
             }
         }
         /// <summary>Where the i-th piece of gear waits, and which way it faces.</summary>
@@ -97,13 +97,13 @@ namespace Phasmo
         Renderer Screen(Vector3 at, float w, float h, Material mat) { var q = GameObject.CreatePrimitive(PrimitiveType.Quad); Destroy(q.GetComponent<Collider>()); q.transform.SetParent(van, false); q.transform.localPosition = at; q.transform.localScale = new Vector3(w, h, 1); var r = q.GetComponent<Renderer>(); r.sharedMaterial = mat; r.shadowCastingMode = ShadowCastingMode.Off; owned.Add(q); return r; }
         void Panels()
         {
-            // A rail across the open back to hang it all on.
-            Fit(Props.Box(van, "black_metal", 1.07f, .03f, .05f, .008f, new Vector3(-.27f, 1.15f, -2.13f))); foreach (var x in new[] { -.8f, .25f }) Fit(Props.Box(van, "black_metal", .03f, .52f, .03f, .006f, new Vector3(x, .9f, -2.11f)));
-            Fit(Props.Box(van, "black_plastic", .56f, .34f, .05f, .012f, new Vector3(-.51f, 1.34f, -2.115f))); feedMat = new Material(Art.Mat("fx_screen")); feedMat.SetTexture("_UnlitColorMap", feedTex); owned.Add(feedMat);
+            // The rail across the open back and both cases are one model; the glass, writing and aiming boxes go on here.
+            Fit(Art.Make("vanrig", van));
+            feedMat = new Material(Art.Mat("fx_screen")); feedMat.SetTexture("_UnlitColorMap", feedTex); owned.Add(feedMat);
             screen = Screen(new Vector3(-.51f, 1.345f, -2.142f), .5f, .281f, Art.Mat("screen")); screenText = Words(new Vector3(-.74f, 1.475f, -2.145f), .0036f, new Color(.55f, 1, .62f), TextAnchor.UpperLeft);
             var hit = new GameObject("monitor"); hit.layer = World.UsableLayer; hit.transform.SetParent(van, false); hit.transform.localPosition = new Vector3(-.51f, 1.34f, -2.13f); var box = hit.AddComponent<BoxCollider>(); box.isTrigger = true; box.size = new Vector3(.56f, .34f, .09f); var u = hit.AddComponent<Gadget>(); u.Kind = Use.Gadget; owned.Add(hit);
             u.Label = () => { int n = Cams().Count; return n == 0 ? "No cameras set up yet" : n == 1 ? "Camera monitor" : "Next camera"; }; u.Press = () => { feed++; feedT = 0; Art.Play("switch", hit.transform.position, .4f, 4, 1.5f); };
-            Fit(Props.Box(van, "black_plastic", .43f, .42f, .045f, .012f, new Vector3(.01f, 1.38f, -2.115f))); Screen(new Vector3(.01f, 1.38f, -2.139f), .39f, .38f, Art.Mat("screen"));
+            Screen(new Vector3(.01f, 1.38f, -2.139f), .39f, .38f, Art.Mat("screen"));
             boardText = Words(new Vector3(-.172f, 1.56f, -2.142f), .003f, new Color(.62f, 1, .68f), TextAnchor.UpperLeft);
             for (int i = 0; i < bars.Length; i++) { var b = GameObject.CreatePrimitive(PrimitiveType.Cube); Destroy(b.GetComponent<Collider>()); b.transform.SetParent(van, false); b.GetComponent<Renderer>().sharedMaterial = Art.Mat("led_green"); b.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off; bars[i] = b.transform; owned.Add(b); }
             Fit(Props.Box(van, "black_metal", 1.6f, .006f, .006f, 0, new Vector3(0, 1.95f, -2.13f)));   // the line the pictures hang from
