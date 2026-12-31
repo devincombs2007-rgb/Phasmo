@@ -21,7 +21,7 @@ namespace Phasmo
         public static void Tick() { if (rumble > 0 && (rumble -= Time.unscaledDeltaTime) <= 0) G?.SetMotorSpeeds(0, 0); }
     }
 
-    public class Player : MonoBehaviour
+    public partial class Player : MonoBehaviour
     {
         public static Player I; public Camera Cam; public Light Torch; public bool TorchOn = true, Locked; public int Hiding = -1; public int Held = -1; public Usable Aim; public Item AimItem; CharacterController body; Vector3 go; float lean, breatheT; float pitch, fall, step, height = World.HeadOut, bob, stamina = 5, torchJitter, hideT; bool crouch, running; public float Stamina01 => stamina / 5; Transform hand; GameObject glove; Vector3 sway; public float Loud; public bool Dead; public float Shake; int slot; float equip = 1, press, shutter, wantedT; int shown = -1, wanted = -1; public Vector3 Head => Cam.transform.position; public float Yaw => transform.eulerAngles.y; float seen;
         Match Mt => Match.I;

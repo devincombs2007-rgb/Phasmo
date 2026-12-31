@@ -68,7 +68,7 @@ namespace Phasmo
                     else Toggle("I'm ready", ready, v => ready = v, "The host starts the job.", "Yes", "Not yet");
                     Add("Settings", () => Open(Panel.Settings)); Add(net == null ? "Back" : "Leave", AskLeave); break;
                 case Page.Results:
-                    if (match != null && match.Hosting) Add("Another job", Again);
+                    if (match != null && match.Hosting) Add("Back to the hideout", Again);
                     Add("Main menu", () => { if (net != null && match != null && match.Mates.Count > 1) AskLeave(); else ToMenu(); }); break;
             }
         }
@@ -216,7 +216,7 @@ namespace Phasmo
             if (Event.current.type != EventType.Repaint) return; GUI.depth = -10;   // above the name tags
             float k = Mathf.Min(Screen.width / 1920f, Screen.height / 1080f); GUI.matrix = Matrix4x4.TRS(new Vector3((Screen.width - 1920 * k) / 2, (Screen.height - 1080 * k) / 2), Quaternion.identity, new Vector3(k, k, 1));
             if (page == Page.Boot) { Ui.Black(1); Ui.Centre("PHASMO", 500, 110, Ui.Bone); Ui.Centre("Opening the house...", 640, 30, Ui.Dim); return; }
-            if (panel == Panel.Settings) DrawSettings(); else if (panel == Panel.HowTo) DrawHowTo(); else if (panel == Panel.Credits) DrawCredits(); else if (page == Page.Play) DrawPlay(); else DrawFront();
+            if (panel == Panel.Settings) DrawSettings(); else if (panel == Panel.HowTo) DrawHowTo(); else if (panel == Panel.Credits) DrawCredits(); else if (page == Page.Play) DrawPlay(); else if (page != Page.Lobby || !DrawHideout()) DrawFront();
             if (keys != null) DrawKeys();
             if (confirm != null) DrawConfirm();
             if (card != null) DrawCard();
@@ -303,7 +303,7 @@ namespace Phasmo
             if (net != null && net.Hosting) Ui.Text("Friends on your network can choose Join. Your address is " + NetLink.LocalAddress() + ".", 920, 590, 880, 28, Ui.Dim);
             Ui.Text("One kind of ghost records your crew during a job and plays your voices back to you. The clips stay in memory and are wiped when the job ends. Nothing is saved.", 920, 690, 860, 28, Ui.Bone);
             Meter(920, 850, 420);
-            Ui.Hints(130, 1030, ("A", "Select"), ("B", net == null ? "Back" : "Leave"));
+            Ui.Hints(130, 1030, ("A", "Select"), ("B", HideoutOpen ? "Walk around" : net == null ? "Back" : "Leave"));
         }
 
         void DrawResults(int at)
@@ -334,12 +334,12 @@ namespace Phasmo
             void Line(string what, string amount, Color c, int size = 28) { Ui.Text(what, 980, r, 600, size, c); Ui.Text(amount, end - 300, r, 300, size, c, null, TextAnchor.UpperRight); r += size + 16; }
             Line(right ? "Right answer" : "Call-out fee", "$" + basePay, Ui.Bone);
             if (died) Line("You died, half the fee", "-$" + lostPay, Ui.Red);
-            Line("Side jobs", "$" + (sidePay - photos), Ui.Bone); if (photos > 0) Line("Photographs", "$" + photos, Ui.Bone); Ui.Box(980, r, end - 980, 2, Ui.Faint); r += 16;
+            Line("Side jobs", "$" + (sidePay - photos), Ui.Bone); if (photos > 0) Line("Photographs", "$" + photos, Ui.Bone); if (contractBonus > 0) Line("Contract bonus", "$" + contractBonus, Ui.Bone); Ui.Box(980, r, end - 980, 2, Ui.Faint); r += 16;
             Line("Paid", "$" + earned, Ui.Bone, 36); Line("In the bank", "$" + money, Ui.Dim, 26);
             Line("Time on the job", TimeSpan.FromSeconds(jobTime).ToString(@"mm\:ss"), Ui.Dim, 26);
             if (prints) van.Prints(1420, 640);
             if (pageT < 1.2f) return;
-            DrawRows(130, 900, 62, 38, at); if (!match.Hosting) Ui.Text("Waiting for the host to pick another job.", 130, 970, 700, 26, Ui.Dim);
+            DrawRows(130, 900, 62, 38, at); if (!match.Hosting) Ui.Text("Waiting for the host to head back.", 130, 970, 700, 26, Ui.Dim);
             Ui.Hints(980, 1030, ("A", "Select"));
         }
 

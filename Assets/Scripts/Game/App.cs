@@ -160,10 +160,11 @@ namespace Phasmo
             else if (keys != null) KeysInput(nav);
             else if (panel != Panel.None) PanelInput(nav);
             else if (page == Page.Play) InPlay(nav);
-            else Front(nav, dt);
+            else if (page != Page.Lobby || !HideoutInput(nav, dt)) Front(nav, dt);
+            HideoutKeep();
             if (page == Page.Play) Track(dt);
             Freeze(page == Page.Play && paused && match && match.Net == null);
-            if (page != Page.Play && page != Page.Results) Cam.transform.rotation = Quaternion.Euler(-3 + Mathf.Sin(Time.time * .21f) * .5f, 12 + Mathf.Sin(Time.time * .13f) * 1.4f, 0);
+            if (page != Page.Play && page != Page.Results && !HideoutOpen) Cam.transform.rotation = Quaternion.Euler(-3 + Mathf.Sin(Time.time * .21f) * .5f, 12 + Mathf.Sin(Time.time * .13f) * 1.4f, 0);
         }
         void SetMood()
         {

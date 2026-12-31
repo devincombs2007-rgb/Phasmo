@@ -19,7 +19,7 @@ namespace Phasmo
 
         public void Begin(int difficulty)
         {
-            if (!Hosting || Running) return; jobSeed = UnityEngine.Random.Range(1, int.MaxValue); var start = new Fx { K = Msg.Start, A = jobSeed, B = difficulty };
+            if (!Hosting || Running) return; jobSeed = NextSeed > 0 ? NextSeed : UnityEngine.Random.Range(1, int.MaxValue); NextSeed = 0; var start = new Fx { K = Msg.Start, A = jobSeed, B = difficulty };
             inJob.Clear(); inJob.Add(MeId); if (Net != null) foreach (var id in Mates.Keys) if (ready.Contains(id)) { inJob.Add(id); Net.Send(Pack(start), true, id); }
             Apply(start);                               // anyone not ready yet is caught up the moment they are
         }

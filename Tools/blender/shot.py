@@ -1,5 +1,5 @@
 # The hideout jumper. Retargets body poses measured from the owner's own jump-shot clips onto the Rocketbox investigator
-# skeleton (same rig as hunter.bytes) and writes Assets/Resources/Models/baller_anim.bytes. The clips and the pose files
+# skeleton (same rig as hunter.bytes) and writes Assets/Resources/Anim/baller.bytes. The clips and the pose files
 # are not in the repository: PHASMO_SHOT=<folder of pose/*.npz> (MediaPipe landmarks, see the notes in LICENSES.txt).
 # Add --preview=<folder> to write stick figures and small renders next to it for checking by eye.
 import sys, os, math, struct, numpy as np
@@ -253,7 +253,7 @@ def write(s, clips, path):
         out += S(name) + struct.pack("<iif", len(frames), int(loop), release)
         for k, _ in frames: out += k
         for _, c in frames: out += struct.pack("<3f", c.x, c.z, c.y)       # Unity axes
-    open(path, "wb").write(out)
+    os.makedirs(os.path.dirname(path), exist_ok=True); open(path, "wb").write(out)
     return len(out)
 
 # ---------------------------------------------------------------- checking by eye (never written into the repository)
@@ -287,7 +287,7 @@ def preview(s, clips, folder):
 
 if __name__ == "__main__":
     s, clips = build()
-    size = write(s, clips, RES + "/Models/baller_anim.bytes")
+    size = write(s, clips, RES + "/Anim/baller.bytes")
     for name, loop, release, frames in clips:
         print(name, len(frames), "frames", "release ball at (right, forward, up)" if release >= 0 else "", tuple(round(x, 2) for x in frames[int(round(release * FPS))][1]) if release >= 0 else "")
     print("OUT baller_anim", size, "bytes", len(s.arm.data.bones), "bones")

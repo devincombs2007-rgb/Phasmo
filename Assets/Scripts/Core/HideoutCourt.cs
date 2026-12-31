@@ -8,7 +8,7 @@ namespace Phasmo.Core
     /// <summary>The shot meter and the arc a release makes. Green timing and a fair aim go in; the rest is physics.</summary>
     public static class Shooting
     {
-        public const float Sweet = .74f, Rise = .9f, ForceAt = 2.2f, ReleaseHeight = 2.05f, MaxSpeed = 14;
+        public const float Sweet = .74f, Rise = .9f, ForceAt = 2.2f, ReleaseHeight = 1.95f, MaxSpeed = 14;
         /// <summary>The meter fills, then drains, so holding too long is its own mistake.</summary>
         public static float Meter(float held) => held <= 0 ? 0 : held < Rise ? held / Rise : Math.Max(0, 1 - (held - Rise) / Rise * .75f);
         /// <summary>How much of the meter is green. Longer shots ask for better timing.</summary>
@@ -20,7 +20,7 @@ namespace Phasmo.Core
         }
         public static string Verdict(float meter, float distance) { float e = Error(meter, distance); return e == 0 ? "Green" : e < 0 ? "Early" : "Late"; }
         public static float Angle(float distance) => distance < 3.8f ? Mix(76, 52, (distance - .8f) / 3) : Mix(52, 45, (distance - 3.8f) / 7);
-        public static H3 Release(H3 feet, float yaw) { float r = yaw * MathF.PI / 180; return new H3(feet.X + MathF.Sin(r) * .28f, ReleaseHeight, feet.Z + MathF.Cos(r) * .28f); }
+        public static H3 Release(H3 feet, float yaw) { float r = yaw * MathF.PI / 180; return new H3(feet.X + MathF.Sin(r) * .36f + MathF.Cos(r) * .14f, ReleaseHeight, feet.Z + MathF.Cos(r) * .36f - MathF.Sin(r) * .14f); }
         /// <summary>Degrees you have to turn from due +Z to face the rim.</summary>
         public static float HoopYaw(H3 from) => MathF.Atan2(HideoutLayout.Rim.X - from.X, HideoutLayout.Rim.Z - from.Z) * 180 / MathF.PI;
         static float Wrap(float a) { a %= 360; return a > 180 ? a - 360 : a < -180 ? a + 360 : a; }
