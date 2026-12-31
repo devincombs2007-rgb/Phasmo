@@ -3,8 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using Phasmo.Core;
 using UnityEngine;
-using UnityEngine.Rendering;
-using UnityEngine.Rendering.Universal;
 using NetLink = Phasmo.Core.Net;
 namespace Phasmo
 {
@@ -13,7 +11,7 @@ namespace Phasmo
     {
         enum Page { Title, Mode, Join, Address, Settings, Lobby, Play, Results }
         public static App I; public Camera Cam; public Font Type, Hand; public float Sens = 1; public bool NightVision; Page page = Page.Title; int pick, diff = 1; string toast = "", playerName; float toastT, pulse, dieT = -1, pageT; bool journal, ask, paused; int jPick, askPick, askTop; NetLink net; Match match; int money, resultType; readonly int[] marks = new int[6]; int guess = -1; string address = "192.168.001.001"; int digit;
-        Vignette vig; FilmGrain grain; ChromaticAberration chroma; ColorAdjustments color; LensDistortion lens; Bloom bloom; Texture2D white, soft; GUIStyle st; float findT; AudioSource drone;
+        Texture2D white, soft; GUIStyle st; float findT; AudioSource drone;
         public bool Busy => journal || ask || paused || page != Page.Play;
         static readonly string[] Questions = { "Is anyone here?", "Where are you?", "How old are you?", "How did you die?", "What is your name?", "What do you want?", "Give us a sign", "Knock on the wall", "Turn off the lights", "Write in the book", "Show yourself", "I am not scared of you", "I want to help you", "Say its name" };
 
@@ -21,8 +19,7 @@ namespace Phasmo
         void Awake()
         {
             I = this; Application.targetFrameRate = 60; QualitySettings.vSyncCount = 1; Application.runInBackground = true; Type = Resources.Load<Font>("Fonts/type"); Hand = Resources.Load<Font>("Fonts/hand"); Sens = PlayerPrefs.GetFloat("sens", 1); money = PlayerPrefs.GetInt("money", 0); playerName = PlayerPrefs.GetString("name", "Player " + UnityEngine.Random.Range(10, 99));
-            foreach (var c in FindObjectsByType<Camera>()) Destroy(c.gameObject); var g = new GameObject("Camera") { tag = "MainCamera" }; DontDestroyOnLoad(g); Cam = g.AddComponent<Camera>(); Cam.fieldOfView = 66; Cam.nearClipPlane = .04f; Cam.farClipPlane = 90; Cam.clearFlags = CameraClearFlags.SolidColor; Cam.backgroundColor = new Color(.010f, .015f, .026f); g.AddComponent<AudioListener>(); var d = Cam.GetUniversalAdditionalCameraData(); d.renderPostProcessing = true; d.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing; d.antialiasingQuality = AntialiasingQuality.High; d.dithering = true;
-            var v = new GameObject("Look").AddComponent<Volume>(); DontDestroyOnLoad(v.gameObject); v.isGlobal = true; var p = ScriptableObject.CreateInstance<VolumeProfile>(); v.sharedProfile = p; vig = p.Add<Vignette>(true); vig.color.Override(Color.black); vig.smoothness.Override(.55f); grain = p.Add<FilmGrain>(true); grain.type.Override(FilmGrainLookup.Medium3); grain.response.Override(.65f); chroma = p.Add<ChromaticAberration>(true); color = p.Add<ColorAdjustments>(true); lens = p.Add<LensDistortion>(true); bloom = p.Add<Bloom>(true); bloom.threshold.Override(.95f); bloom.intensity.Override(.55f); bloom.scatter.Override(.72f); bloom.highQualityFiltering.Override(true); p.Add<Tonemapping>(true).mode.Override(TonemappingMode.ACES);
+            foreach (var c in FindObjectsByType<Camera>()) Destroy(c.gameObject); var g = new GameObject("Camera") { tag = "MainCamera" }; DontDestroyOnLoad(g); Cam = g.AddComponent<Camera>(); Cam.fieldOfView = 66; Cam.nearClipPlane = .04f; Cam.farClipPlane = 90; g.AddComponent<AudioListener>(); Gfx.Camera(Cam); Gfx.Look();
             white = Texture2D.whiteTexture; soft = new Texture2D(64, 64, TextureFormat.RGBA32, false); for (int y = 0; y < 64; y++) for (int x = 0; x < 64; x++) soft.SetPixel(x, y, new Color(1, 1, 1, Mathf.Clamp01(1 - new Vector2(x - 31.5f, y - 31.5f).magnitude / 31))); soft.Apply(); drone = Art.Loop(gameObject, "house", .5f, true); drone.Play(); VoiceChat.Create(); Haunting.Create(); World.Build(); Player.Create(); Show(Page.Title); TitleView();
         }
         void TitleView() { Player.I.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity); Cam.transform.SetPositionAndRotation(new Vector3(4.6f, 1.1f, -9.4f), Quaternion.Euler(-3, 12, 0)); World.I.Power = true; World.I.Lights[1].On = true; World.I.Lights[6].On = true; }
@@ -46,7 +43,7 @@ namespace Phasmo
         }
         void Look()
         {
-            var me = match ? match.Me : null; bool play = page == Page.Play && me != null; bool dead = play && !me.Alive; float mad = play && !dead ? 1 - me.Sanity / 100 : .2f, fear = Haunting.I ? Haunting.I.Fear : 0, beat = Haunting.I ? Haunting.I.Pulse : 0; vig.intensity.Override(NightVision ? .46f : .26f + mad * .16f + beat * .10f); grain.intensity.Override(NightVision ? 1 : .24f + mad * .32f); chroma.intensity.Override(NightVision ? .35f : Mathf.Clamp01(mad * .30f + fear)); lens.intensity.Override(NightVision ? .20f : -.05f - fear * .28f - mad * .06f * Mathf.Sin(Time.time * .8f)); color.postExposure.Override(NightVision ? 3.6f : dead ? 1.1f : .38f); color.saturation.Override(NightVision ? -100 : dead ? -70 : -12 - mad * 26); color.contrast.Override(NightVision ? 6 : 10); color.colorFilter.Override(NightVision ? new Color(.45f, 1, .52f) : dead ? new Color(.62f, .78f, 1) : Color.white);
+            var me = match ? match.Me : null; bool play = page == Page.Play && me != null; bool dead = play && !me.Alive; float mad = play && !dead ? 1 - me.Sanity / 100 : .2f, fear = Haunting.I ? Haunting.I.Fear : 0, beat = Haunting.I ? Haunting.I.Pulse : 0; Gfx.Mood(NightVision, dead, mad, fear, beat);
         }
 
         // ---------- menus ----------
@@ -58,7 +55,7 @@ namespace Phasmo
             {
                 case Page.Title: Item("Play alone", () => Lobby(null)); Item("Host a game", () => { try { Lobby(NetLink.Host(playerName)); } catch (Exception e) { Toast("Couldn't host: " + e.Message); } }); Item("Join a game", () => { net = NetLink.Client(playerName); findT = 0; Show(Page.Join); }); Item("Settings", () => Show(Page.Settings)); break;
                 case Page.Join: foreach (var g in net.Games.ToArray()) { var q = g; Item(q.Host + "'s game   " + q.Players + "/4", () => Connect(q.At)); } Item("Type in an address", () => Show(Page.Address)); Item("Back", ToMenu); break;
-                case Page.Settings: Item("Name:  " + playerName, Rename); Item("Look speed:  " + Sens.ToString("0.0"), null, s => { Sens = Mathf.Clamp(Sens + s * .1f, .3f, 3); PlayerPrefs.SetFloat("sens", Sens); }); Item("Mic boost:  " + VoiceChat.I.Gain.ToString("0.0") + "x", null, s => VoiceChat.I.Gain = Mathf.Clamp(VoiceChat.I.Gain + s * .25f, .5f, 4)); Item("Back", () => Show(Page.Title)); break;
+                case Page.Settings: Item("Name:  " + playerName, Rename); Item("Look speed:  " + Sens.ToString("0.0"), null, s => { Sens = Mathf.Clamp(Sens + s * .1f, .3f, 3); PlayerPrefs.SetFloat("sens", Sens); }); Item("Graphics:  " + (Gfx.Best ? "Best" : "Smoother"), null, x => Gfx.Quality(!Gfx.Best)); Item("Mic boost:  " + VoiceChat.I.Gain.ToString("0.0") + "x", null, s => VoiceChat.I.Gain = Mathf.Clamp(VoiceChat.I.Gain + s * .25f, .5f, 4)); Item("Back", () => Show(Page.Title)); break;
                 case Page.Lobby: if (match.Hosting) { Item("Difficulty:  " + Rules.All[diff].Name, null, s => diff = (diff + s + 3) % 3); Item("Start the job", () => match.Begin(diff)); } Item("Leave", ToMenu); break;
                 case Page.Results: if (match.Hosting) Item("Another job", Again); Item("Main menu", ToMenu); break;
             }

@@ -22,6 +22,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
         with: { path: Library, key: "lib-xbox-${{ hashFiles('Packages/manifest.json', 'ProjectSettings/ProjectVersion.txt') }}-${{ github.sha }}", restore-keys: "lib-xbox-${{ hashFiles('Packages/manifest.json', 'ProjectSettings/ProjectVersion.txt') }}-" }
+      - name: Paint the 2K surfaces
+        shell: bash
+        run: python -m pip install --quiet numpy pillow && python Tools/blender/textures.py
       - uses: RageAgainstThePixel/unity-setup@v3
         with: { version-file: ProjectSettings/ProjectVersion.txt, build-targets: WSAPlayer, unity-cli-version: latest }
       - uses: RageAgainstThePixel/activate-unity-license@v3
@@ -66,6 +69,9 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
+      - name: Paint the 2K surfaces
+        shell: bash
+        run: python -m pip install --quiet numpy pillow && python Tools/blender/textures.py
       - uses: RageAgainstThePixel/unity-setup@v3
         with: { version-file: ProjectSettings/ProjectVersion.txt, build-targets: StandaloneWindows64 }
       - uses: RageAgainstThePixel/activate-unity-license@v3

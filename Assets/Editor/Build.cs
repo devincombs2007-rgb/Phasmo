@@ -10,7 +10,7 @@ using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
-using UnityEngine.Rendering.Universal;
+using UnityEngine.Rendering.HighDefinition;
 
 /// <summary>Turns the project into an Xbox app with no clicking: makes materials, graphics settings and the scene, then builds.</summary>
 public static class PhasmoBuild
@@ -24,36 +24,33 @@ public static class PhasmoBuild
     }
     static void Pipeline()
     {
-        const string rp = S + "Renderer.asset", ap = S + "Phasmo_URP.asset"; var asset = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(ap); if (asset == null)
-        {
-            var make = typeof(UniversalRenderPipelineAsset).GetMethod("CreateRendererAsset", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public); var data = (UniversalRendererData)make.Invoke(null, new object[] { rp, RendererType.UniversalRenderer, false, "Renderer" });
-            data.renderingMode = RenderingMode.ForwardPlus; var ao = ScriptableObject.CreateInstance<ScreenSpaceAmbientOcclusion>(); ao.name = "Ambient occlusion"; AssetDatabase.AddObjectToAsset(ao, data); data.rendererFeatures.Add(ao); var so = new SerializedObject(ao); void F(string n, float v) { var p = so.FindProperty("m_Settings." + n); if (p != null) p.floatValue = v; } F("Intensity", 1.8f); F("Radius", .32f); F("DirectLightingStrength", .3f); so.ApplyModifiedPropertiesWithoutUndo();
-            var ds = new SerializedObject(data); var map = ds.FindProperty("m_RendererFeatureMap"); if (map != null && AssetDatabase.TryGetGUIDAndLocalFileIdentifier(ao, out _, out long id)) { map.arraySize = 1; map.GetArrayElementAtIndex(0).longValue = id; ds.ApplyModifiedPropertiesWithoutUndo(); } EditorUtility.SetDirty(data);
-            asset = UniversalRenderPipelineAsset.Create(data); AssetDatabase.CreateAsset(asset, ap);
-        }
-        asset.supportsHDR = true; asset.msaaSampleCount = 1; asset.renderScale = 1; asset.shadowDistance = 26; asset.shadowCascadeCount = 2; asset.maxAdditionalLightsCount = 8; asset.supportsCameraDepthTexture = true; var a = new SerializedObject(asset);
-        void I(string n, int v) { var p = a.FindProperty(n); if (p == null) { Debug.LogWarning("No URP setting " + n); return; } if (p.propertyType == SerializedPropertyType.Boolean) p.boolValue = v != 0; else p.intValue = v; }
-        I("m_MainLightShadowsSupported", 1); I("m_MainLightShadowmapResolution", 2048); I("m_AdditionalLightsRenderingMode", 1); I("m_AdditionalLightShadowsSupported", 1); I("m_AdditionalLightsShadowmapResolution", 4096); I("m_AdditionalLightsShadowResolutionTierHigh", 2048); I("m_AdditionalLightsShadowResolutionTierMedium", 1024); I("m_SoftShadowsSupported", 1); I("m_SoftShadowQuality", 3); a.ApplyModifiedPropertiesWithoutUndo(); EditorUtility.SetDirty(asset);
+        const string ap = S + "Phasmo_HDRP.asset"; var asset = AssetDatabase.LoadAssetAtPath<HDRenderPipelineAsset>(ap); if (asset == null) { asset = ScriptableObject.CreateInstance<HDRenderPipelineAsset>(); AssetDatabase.CreateAsset(asset, ap); }
+        var r = asset.currentPlatformRenderPipelineSettings; r.supportSSR = true; r.supportSSGI = true; r.supportSSAO = true; r.supportSubsurfaceScattering = true; r.supportVolumetrics = true; r.supportMotionVectors = true; r.supportShadowMask = false; r.supportRayTracing = false; r.supportWater = false; r.supportDecals = false; r.supportDistortion = false; r.supportVolumetricClouds = false; r.supportCustomPass = false; r.supportScreenSpaceLensFlare = false; r.supportDataDrivenLensFlare = false; r.supportTransparentBackface = false; r.lightProbeSystem = RenderPipelineSettings.LightProbeSystem.LegacyLightProbes;
+        r.colorBufferFormat = RenderPipelineSettings.ColorBufferFormat.R16G16B16A16; r.supportedLitShaderMode = RenderPipelineSettings.SupportedLitShaderMode.DeferredOnly; var h = r.hdShadowInitParams; h.punctualShadowFilteringQuality = HDShadowFilteringQuality.High; h.directionalShadowFilteringQuality = HDShadowFilteringQuality.Medium; h.supportContactShadows = true; h.punctualLightShadowAtlas.shadowAtlasResolution = 8192; r.hdShadowInitParams = h; asset.currentPlatformRenderPipelineSettings = r; EditorUtility.SetDirty(asset);
         GraphicsSettings.defaultRenderPipeline = asset; for (int q = 0; q < QualitySettings.names.Length; q++) { QualitySettings.SetQualityLevel(q, false); QualitySettings.renderPipeline = asset; QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable; }
+        typeof(HDRenderPipelineAsset).Assembly.GetType("UnityEngine.Rendering.HighDefinition.HDRenderPipelineGlobalSettings").GetMethod("Ensure", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public).Invoke(null, new object[] { true });
+        const string sp = "Assets/Resources/Skin.asset"; skin = AssetDatabase.LoadAssetAtPath<DiffusionProfileSettings>(sp); if (skin == null) { skin = ScriptableObject.CreateInstance<DiffusionProfileSettings>(); AssetDatabase.CreateAsset(skin, sp); } skin.scatteringDistance = new Color(.62f, .24f, .17f); skin.transmissionTint = new Color(.75f, .22f, .16f); EditorUtility.SetDirty(skin); AssetDatabase.SaveAssets();
     }
+    static DiffusionProfileSettings skin;
     static Material Make(string name, string shader) { var p = "Assets/Resources/Mat/" + name + ".mat"; var sh = Shader.Find(shader); if (sh == null) throw new Exception("Shader not found: " + shader); var m = AssetDatabase.LoadAssetAtPath<Material>(p); if (m == null) { m = new Material(sh); AssetDatabase.CreateAsset(m, p); } else m.shader = sh; return m; }
-    static void Clear(Material m, bool add) { m.SetFloat("_Surface", 1); m.SetFloat("_Blend", add ? 2 : 0); m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha); m.SetFloat("_DstBlend", (float)(add ? BlendMode.One : BlendMode.OneMinusSrcAlpha)); m.SetFloat("_ZWrite", 0); m.SetOverrideTag("RenderType", "Transparent"); m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); m.renderQueue = (int)RenderQueue.Transparent; m.SetShaderPassEnabled("ShadowCaster", false); }
+    static void Done(Material m) { HDMaterial.ValidateMaterial(m); EditorUtility.SetDirty(m); }
     static void Materials()
     {
-        string json = File.ReadAllText("Assets/Resources/materials.json"); Texture2D Tex(string n) => AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Resources/Textures/" + n + ".png");
+        string json = File.ReadAllText("Assets/Resources/materials.json"); Texture2D Tex(string n) => AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Resources/Textures/" + n + ".png") ?? throw new Exception("Texture missing: " + n + ". Run Tools/blender/textures.py first.");
         foreach (Match x in Regex.Matches(json, "\"(\\w+)\":\\s*(\\{[^}]*\\})"))
         {
-            var d = JsonUtility.FromJson<MatDef>(x.Groups[2].Value); var m = Make(x.Groups[1].Value, "Universal Render Pipeline/Lit"); var c = new Color(d.color[0], d.color[1], d.color[2], 1); m.SetFloat("_Metallic", d.metal); m.SetFloat("_WorkflowMode", 1);
-            if (!string.IsNullOrEmpty(d.tex)) { var t = Tex(d.tex); if (t == null) throw new Exception("Texture missing: " + d.tex); m.SetTexture("_BaseMap", t); m.SetTexture("_MainTex", t); m.SetColor("_BaseColor", c); m.SetTexture("_BumpMap", Tex(d.tex + "_n")); m.SetFloat("_BumpScale", 1); m.EnableKeyword("_NORMALMAP"); m.SetFloat("_SmoothnessTextureChannel", 1); m.EnableKeyword("_SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A"); m.SetFloat("_Smoothness", 1); }
-            else { m.SetColor("_BaseColor", c); m.SetFloat("_Smoothness", d.smooth); }
-            if (d.glow != null && d.glow.Length == 3) { m.EnableKeyword("_EMISSION"); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive; m.SetColor("_EmissionColor", new Color(d.glow[0], d.glow[1], d.glow[2]) * 2.2f); }
-            if (d.alpha > 0) { c.a = d.alpha; m.SetColor("_BaseColor", c); Clear(m, false); } EditorUtility.SetDirty(m);
+            var d = JsonUtility.FromJson<MatDef>(x.Groups[2].Value); string n = x.Groups[1].Value; var m = Make(n, "HDRP/Lit"); m.SetColor("_BaseColor", new Color(d.color[0], d.color[1], d.color[2], d.alpha > 0 ? d.alpha : 1));
+            if (!string.IsNullOrEmpty(d.tex)) { m.SetTexture("_BaseColorMap", Tex(d.tex)); m.SetTexture("_NormalMap", Tex(d.tex + "_n")); m.SetFloat("_NormalScale", 1); m.SetTexture("_MaskMap", Tex(d.tex + "_m")); m.SetFloat("_Metallic", 1); m.SetFloat("_MetallicRemapMin", 0); m.SetFloat("_MetallicRemapMax", 1); m.SetFloat("_SmoothnessRemapMin", 0); m.SetFloat("_SmoothnessRemapMax", 1); m.SetFloat("_AORemapMin", 0); m.SetFloat("_AORemapMax", 1); }
+            else { m.SetFloat("_Metallic", d.metal); m.SetFloat("_Smoothness", d.smooth); }
+            if (n == "ghost_skin" || n == "skin_human" || n == "wax" || n == "eye") { m.SetMaterialType(MaterialId.LitSSS); HDMaterial.SetDiffusionProfile(m, skin); m.SetFloat("_SubsurfaceMask", n == "ghost_skin" ? .8f : 1); m.SetFloat("_TransmissionEnable", 0); }
+            if (d.glow != null && d.glow.Length == 3) { HDMaterial.SetUseEmissiveIntensity(m, false); HDMaterial.SetEmissiveColor(m, new Color(d.glow[0], d.glow[1], d.glow[2]) * 4); }
+            if (d.alpha > 0) HDMaterial.SetSurfaceType(m, true); Done(m);
         }
-        var smoke = Make("fx_smoke", "Universal Render Pipeline/Particles/Unlit"); smoke.SetTexture("_BaseMap", Tex("fx_smoke")); smoke.SetColor("_BaseColor", new Color(.25f, .25f, .26f, .5f)); Clear(smoke, false); var orb = Make("fx_orb", "Universal Render Pipeline/Unlit"); orb.SetColor("_BaseColor", new Color(.55f, .6f, .55f, .7f)); Clear(orb, true); var pr = Make("fx_print", "Universal Render Pipeline/Unlit"); pr.SetTexture("_BaseMap", Tex("fx_print")); Clear(pr, true); pr.SetFloat("_Cull", 0); foreach (var m in new[] { smoke, orb, pr }) EditorUtility.SetDirty(m);
+        var orb = Make("fx_orb", "HDRP/Unlit"); orb.SetColor("_UnlitColor", new Color(.55f, .6f, .55f, .7f)); var pr = Make("fx_print", "HDRP/Unlit"); pr.SetTexture("_UnlitColorMap", Tex("fx_print")); pr.SetFloat("_DoubleSidedEnable", 1); foreach (var m in new[] { orb, pr }) { HDMaterial.SetSurfaceType(m, true); m.SetFloat("_BlendMode", 1); Done(m); }
     }
     static void Scene()
     {
-        var s = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); RenderSettings.fog = true; RenderSettings.fogMode = FogMode.ExponentialSquared; RenderSettings.fogDensity = .03f; RenderSettings.skybox = null; RenderSettings.ambientMode = AmbientMode.Trilight; new GameObject("Boot"); EditorSceneManager.SaveScene(s, "Assets/Settings/Main.unity"); EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene("Assets/Settings/Main.unity", true) };
+        var s = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); RenderSettings.fog = false; new GameObject("Boot"); EditorSceneManager.SaveScene(s, "Assets/Settings/Main.unity"); EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene("Assets/Settings/Main.unity", true) };
     }
     static void Player_()
     {
@@ -66,7 +63,7 @@ public static class PhasmoBuild
 
     public static void Xbox()
     {
-        Setup(); PlayerSettings.SetScriptingBackend(NamedBuildTarget.WindowsStoreApps, ScriptingImplementation.IL2CPP); PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.WSAPlayer, false); PlayerSettings.SetGraphicsAPIs(BuildTarget.WSAPlayer, new[] { GraphicsDeviceType.Direct3D12, GraphicsDeviceType.Direct3D11 }); EditorUserBuildSettings.wsaUWPBuildType = WSAUWPBuildType.D3D; EditorUserBuildSettings.wsaArchitecture = "x64";
+        Setup(); PlayerSettings.SetScriptingBackend(NamedBuildTarget.WindowsStoreApps, ScriptingImplementation.IL2CPP); PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.WSAPlayer, false); PlayerSettings.SetGraphicsAPIs(BuildTarget.WSAPlayer, new[] { GraphicsDeviceType.Direct3D12 }); EditorUserBuildSettings.wsaUWPBuildType = WSAUWPBuildType.D3D; EditorUserBuildSettings.wsaArchitecture = "x64";
         Check(BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { "Assets/Settings/Main.unity" }, locationPathName = "Build/Xbox", target = BuildTarget.WSAPlayer, targetGroup = BuildTargetGroup.WSA, options = BuildOptions.None })); Manifest("Build/Xbox");
     }
     public static void Windows() { Setup(); Check(BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { "Assets/Settings/Main.unity" }, locationPathName = "Build/PC/PHASMO.exe", target = BuildTarget.StandaloneWindows64, targetGroup = BuildTargetGroup.Standalone, options = BuildOptions.None })); }
@@ -83,7 +80,7 @@ class PhasmoImport : AssetPostprocessor
 {
     void OnPreprocessTexture()
     {
-        if (!assetPath.Contains("Resources/Textures")) return; var t = (TextureImporter)assetImporter; var n = Path.GetFileNameWithoutExtension(assetPath); t.mipmapEnabled = true; t.anisoLevel = 8; t.maxTextureSize = 2048; t.textureCompression = TextureImporterCompression.CompressedHQ; if (n.EndsWith("_n")) t.textureType = TextureImporterType.NormalMap; else { t.sRGBTexture = true; t.alphaIsTransparency = n.StartsWith("fx_"); if (n.StartsWith("fx_")) t.wrapMode = TextureWrapMode.Clamp; }
+        if (!assetPath.Contains("Resources/Textures")) return; var t = (TextureImporter)assetImporter; var n = Path.GetFileNameWithoutExtension(assetPath); t.mipmapEnabled = true; t.anisoLevel = 8; t.maxTextureSize = 2048; t.textureCompression = TextureImporterCompression.CompressedHQ; if (n.EndsWith("_m")) t.sRGBTexture = false; else if (n.EndsWith("_n")) t.textureType = TextureImporterType.NormalMap; else { t.sRGBTexture = true; t.alphaIsTransparency = n.StartsWith("fx_"); if (n.StartsWith("fx_")) t.wrapMode = TextureWrapMode.Clamp; }
     }
     void OnPreprocessAudio() { var a = (AudioImporter)assetImporter; a.forceToMono = true; var s = a.defaultSampleSettings; s.loadType = AudioClipLoadType.CompressedInMemory; s.compressionFormat = AudioCompressionFormat.Vorbis; s.quality = .75f; a.defaultSampleSettings = s; }
 }

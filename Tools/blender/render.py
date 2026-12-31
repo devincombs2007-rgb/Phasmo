@@ -36,5 +36,7 @@ if shot.startswith("bedroom"): torch((8.6,1.0,1.4),(12.6,2.6,.7),230)
 if shot.startswith("nursery"): torch((8.6,8.1,1.4),(12.8,9.6,.7),240); mode=="ghost" and ghost(11.9,10.2,155,"crawl",.35)
 if shot.startswith("bath"): torch((8.5,6.5,1.4),(10.5,5.4,.4),150)
 if shot.startswith("outside"): lamp_on("Living Room",60); lamp_on("Nursery",30); light("POINT",(9.4,-5.3,1.9),22,(.75,.85,1),shadow_soft_size=.2); sun.data.energy=.6; mode=="ghost" and ghost(7,.9,180,"stand",.2)
+if "haze" in sys.argv:
+    hz=Part("haze"); hz.box("plaster",(7,5,1.3),(26,30,6),bevel=0); ho=hz.obj(); vm=D.materials.new("vol"); vm.use_nodes=True; vt=vm.node_tree; vt.nodes.clear(); vs=vt.nodes.new("ShaderNodeVolumeScatter"); vs.inputs["Density"].default_value=.045; vs.inputs["Anisotropy"].default_value=.5; vo=vt.nodes.new("ShaderNodeOutputMaterial"); vt.links.new(vs.outputs[0],vo.inputs["Volume"]); ho.data.materials[0]=vm; sc.cycles.volume_bounces=0
 c=D.cameras.new("c"); c.lens=v["fl"]; co=D.objects.new("c",c); co.location=v["cam"]; co.rotation_euler=(Vector(v["at"])-Vector(v["cam"])).to_track_quat("-Z","Y").to_euler(); bpy.context.collection.objects.link(co); sc.camera=co
 r=sc.render; r.engine="CYCLES"; sc.cycles.samples=spp; sc.cycles.use_denoising=True; sc.cycles.max_bounces=5; sc.cycles.sample_clamp_indirect=3; r.resolution_x,r.resolution_y=w,h; sc.view_settings.view_transform="AgX"; sc.view_settings.look="AgX - Medium High Contrast"; sc.view_settings.exposure=1.9; r.filepath=out; bpy.ops.render.render(write_still=True)

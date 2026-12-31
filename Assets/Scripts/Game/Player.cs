@@ -28,9 +28,8 @@ namespace Phasmo
         {
             var p = I = new GameObject("Player").AddComponent<Player>(); p.body = p.gameObject.AddComponent<CharacterController>(); p.body.height = 1.7f; p.body.radius = .2f; p.body.center = new Vector3(0, .87f, 0); p.body.stepOffset = .32f; p.body.skinWidth = .02f;
             p.Cam = App.I.Cam; p.Cam.transform.SetParent(p.transform, false); p.hand = new GameObject("hand").transform; p.hand.SetParent(p.Cam.transform, false);
-            var t = new GameObject("torch"); t.transform.SetParent(p.Cam.transform, false); t.transform.localPosition = new Vector3(.17f, -.15f, .1f); p.Torch = MakeTorch(t); return p;
+            var t = new GameObject("torch"); t.transform.SetParent(p.Cam.transform, false); t.transform.localPosition = new Vector3(.17f, -.15f, .1f); p.Torch = Gfx.Torch(t, 34); return p;
         }
-        public static Light MakeTorch(GameObject g) { var l = g.AddComponent<Light>(); l.type = LightType.Spot; l.spotAngle = 56; l.innerSpotAngle = 16; l.range = 17; l.intensity = 34; l.color = new Color(1, .94f, .82f); l.shadows = LightShadows.Soft; l.shadowNearPlane = .15f; l.cookie = null; return l; }
         public void Place(Vector3 at, float yaw) { body.enabled = false; transform.position = at; transform.rotation = Quaternion.Euler(0, yaw, 0); body.enabled = true; pitch = 0; Hiding = -1; Held = -1; Dead = false; crouch = false; TorchOn = true; }
 
         void Update()
@@ -80,7 +79,7 @@ namespace Phasmo
         void TorchLight(float dt, Match m, Mate me)
         {
             float g = m.Ghost ? Vector3.Distance(m.Ghost.transform.position, transform.position) : 99; bool bad = m.Hunting && g < 9 || Haunting.I.TorchSick > 0; torchJitter = bad ? (Mathf.PerlinNoise(Time.time * 21, 3) > .5f ? 1 : .06f) : 1; var i = Held >= 0 && Held < m.Items.Count ? m.Items[Held] : null; bool cam = i != null && i.Kind == Gear.Camcorder && i.On, uv = i != null && i.Kind == Gear.Uv && i.On; App.I.NightVision = cam && !Dead;
-            Torch.enabled = TorchOn && !Dead && !cam && !uv && Hiding < 0; Torch.intensity = 34 * torchJitter; Torch.transform.localRotation = Quaternion.Slerp(Torch.transform.localRotation, Quaternion.Euler(1 + sway.y * 3, -1.5f + sway.x * 3, 0), dt * 8);
+            Torch.enabled = TorchOn && !Dead && !cam && !uv && Hiding < 0; Gfx.Power(Torch, 34 * torchJitter); Torch.transform.localRotation = Quaternion.Slerp(Torch.transform.localRotation, Quaternion.Euler(1 + sway.y * 3, -1.5f + sway.x * 3, 0), dt * 8);
         }
         void HoldItem(float dt, Match m)
         {
@@ -92,22 +91,18 @@ namespace Phasmo
     /// <summary>A piece of ghost-hunting gear, in the world or in someone's hand.</summary>
     public class ItemView : MonoBehaviour
     {
-        Item it; Renderer rend; Light glow; AudioSource loop; TextMesh text; float beepT, puff; ParticleSystem smoke; GameObject flame; static readonly string[] Models = { "emf", "thermometer", "radio", "uvlight", "camcorder", "book", "candle", "salt", "smoke", "ward" }; public int EmfNow; public float TempNow = 15; readonly GameObject[] leds = new GameObject[5]; GameObject scrawl;
+        Item it; Renderer rend; Light glow; AudioSource loop; TextMesh text; float beepT, puff; Cloud smoke; GameObject flame; static readonly string[] Models = { "emf", "thermometer", "radio", "uvlight", "camcorder", "book", "candle", "salt", "smoke", "ward" }; public int EmfNow; public float TempNow = 15; readonly GameObject[] leds = new GameObject[5]; GameObject scrawl;
         public static ItemView Create(Item i)
         {
             var g = Art.Make(Models[(int)i.Kind]); g.layer = World.UsableLayer; var v = g.AddComponent<ItemView>(); v.it = i; v.rend = g.GetComponent<Renderer>(); var c = g.AddComponent<BoxCollider>(); c.isTrigger = true; c.size = Vector3.Max(c.size, new Vector3(.22f, .16f, .22f)); var u = g.AddComponent<Usable>(); u.Kind = Use.Item; u.Index = i.Id;
             if (i.Kind == Gear.Emf) for (int k = 0; k < 5; k++) { var q = GameObject.CreatePrimitive(PrimitiveType.Sphere); Destroy(q.GetComponent<Collider>()); q.transform.SetParent(g.transform, false); q.transform.localPosition = new Vector3(-.022f + .011f * k, .0155f, .035f); q.transform.localScale = Vector3.one * .008f; q.GetComponent<Renderer>().sharedMaterial = Art.Mat(k < 2 ? "led_green" : k < 4 ? "bulb" : "led_red"); q.SetActive(false); v.leds[k] = q; }
             if (i.Kind == Gear.Thermometer) v.Label(new Vector3(0, .031f, -.0605f), Quaternion.identity, .0042f); if (i.Kind == Gear.Radio) v.Label(new Vector3(0, .0275f, .055f), Quaternion.Euler(90, 0, 0), .0050f);
-            if (i.Kind == Gear.Uv) { v.glow = v.Lamp(LightType.Spot, new Color(.42f, .16f, 1), 11, 7); v.glow.spotAngle = 66; v.glow.shadows = LightShadows.Soft; } if (i.Kind == Gear.Candle) { v.glow = v.Lamp(LightType.Point, new Color(1, .56f, .22f), 1.6f, 5); v.glow.transform.localPosition = Vector3.up * .19f; v.glow.shadows = LightShadows.Soft; v.flame = GameObject.CreatePrimitive(PrimitiveType.Sphere); Destroy(v.flame.GetComponent<Collider>()); v.flame.transform.SetParent(g.transform, false); v.flame.transform.localPosition = Vector3.up * .148f; v.flame.transform.localScale = new Vector3(.009f, .030f, .009f); v.flame.GetComponent<Renderer>().sharedMaterial = Art.Mat("bulb"); }
-            if (i.Kind == Gear.Radio) v.loop = Art.Loop(g, "static", .32f, false, 7); if (i.Kind == Gear.Smoke) v.smoke = Fog(g.transform, new Color(.62f, .60f, .56f, .16f), .35f, 26); v.Changed(-1, false); return v;
-        }
-        public static ParticleSystem Fog(Transform on, Color c, float size, float rate)
-        {
-            var g = new GameObject("fog"); g.transform.SetParent(on, false); var p = g.AddComponent<ParticleSystem>(); p.Stop(); var m = p.main; m.startLifetime = 3.4f; m.startSpeed = .25f; m.startSize = size; m.startColor = c; m.simulationSpace = ParticleSystemSimulationSpace.World; m.maxParticles = 160; m.gravityModifier = -.012f; var e = p.emission; e.rateOverTime = rate; var s = p.shape; s.shapeType = ParticleSystemShapeType.Sphere; s.radius = .05f; var o = p.sizeOverLifetime; o.enabled = true; o.size = new ParticleSystem.MinMaxCurve(1, AnimationCurve.Linear(0, .4f, 1, 3)); var a = p.colorOverLifetime; a.enabled = true; var gr = new Gradient(); gr.SetKeys(new[] { new GradientColorKey(Color.white, 0) }, new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(1, .15f), new GradientAlphaKey(0, 1) }); a.color = gr; g.GetComponent<ParticleSystemRenderer>().sharedMaterial = Art.Mat("fx_smoke"); return p;
+            if (i.Kind == Gear.Uv) { v.glow = v.Lamp(LightType.Spot, new Color(.42f, .16f, 1), 11, 7); v.glow.spotAngle = 66; } if (i.Kind == Gear.Candle) { v.glow = v.Lamp(LightType.Point, new Color(1, .56f, .22f), 1.6f, 5); v.glow.transform.localPosition = Vector3.up * .19f; v.flame = GameObject.CreatePrimitive(PrimitiveType.Sphere); Destroy(v.flame.GetComponent<Collider>()); v.flame.transform.SetParent(g.transform, false); v.flame.transform.localPosition = Vector3.up * .148f; v.flame.transform.localScale = new Vector3(.009f, .030f, .009f); v.flame.GetComponent<Renderer>().sharedMaterial = Art.Mat("bulb"); }
+            if (i.Kind == Gear.Radio) v.loop = Art.Loop(g, "static", .32f, false, 7); if (i.Kind == Gear.Smoke) v.smoke = Gfx.Smoke(g.transform); v.Changed(-1, false); return v;
         }
         void Label(Vector3 p, Quaternion r, float s) { var g = new GameObject("text"); g.transform.SetParent(transform, false); g.transform.localPosition = p; g.transform.localRotation = r; text = g.AddComponent<TextMesh>(); text.characterSize = s; text.fontSize = 48; text.anchor = TextAnchor.MiddleCenter; text.alignment = TextAlignment.Center; text.color = new Color(.55f, 1, .62f); text.font = App.I.Type; g.GetComponent<MeshRenderer>().sharedMaterial = text.font.material; }
-        Light Lamp(LightType t, Color c, float power, float range) { var g = new GameObject("lamp"); g.transform.SetParent(transform, false); var l = g.AddComponent<Light>(); l.type = t; l.color = c; l.intensity = power; l.range = range; return l; }
-        public void Show(bool on) { rend.enabled = on; foreach (var r in GetComponentsInChildren<Renderer>(true)) if (r != rend && !(r is ParticleSystemRenderer)) r.enabled = on; }
+        Light Lamp(LightType t, Color c, float power, float range) { var g = new GameObject("lamp"); g.transform.SetParent(transform, false); return Gfx.Lamp(g, t, c, power, range, true, .012f); }
+        public void Show(bool on) { rend.enabled = on; foreach (var r in GetComponentsInChildren<Renderer>(true)) if (r != rend) r.enabled = on; }
         public void HoldPose(out Vector3 p, out Quaternion r)
         {
             p = new Vector3(.17f, -.17f, .40f); r = Quaternion.identity; switch (it.Kind) { case Gear.Emf: r = Quaternion.Euler(-52, -8, 0); break; case Gear.Thermometer: p = new Vector3(.14f, -.13f, .36f); break; case Gear.Radio: r = Quaternion.Euler(-60, -8, 0); break; case Gear.Book: p = new Vector3(.13f, -.22f, .42f); r = Quaternion.Euler(-30, -10, 0); break; case Gear.Camcorder: p = new Vector3(.24f, -.20f, .36f); break; case Gear.Ward: p = new Vector3(.17f, -.10f, .42f); break; case Gear.Candle: case Gear.Salt: case Gear.Smoke: p = new Vector3(.17f, -.22f, .40f); break; }
@@ -132,7 +127,7 @@ namespace Phasmo
                 case Gear.Emf: int e = it.On ? wild ? Random.Range(1, 6) : g.Emf(here) : 0; EmfNow = e; for (int k = 0; k < 5; k++) leds[k].SetActive(k < e); beepT -= dt; if (e > 1 && beepT <= 0) { beepT = .62f - e * .1f; Art.Play("beep" + e, here, .45f, 7); } break;
                 case Gear.Thermometer: if (it.On) TempNow = Mathf.Lerp(TempNow, g.Temperature(here) + Mathf.Sin(Time.time * .7f) * .5f, dt * .5f); text.text = it.On ? (TempNow * 1.8f + 32).ToString("0") + "°F" : ""; text.color = TempNow < 0 ? new Color(.5f, .8f, 1) : new Color(.55f, 1, .62f); break;
                 case Gear.Radio: text.text = it.On ? wild ? "- - -" : (87.5f + Mathf.Repeat(Time.time * 3.1f, 20)).ToString("0.0") : ""; if (loop) loop.volume = wild ? .55f : .3f; break;
-                case Gear.Candle: if (it.On) { float f = Mathf.PerlinNoise(Time.time * 6, it.Id); glow.intensity = 1.25f + f * .8f - (wild ? .8f : 0); flame.transform.localScale = new Vector3(.009f, .026f + f * .012f, .009f); } break;
+                case Gear.Candle: if (it.On) { float f = Mathf.PerlinNoise(Time.time * 6, it.Id); Gfx.Power(glow, 1.25f + f * .8f - (wild ? .8f : 0)); flame.transform.localScale = new Vector3(.009f, .026f + f * .012f, .009f); } break;
                 case Gear.Smoke: if (puff > 0 && (puff -= dt) <= 0) smoke.Stop(); break;
                 case Gear.Uv: if (glow) glow.enabled = it.On && !wild | Mathf.PerlinNoise(Time.time * 20, 7) > .5f; break;
             }
@@ -144,7 +139,7 @@ namespace Phasmo
     {
         Mate m; Puppet pup; Light torch; public Transform Hand => pup.Hand; Vector3 vel, last; float step;
         static readonly Color[] Jackets = { new Color(.16f, .20f, .17f), new Color(.30f, .10f, .08f), new Color(.10f, .15f, .28f), new Color(.34f, .25f, .08f) };
-        public static MateView Create(Mate m) { var p = Art.MakePuppet("hunter"); var v = p.gameObject.AddComponent<MateView>(); v.m = m; v.pup = p; Dress(p, m.Id); p.transform.position = v.last = m.Pos; var t = new GameObject("torch"); t.transform.SetParent(p.transform, false); v.torch = Player.MakeTorch(t); v.torch.intensity = 24; var c = p.gameObject.AddComponent<CapsuleCollider>(); c.isTrigger = true; c.height = 1.75f; c.center = Vector3.up * .9f; c.radius = .25f; return v; }
+        public static MateView Create(Mate m) { var p = Art.MakePuppet("hunter"); var v = p.gameObject.AddComponent<MateView>(); v.m = m; v.pup = p; Dress(p, m.Id); p.transform.position = v.last = m.Pos; var t = new GameObject("torch"); t.transform.SetParent(p.transform, false); v.torch = Gfx.Torch(t, 26); var c = p.gameObject.AddComponent<CapsuleCollider>(); c.isTrigger = true; c.height = 1.75f; c.center = Vector3.up * .9f; c.radius = .25f; return v; }
         public static void Dress(Puppet p, int id) { var ms = p.Skin.sharedMaterials; for (int i = 0; i < ms.Length; i++) if (ms[i] != null && ms[i].name == "jacket") { ms[i] = new Material(ms[i]); ms[i].SetColor("_BaseColor", Jackets[id % 4]); } p.Skin.sharedMaterials = ms; }
         void Update()
         {

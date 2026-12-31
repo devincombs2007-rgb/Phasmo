@@ -1,1 +1,1 @@
-{ "name": "Phasmo", "rootNamespace": "Phasmo", "references": [ "Unity.InputSystem", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Universal.Runtime" ], "autoReferenced": true }
+{ "name": "Phasmo", "rootNamespace": "Phasmo", "references": [ "Unity.InputSystem", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.HighDefinition.Runtime", "Unity.RenderPipelines.HighDefinition.Config.Runtime" ], "autoReferenced": true }
