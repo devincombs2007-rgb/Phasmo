@@ -8,7 +8,12 @@ class Done:
 A=load; M=lambda n,*t:Done(merge(n,*t))
 def sofa(): return M("sofa",A("Sofa_01",scale=(1.25,1.15,1.12),size=2048,tint=("green",(.50,.56,.44))),A("throw_pillows_01",parts=["pillow01"],scale=.85,loc=(-.55,.0,.47),rot=15,tint=("old",(.6,.5,.45))))
 def armchair(): return M("armchair",A("ArmChair_01",scale=.95,size=2048,tint=("red",(.52,.30,.27))))
-def coffee_table(): return M("coffee_table",A("CoffeeTable_01",scale=(.74,.66,.84),size=2048,tint=("old",(.55,.5,.46))),A("chess_set",scale=.62,loc=(-.22,0,.437),rot=12,tris=9000),A("wine_bottles_01",parts=["bordeaux"],loc=(.34,.08,.437),tris=2500))
+def stripped(tex):
+    """The scan is painted bright turquoise. Farmhouse furniture isn't: the paint becomes dark varnished wood, keeping its wear and carving."""
+    from PIL import Image; f=f"{TEX}/{tex}.jpg"; a=np.asarray(Image.open(f).convert("RGB"),float); r,g,b=a[...,0],a[...,1],a[...,2]; teal=np.clip((np.minimum(g,b)-r-12)/30,0,1)[...,None]
+    if teal.mean()<.02: return
+    lum=(a@np.array([.3,.55,.15]))/150; wood=np.array([128,82,52.])*np.clip(lum,0,1.3)[...,None]; Image.fromarray(np.clip(a*(1-teal)+wood*teal,0,255).astype("uint8")).save(f,quality=90)
+def coffee_table(): t=A("CoffeeTable_01",scale=(.74,.66,.84),size=2048,tint=("old",(.55,.5,.46))); stripped("ph_coffeetable_01"); return M("coffee_table",t,A("chess_set",scale=.62,loc=(-.22,0,.437),rot=12,tris=9000),A("wine_bottles_01",parts=["bordeaux"],loc=(.34,.08,.437),tris=2500))
 def tv(): return M("tv",A("small_wooden_table_01",scale=(.9,1.1,.95)),A("Television_01",loc=(0,0,.50),size=2048))
 def bookshelf():
     t=[A("wooden_bookshelf_worn",scale=(.95,.68,.97),size=2048)]
