@@ -77,7 +77,7 @@ namespace Phasmo
         {
             switch (f.A)
             {
-                case 0:   // the ghost boxes near whoever spoke heard the question
+                case 0:   // the spirit radios near whoever spoke heard the question
                     if (!Mates.TryGetValue(f.B, out var who)) break; var at = f.B == MeId && Player.I ? Player.I.transform.position : who.Pos;
                     foreach (var i in Items) if (i.Kind == Gear.Radio && i.On && i.View && (i.Holder == f.B || i.Holder < 0 && Vector3.Distance(i.Pos, at) < 3)) i.View.Listen(); break;
                 case 1: if (f.B >= 0 && f.B < Items.Count) { Items[f.B].View.Trip(); if (Station) Station.Motion(Items[f.B].Pos); } break;

@@ -180,23 +180,24 @@ namespace Phasmo
         }
 
         static void Page() { float k = Mathf.Min(UnityEngine.Screen.width / 1920f, UnityEngine.Screen.height / 1080f); GUI.matrix = Matrix4x4.TRS(new Vector3((UnityEngine.Screen.width - 1920 * k) / 2, (UnityEngine.Screen.height - 1080 * k) / 2, 0), Quaternion.identity, new Vector3(k, k, 1)); }
-        /// <summary>After the job, the five best prints laid out under the results.</summary>
-        void Album()
+        public int Pictures => pictures.Count;
+        /// <summary>The four best photographs of the job, two by two, on the results screen.</summary>
+        public void Prints(float x, float y)
         {
-            Page(); int i = 0;
-            foreach (var p in pictures.OrderByDescending(p => p.Shot.Pay).Take(5))
+            int i = 0;
+            foreach (var p in pictures.OrderByDescending(p => p.Shot.Pay).Take(4))
             {
-                float x = 900 + i++ * 184, y = 760; GUI.color = new Color(.88f, .85f, .76f, 1); GUI.DrawTexture(new Rect(x, y, 172, 148), white); GUI.color = Color.white; GUI.DrawTexture(new Rect(x + 8, y + 8, 156, 104), p.Tex, ScaleMode.StretchToFill, false);
-                style.fontSize = 18; style.normal.textColor = new Color(.13f, .10f, .08f, 1); GUI.Label(new Rect(x + 8, y + 118, 160, 28), "$" + p.Shot.Pay + "  " + PhotoBook.Title(p.Shot.What), style);
+                float px = x + i % 2 * 196, py = y + i / 2 * 160; i++;
+                Ui.Box(px, py, 184, 150, new Color(.88f, .85f, .76f)); GUI.DrawTexture(new Rect(px + 8, py + 8, 168, 112), p.Tex, ScaleMode.StretchToFill, false);
+                Ui.Text("$" + p.Shot.Pay + "  " + PhotoBook.Title(p.Shot.What), px + 8, py + 123, 172, 17, Ui.Ink, null, TextAnchor.UpperLeft, false);
             }
-            GUI.matrix = Matrix4x4.identity;
         }
         // The print you just took, developing in the corner of your eye.
         void OnGUI()
         {
             if (Event.current.type != EventType.Repaint || m == null) return;
             if (!white) white = Texture2D.whiteTexture; if (style == null) style = new GUIStyle { font = App.I.Type };
-            if (m.Over) { if (pictures.Count > 0) Album(); return; }
+            if (m.Over) return;   // the results screen draws the prints itself
             if (print == null || printT <= 0 || App.I.Busy) return; Page();
             float a = Mathf.Clamp01(printT * 1.5f), slide = Mathf.Clamp01((4.5f - printT) * 4), x = 90, y = 1080 - 390 * slide;
             GUI.color = new Color(.88f, .85f, .76f, a); GUI.DrawTexture(new Rect(x, y, 380, 320), white);

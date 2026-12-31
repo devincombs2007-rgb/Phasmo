@@ -11,7 +11,7 @@ Co-op ghost hunting for Xbox Series X|S Developer Mode. Unity 6.7 (6000.7.1f1), 
 Another AI helping out? Read `docs/FOR_GPT.md` first.
 
 ## Controls
-Left stick move, right stick look, press left stick to run, B crouch, A use/take/hide, RT use what you're holding, Y drop, RB next item, LB flashlight, **LT walkie-talkie**, X question list, View journal, Menu pause. A keyboard and mouse work too.
+Left stick move, right stick look, press left stick to run, B crouch, A use/take/hide, RT use what you're holding, Y drop, RB next item, LB flashlight, **LT walkie-talkie**, X question list, View journal, Menu pause. In menus the stick or d-pad moves, A picks, B goes back, LB and RB turn pages. A keyboard and mouse work too.
 
 ## Layout
 - `Assets/Scripts/Core`: rules with no Unity in them (ghosts, house, speech, voice codec, networking, scares). Tested by `Tests/Core`.

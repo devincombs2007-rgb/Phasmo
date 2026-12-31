@@ -8,7 +8,7 @@ namespace Phasmo.Core
     /// <summary>What every piece of gear is called and how it is handled.</summary>
     public static class GearBook
     {
-        static readonly string[] Names = { "EMF reader", "Thermometer", "Ghost box", "UV light", "Camcorder", "Ghost book", "Candle", "Salt", "Smoke bundle", "Ward", "Instant camera", "Lighter", "Nerve pills", "Motion sensor", "Listening post", "Watch camera" };
+        static readonly string[] Names = { "EMF reader", "Thermometer", "Spirit radio", "UV light", "Camcorder", "Ghost book", "Candle", "Salt", "Smoke bundle", "Ward", "Instant camera", "Lighter", "Nerve pills", "Motion sensor", "Listening post", "Watch camera" };
         static readonly string[] Verbs = { "switch", "switch", "switch", "switch", "switch", "open on the floor", "light", "pour", "burn", "set down", "take a picture", "strike", "swallow", "set down", "set down", "stand it up" };
         public static string Name(Gear g) => Names[(int)g];
         public static string Verb(Gear g) => Verbs[(int)g];
