@@ -37,6 +37,7 @@ namespace Phasmo
                 case 2: ReadMates(r, from); break;
                 case 3: if (!Hosting && Ghost) { Ghost.Net(new Vector3(r.ReadSingle(), 0, r.ReadSingle()), r.ReadSingle(), r.ReadSingle(), (Mood)r.ReadByte()); } break;
                 case 4: int who = Hosting ? from : r.ReadByte(); if (Hosting) r.ReadByte(); byte flags = r.ReadByte(); if (Hosting) flags &= 3; ushort seq = r.ReadUInt16(); var pos = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle()); var frame = r.ReadBytes(r.ReadUInt16()); Voice(who, flags, seq, pos, frame); break;
+                default: LobbyGot(from, d); break;
             }
         }
         /// <summary>I did something.</summary>
@@ -118,7 +119,7 @@ namespace Phasmo
         void Update()
         {
             Net?.Poll(); SayReady(); if (!Running) return; Clock += Mathf.Min(Time.deltaTime, .1f); var me = Me; if (me == null) return;
-            if (Hosting && !Over)
+            if (Hosting && !Over && Time.deltaTime > 0)
             {
                 Sense(); Brain.Tick(Mathf.Min(Time.deltaTime, .1f), senses); foreach (var s in senses.Souls) if (Mates.TryGetValue(s.Id, out var m)) m.Sanity = s.Sanity;
                 foreach (var e in Brain.Events.ToArray()) React(e); Brain.Events.Clear(); if (Goals != null) { Goals.Tick(Time.deltaTime, Mates.Values.Min(q => q.Sanity)); var gs = Goals.Pack(); if (gs != goalsSent) { goalsSent = gs; Emit(new Fx { K = Msg.Goals, S = gs }); } } Ghost.Net(new Vector3(Brain.Pos.x, 0, Brain.Pos.z), Brain.Yaw, Brain.Moving, Brain.Mood); PlayEcho();

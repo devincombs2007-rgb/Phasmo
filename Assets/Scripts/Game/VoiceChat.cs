@@ -12,7 +12,7 @@ namespace Phasmo
     /// <summary>Your mic: proximity chat, walkie-talkie, how loud the ghost thinks you are, and the words it understands.</summary>
     public class VoiceChat : MonoBehaviour
     {
-        public static VoiceChat I; public float Level { get; private set; } public bool MicOk, Listening, Sending; public string Problem = "Starting the mic...", LastHeard = ""; AudioClip mic; int read, head; float[] hold = new float[VoiceCodec.Frame]; int fill; float hang, moved; ushort seq; MicFilter filter; float[] raw = new float[0], clean = new float[0]; bool walkie, wordsStarted; byte[] before; readonly Dictionary<int, Speaker> speakers = new Dictionary<int, Speaker>();
+        public static VoiceChat I; public float Level { get; private set; } public bool MicOk, Listening, Sending; public string Problem = "Starting the mic...", LastHeard = ""; AudioClip mic; int read, head; float[] hold = new float[VoiceCodec.Frame]; int fill; float hang, moved; ushort seq, loop; public bool Monitor; const int Myself = 249; MicFilter filter; float[] raw = new float[0], clean = new float[0]; bool walkie, wordsStarted; byte[] before; readonly Dictionary<int, Speaker> speakers = new Dictionary<int, Speaker>();
         float gain = 1; public float Gain { get => gain; set { gain = value; PlayerPrefs.SetFloat("micgain", value); } }
         public static void Create() => I = new GameObject("VoiceChat").AddComponent<VoiceChat>();
         /// <summary>Keeps the mic alive: waits for permission, notices a headset being plugged in or pulled out, and restarts a recording that has stopped moving.</summary>
@@ -51,12 +51,12 @@ namespace Phasmo
         void StartWords() { }
 #endif
         /// <summary>Something was said out loud, or picked from the question list.</summary>
-        public void Said(string text) { LastHeard = text; var m = Match.I; if (m == null || !m.Running || m.Me == null || !m.Me.Alive) return; m.Do(new Fx { K = Msg.Say, S = text }); }
+        public void Said(string text) { var m = Match.I; if (m == null || !m.Running || m.Me == null || !m.Me.Alive || App.I.Frozen) return; LastHeard = text; Captions.Said(text); m.Do(new Fx { K = Msg.Say, S = text }); }
 
         void Update()
         {
             bool push = Pad.Walkie && Match.I != null && Match.I.Running && !App.I.Busy; if (push != walkie) { walkie = push; if (Match.I != null && Match.I.Running) Art.Play("switch", Vector3.zero, .3f, 4, push ? 1.6f : 1.2f, true); }
-            Level = Mathf.MoveTowards(Level, 0, Time.deltaTime * 1.6f); Sending = hang > 0; hang -= Time.deltaTime; if (!MicOk || mic == null) return;
+            Level = Mathf.MoveTowards(Level, 0, Time.unscaledDeltaTime * 1.6f); Sending = hang > 0; hang -= Time.unscaledDeltaTime; if (!MicOk || mic == null) return;
             int at = Microphone.GetPosition(null); if (at < 0) return; if (at != head) { head = at; moved = Time.unscaledTime; }      // a dead device stops moving
             if (at == read) return;
             int channels = mic.channels, step = raw.Length / channels, ready = (at - read + mic.samples) % mic.samples;
@@ -71,6 +71,7 @@ namespace Phasmo
         void Push()
         {
             Level = Mathf.Max(Level, filter.Level); if (filter.Talking) hang = .1f; var m = Match.I; var frame = VoiceCodec.Encode(hold, 0, hold.Length);
+            if (Monitor && hang > 0) Hear(Myself, loop++, frame, false, false, true, Vector3.zero);   // the mic test in settings
             if (hang <= 0 || m == null || m.Net == null && !m.Running) { before = frame; return; }
             if (before != null) { m.SendVoice(before, walkie, seq++); before = null; }
             m.SendVoice(frame, walkie, seq++);
@@ -78,7 +79,7 @@ namespace Phasmo
 
         public void Hear(int who, ushort seq, byte[] frame, bool stolen, bool radio, bool dead, Vector3 pos)
         {
-            if (!speakers.TryGetValue(who, out var s) || !s) speakers[who] = s = Speaker.Create(who); var m = Match.I; var me = m != null ? m.Me : null; Mate mate = null; m?.Mates.TryGetValue(who, out mate); if (mate != null) { mate.Seen = Time.time; mate.Walkie = radio; } bool lobby = m == null || !m.Running || m.Over; if (!dead) Mix.Heard(radio ? Cue.Radio : Cue.Voice, 1); s.Push(seq, VoiceCodec.Decode(frame), pos + (stolen ? Vector3.zero : Vector3.up * 1.6f), stolen, radio && !lobby, dead || lobby);
+            if (!speakers.TryGetValue(who, out var s) || !s) speakers[who] = s = Speaker.Create(who, who == Myself); var m = Match.I; var me = m != null ? m.Me : null; Mate mate = null; m?.Mates.TryGetValue(who, out mate); if (mate != null) { mate.Seen = Time.time; mate.Walkie = radio; } bool lobby = m == null || !m.Running || m.Over; if (!dead) Mix.Heard(radio ? Cue.Radio : Cue.Voice, 1); s.Push(seq, VoiceCodec.Decode(frame), pos + (stolen ? Vector3.zero : Vector3.up * 1.6f), stolen, radio && !lobby, dead || lobby);
         }
         /// <summary>New crew, clean lines: nothing from the last job may play again.</summary>
         public void Forget() { foreach (var s in speakers.Values) if (s) s.Forget(); }
@@ -90,9 +91,9 @@ namespace Phasmo
     {
         readonly JitterBuffer near = new JitterBuffer(), far = new JitterBuffer(); float[] thin = new float[VoiceCodec.Frame];
         AudioSource room, radio; AudioLowPassFilter wall; float last, lp, hp, wallT; System.Random rng = new System.Random(); public bool Active => Time.time - last < .3f;
-        public static Speaker Create(int id)
+        public static Speaker Create(int id, bool mirror = false)
         {
-            var g = new GameObject("voice " + id); var s = g.AddComponent<Speaker>(); var a = new GameObject("room"); a.transform.SetParent(g.transform, false); s.room = Src(a, s.near, 1); s.room.rolloffMode = AudioRolloffMode.Linear; s.room.minDistance = 1; s.room.maxDistance = 15; s.wall = a.AddComponent<AudioLowPassFilter>(); var b = new GameObject("walkie"); b.transform.SetParent(g.transform, false); s.radio = Src(b, s.far, 0); s.radio.volume = .75f; return s;
+            var g = new GameObject("voice " + id); var s = g.AddComponent<Speaker>(); var a = new GameObject("room"); a.transform.SetParent(g.transform, false); s.room = Src(a, s.near, 1); s.room.rolloffMode = AudioRolloffMode.Linear; s.room.minDistance = 1; s.room.maxDistance = 15; s.wall = a.AddComponent<AudioLowPassFilter>(); var b = new GameObject("walkie"); b.transform.SetParent(g.transform, false); s.radio = Src(b, s.far, 0); s.radio.volume = .75f; s.room.ignoreListenerPause = mirror; return s;   // the mic test plays while a solo game is paused
         }
         // A streamed clip makes Unity read half a second ahead. Instead each source loops a clip of ones, and VoiceFeed
         // multiplies the voice in at the last moment: the engine still does distance and direction, delay stays short.
@@ -106,7 +107,7 @@ namespace Phasmo
         public void Forget() { near.Reset(); far.Reset(); last = -9; }
         public void Push(ushort seq, float[] pcm, Vector3 pos, bool stolen, bool walkie, bool everywhere)
         {
-            last = Time.time; transform.position = pos; room.spatialBlend = everywhere ? 0 : 1; room.pitch = 1; near.Push(seq, pcm); if (!walkie) return; radio.volume = .75f * (Player.I ? Mathf.Clamp01((Vector3.Distance(Player.I.Head, pos) - 3) / 6) : 1);
+            last = Time.time; transform.position = pos; room.spatialBlend = everywhere ? 0 : 1; room.pitch = 1; near.Push(seq, pcm); room.volume = Prefs.S.Voices; if (!walkie) return; radio.volume = .75f * Prefs.S.Voices * (Player.I ? Mathf.Clamp01((Vector3.Distance(Player.I.Head, pos) - 3) / 6) : 1);
             // The walkie: thin, crunchy, and worse the closer either end is to the ghost.
             float mess = .02f; var m = Match.I; if (m != null && m.Ghost && Player.I) { float d = Mathf.Min(Vector3.Distance(m.Ghost.transform.position, pos), Vector3.Distance(m.Ghost.transform.position, Player.I.transform.position)); mess += Mathf.Clamp01(1 - d / 8) * (m.Hunting ? 1 : .35f); } bool cut = rng.NextDouble() < mess * .55f;
             if (thin.Length != pcm.Length) thin = new float[pcm.Length]; for (int i = 0; i < pcm.Length; i++) { float v = pcm[i]; lp += (v - lp) * .62f; hp += (lp - hp) * .16f; float x = (lp - hp) * 3.2f; x = Mathf.Round(Mathf.Clamp(x, -1, 1) * 24) / 24 * (cut ? .1f : 1); thin[i] = Mathf.Clamp(x + ((float)rng.NextDouble() - .5f) * (mess * .8f + .015f), -1, 1) * .8f; } far.Push(seq, thin);
