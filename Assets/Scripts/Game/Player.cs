@@ -100,8 +100,15 @@ namespace Phasmo
             var spot = Floor(out bool ok); bool placed = GearBook.NeedsFloor(it.Kind);
             if (use) { if (placed && !ok) { App.I.Toast("Aim at the floor to set it down."); return; } m.Do(new Fx { K = Msg.Use, A = Held, X = spot.x, Y = spot.y, Z = spot.z, W = Yaw }); } else m.Do(new Fx { K = Msg.Drop, A = Held, X = spot.x, Y = spot.y, Z = spot.z, W = Yaw });
         }
-        /// <summary>Something solid well short of it: a wall, not the shelf or table it is lying on.</summary>
-        static bool Walled(Vector3 eye, Vector3 at) { var d = at - eye; return Physics.Raycast(eye, d.normalized, out _, d.magnitude - .2f, 1 << World.SolidLayer, QueryTriggerInteraction.Ignore); }
+        /// <summary>
+        /// Something solid well short of it: a wall, not the shelf or table it is lying on. Not asked inside the truck,
+        /// where the edge of one shelf crosses the view of the one below and near enough has to do.
+        /// </summary>
+        static bool Walled(Vector3 eye, Vector3 at)
+        {
+            if (InTruck(eye) && InTruck(at)) return false; var d = at - eye; return Physics.Raycast(eye, d.normalized, out _, d.magnitude - .2f, 1 << World.SolidLayer, QueryTriggerInteraction.Ignore);
+        }
+        static bool InTruck(Vector3 at) { var p = World.I.Van.InverseTransformPoint(at); return Mathf.Abs(p.x) < 1.28f && p.z > -2.45f && p.z < 2.2f; }
         /// <summary>Works out what is really in the frame, then sends the picture off to be developed.</summary>
         void TakePhoto(Match m)
         {
