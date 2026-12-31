@@ -81,6 +81,7 @@ namespace Harness
         static bool Living(Box by, Box who) => Seen(by, who)?.Alive == true;
         static void Catch(Box victim)
         {
+            Switch(victim); if (P.Hiding >= 0) { Run(.6f); A(victim); Run(.6f); }   // nobody can be stood on while they're in a cupboard
             for (int n = 0; n < 8 && Living(Host, victim); n++)
             {
                 Switch(Host); if (M.Brain.Mood != Mood.Hunting) StartHunt(.5f);
