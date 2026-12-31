@@ -53,6 +53,7 @@ public static class PhasmoBuild
             if (d.glow != null && d.glow.Length == 3) { HDMaterial.SetUseEmissiveIntensity(m, false); HDMaterial.SetEmissiveColor(m, new Color(d.glow[0], d.glow[1], d.glow[2]) * 4); }
             if (d.alpha > 0) HDMaterial.SetSurfaceType(m, true); Done(m);
         }
+        var feed = Make("fx_screen", "HDRP/Unlit"); feed.SetColor("_UnlitColor", new Color(.72f, .72f, .72f)); Done(feed);
         var orb = Make("fx_orb", "HDRP/Unlit"); orb.SetColor("_UnlitColor", new Color(.55f, .6f, .55f, .7f)); var pr = Make("fx_print", "HDRP/Unlit"); pr.SetTexture("_UnlitColorMap", Tex("fx_print")); pr.SetFloat("_DoubleSidedEnable", 1); foreach (var m in new[] { orb, pr }) { HDMaterial.SetSurfaceType(m, true); m.SetFloat("_BlendMode", 1); Done(m); }
     }
     static void Scene()

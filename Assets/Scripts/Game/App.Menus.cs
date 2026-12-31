@@ -329,12 +329,15 @@ namespace Phasmo
                 Ui.Text(q.Text, 980, r, 660, 24, q.Done ? Ui.Bone : Ui.Dim); Ui.Text(q.Done ? "$" + q.Reward : "missed", 1650, r, 150, 26, q.Done ? Ui.Green : Ui.Dim, null, TextAnchor.UpperRight); r += 54;
             }
             r = 640;
-            void Line(string what, string amount, Color c, int size = 28) { Ui.Text(what, 980, r, 600, size, c); Ui.Text(amount, 1500, r, 300, size, c, null, TextAnchor.UpperRight); r += size + 16; }
+            // With photographs to show, the money column moves in and the best prints sit beside it.
+            int photos = match.Album.Total; var van = match.Station; bool prints = van && van.Pictures > 0; float end = prints ? 1380 : 1800;
+            void Line(string what, string amount, Color c, int size = 28) { Ui.Text(what, 980, r, 600, size, c); Ui.Text(amount, end - 300, r, 300, size, c, null, TextAnchor.UpperRight); r += size + 16; }
             Line(right ? "Right answer" : "Call-out fee", "$" + basePay, Ui.Bone);
             if (died) Line("You died, half the fee", "-$" + lostPay, Ui.Red);
-            Line("Side jobs", "$" + sidePay, Ui.Bone); Ui.Box(980, r, 820, 2, Ui.Faint); r += 16;
+            Line("Side jobs", "$" + (sidePay - photos), Ui.Bone); if (photos > 0) Line("Photographs", "$" + photos, Ui.Bone); Ui.Box(980, r, end - 980, 2, Ui.Faint); r += 16;
             Line("Paid", "$" + earned, Ui.Bone, 36); Line("In the bank", "$" + money, Ui.Dim, 26);
             Line("Time on the job", TimeSpan.FromSeconds(jobTime).ToString(@"mm\:ss"), Ui.Dim, 26);
+            if (prints) van.Prints(1420, 640);
             if (pageT < 1.2f) return;
             DrawRows(130, 900, 62, 38, at); if (!match.Hosting) Ui.Text("Waiting for the host to pick another job.", 130, 970, 700, 26, Ui.Dim);
             Ui.Hints(980, 1030, ("A", "Select"));
@@ -380,7 +383,7 @@ namespace Phasmo
                     for (int i = 0; i < GhostBook.EvidenceNames.Length; i++) { Ui.Text(GhostBook.EvidenceNames[i], 260, y, 460, 32, Ui.Red); Ui.Text(GhostBook.EvidenceHow[i], 740, y, 920, 30, Ui.Bone); y += 70; }
                     break;
                 case 3:
-                    Say("Your nerves drain in the dark. Lit rooms and candles slow it. When the crew's nerves run low, it can hunt.");
+                    Say("Your nerves drain in the dark. Lit rooms and candles slow it, and pills from the van win some back. Candles and smoke need a lighter. When the crew's nerves run low, it can hunt.");
                     Say("The lights stutter first. Get into a closet, or crouch behind big furniture with your flashlight off.");
                     Say("Stay silent and switch off what you're holding. It can hear both.");
                     Say("A ward on the floor near it can stop a hunt from starting. Smoke from a bundle blinds it mid-hunt. The front door stays shut until it's over."); break;

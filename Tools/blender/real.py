@@ -38,6 +38,12 @@ def fireplace():
     p.box("brick",(0,0,.98),(1.4,.5,.3),bevel=.004); p.box("brick",(0,-.03,1.95),(1.1,.42,1.5),bevel=.004); p.box("brick",(0,-.2,.45),(.84,.08,.9),bevel=0); p.box("concrete",(0,.33,.03),(1.6,.5,.06)); p.box("dark_wood",(0,.05,1.19),(1.66,.62,.08),bevel=.015); p.box("dark_wood",(0,.27,1.12),(1.5,.05,.07)); [p.cyl("black_metal",(-.25+.1*i,.1,.12),.008,.3,(90,0,0),n=6) for i in range(6)]; [p.cyl("bark",(-.02+.05*i,.0,.17+.07*(i%2)),.05,.55,(0,90,12*i-10),n=12) for i in range(3)]
     return M("fireplace",p,A("mantel_clock_01",loc=(0,.08,1.23),tris=7000),A("brass_candleholders",parts=["holder_03"],loc=(.55,.06,1.23),scale=.75,tris=9000),A("marble_bust_01",loc=(-.55,.05,1.23),scale=.72,tris=5000),A("fancy_picture_frame_01",loc=(0,.19,1.62),scale=1.2,size=2048))
 def washer(): return M("washer",props.washer(),A("wicker_basket_01",loc=(0,.02,.93),tris=5000),A("cleaner_tin_01",loc=(.24,-.1,.93)))
+def shelves():
+    import clutter; return clutter.shelves()
+def spinwheel():
+    import clutter; return clutter.spinwheel()
+def radiostand():
+    import clutter; return clutter.radiostand()
 # ---- what you carry: lying flat, face up, top edge pointing away from you (+y)
 def screen(p,y,w,h,z): p.box("black_plastic",(0,y,z-.002),(w+.012,h+.012,.006),bevel=.002); p.box("lcd",(0,y,z+.0012),(w,h,.0015),bevel=0)
 def flat(a,**k): o=A(a,feet=True,**k); me=o.data; me.transform(Matrix.Rotation(math.pi,4,"Z")@Matrix.Rotation(math.radians(90),4,"X")); z=[v.co.z for v in me.vertices]; y=[v.co.y for v in me.vertices]; x=[v.co.x for v in me.vertices]; me.transform(Matrix.Translation((-(max(x)+min(x))/2,-(max(y)+min(y))/2,-(max(z)+min(z))/2))); return o,max(z)-min(z)
@@ -51,7 +57,7 @@ def book(): return M("book",A("binder_notebook",drop=["closed"],scale=1.05))
 def candle(): return M("candle",A("wooden_candlestick",tris=6500))
 def flashlight(): return M("flashlight",A("small_plastic_torch",feet=False,tris=7000))
 GEAR=dict(props.GEAR); GEAR.update({f.__name__:f for f in(emf,radio,uvlight,camcorder,book,candle,flashlight)})
-FURN=dict(props.FURN); FURN.update({f.__name__:f for f in(sofa,armchair,coffee_table,tv,bookshelf,clock,counter,stove,table,chair,bed,nightstand,dresser,rocking_chair,toy_chest,dollhouse,hall_table,coat_rack,fusebox,fireplace,washer)})
+FURN=dict(props.FURN); FURN.update({f.__name__:f for f in(sofa,armchair,coffee_table,tv,bookshelf,clock,counter,stove,table,chair,bed,nightstand,dresser,rocking_chair,toy_chest,dollhouse,hall_table,coat_rack,fusebox,fireplace,washer,shelves,spinwheel,radiostand)})
 if __name__=="__main__":   # check sheet
     from PIL import Image; ims=[]; ALL={**GEAR,**FURN}
     for k in(sys.argv[1:] or [f for f in FURN if FURN[f] is not props.FURN.get(f)]):

@@ -26,6 +26,7 @@ def load(a,parts=None,drop=(),tris=None,size=1024,tint=None,scale=1,loc=(0,0,0),
     for o in new:
         if o.type!="MESH": continue
         if parts and not any(p in o.name for p in parts) or any(p in o.name for p in drop): continue
+        if not o.data.materials: continue                                    # rigging helpers that some files carry
         me=o.data.copy(); q=bpy.data.objects.new(a,me); me.shape_keys and q.shape_key_clear(); me.transform(o.matrix_world); bpy.context.collection.objects.link(q); ms.append(q)
         for i,m in enumerate(me.materials): b=m.name.split(".0")[0] if m.name not in mt else m.name; w=mt.get(b,mt.get(m.name)) or next(iter(mt.values())); me.materials[i]=material((swap or {}).get(w,w))
         while len(me.uv_layers)>1: me.uv_layers.remove(me.uv_layers[-1])

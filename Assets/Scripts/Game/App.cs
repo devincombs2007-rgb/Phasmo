@@ -167,7 +167,7 @@ namespace Phasmo
         }
         void SetMood()
         {
-            var me = match ? match.Me : null; bool play = page == Page.Play && me != null; bool dead = play && !me.Alive; float mad = play && !dead ? 1 - me.Sanity / 100 : .2f, fear = Haunting.I ? Haunting.I.Fear : 0, beat = Haunting.I ? Haunting.I.Pulse : 0; Gfx.Mood(NightVision, dead, mad, fear, beat);
+            var me = match ? match.Me : null; bool play = page == Page.Play && me != null; bool dead = play && !me.Alive && !DeathScene.Playing; float mad = play && !dead ? 1 - me.Sanity / 100 : .2f, fear = Haunting.I ? Haunting.I.Fear : 0, beat = Haunting.I ? Haunting.I.Pulse : 0; Gfx.Mood(NightVision, dead, mad, fear, beat);
         }
         void Freeze(bool on)
         {
