@@ -80,7 +80,7 @@ namespace Phasmo
             if (NightVision) NightFrame();
             bool clear = !Busy;
             if (clear && me.Alive) Aim(p, v);
-            if (v.Sending || Pad.Walkie || v.Level > .03f)
+            if (!journal && !paused && note == null && (v.Sending || Pad.Walkie || v.Level > .03f))
             {
                 Ui.Text(!Prefs.S.MicOn ? "Mic muted" : Pad.Walkie ? "Walkie on" : "Mic", 120, 916, 300, 26, Pad.Walkie ? Ui.Bone : Ui.Dim);
                 Ui.Bar(120, 958, 240, 8, v.Level * 2, v.Level > .22f ? Ui.Red : Ui.Bone); Ui.Box(225, 953, 2, 18, Ui.Dim);
@@ -94,7 +94,7 @@ namespace Phasmo
             if (journal) DrawJournal();
             if (tutorial != null && !paused && note == null && me.Alive && card == null) Lesson();
             bool lesson = tutorial != null && tutorial.Text != null && me.Alive;
-            if (!paused && (!journal || !lesson)) Subtitles(journal ? Ui.Bottom : 824);
+            if (!paused && (!journal || !lesson)) Subtitles(journal ? Ui.Bottom : p != null && p.Hiding >= 0 ? 842 : 872); // below the A prompt, even three large lines
             if (journal && !lesson) Ui.Hints(250, Ui.HintLine, ("B", "Close"));
             if (paused) DrawPause();
         }
@@ -152,11 +152,11 @@ namespace Phasmo
         }
         void AskList(VoiceChat v)
         {
-            Ui.Box(100, 170, 660, 118 + Questions.Length * 46, new Color(0, 0, 0, .86f));
+            Ui.Box(100, 170, 660, 118 + Questions.Length * 44, new Color(0, 0, 0, .86f));
             Ui.Text(v.Listening ? "Ask out loud, or pick one" : "Pick a question", 140, 188, 600, 26, Ui.Red);
-            for (int i = 0; i < Questions.Length; i++) Ui.Text(i == Questions.Length - 1 ? "Say \"" + match.Who.Full + "\"" : Questions[i], 160, 236 + i * 46, 580, 30, i == askPick ? Ui.Bone : Ui.Dim);
-            Ui.Box(128, 240 + askPick * 46, 5, 30, Ui.Red);
-            Ui.Hints(140, 250 + Questions.Length * 46 + 14, ("A", "Ask"), ("X", "Close"));
+            for (int i = 0; i < Questions.Length; i++) Ui.Text(i == Questions.Length - 1 ? "Say \"" + match.Who.Full + "\"" : Questions[i], 160, 236 + i * 44, 580, 30, i == askPick ? Ui.Bone : Ui.Dim);
+            Ui.Box(128, 240 + askPick * 44, 5, 30, Ui.Red);
+            Ui.Hints(140, 250 + Questions.Length * 44 + 14, ("A", "Ask"), ("X", "Close"));
         }
         void Paper()
         {
@@ -187,10 +187,10 @@ namespace Phasmo
         void DrawJournal()
         {
             Ui.Black(.6f);
-            float x = 960 - 330; Ui.Glyph("LB", x - 60, 56);
-            for (int i = 0; i < JournalTabs.Length; i++) { Ui.Text(JournalTabs[i], x + i * 230, 57, 200, 30, i == jTab ? Ui.Bone : Ui.Dim, null, TextAnchor.MiddleCenter); if (i == jTab) Ui.Box(x + i * 230 + 30, 80, 140, 4, Ui.Red); }
-            Ui.Glyph("RB", x + 700, 56);
-            Ui.Box(250, 100, 1420, 866, Ui.Paper); Ui.Box(955, 100, 10, 866, Ui.Fold); Ui.Box(250, 100, 1420, 8, Ui.Fold);
+            float x = 960 - 330; Ui.Glyph("LB", x - 60, 75); // the whole tab row sits below the title-safe top
+            for (int i = 0; i < JournalTabs.Length; i++) { Ui.Text(JournalTabs[i], x + i * 230, 76, 200, 30, i == jTab ? Ui.Bone : Ui.Dim, null, TextAnchor.MiddleCenter); if (i == jTab) Ui.Box(x + i * 230 + 30, 99, 140, 4, Ui.Red); }
+            Ui.Glyph("RB", x + 700, 75);
+            Ui.Box(250, 106, 1420, 860, Ui.Paper); Ui.Box(955, 106, 10, 860, Ui.Fold); Ui.Box(250, 106, 1420, 8, Ui.Fold);
             if (jTab == 0) CasePage(); else if (jTab == 1) JobPage(); else NotesPage();
         }
         void Ink(string s, float x, float y, float w, int size, Color c, Font f = null, TextAnchor a = TextAnchor.UpperLeft) => Ui.Text(s, x, y, w, size, c, f, a, false);
