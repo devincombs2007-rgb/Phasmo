@@ -105,8 +105,9 @@ namespace Phasmo
         /// <summary>A shut door eases open on its own.</summary>
         IEnumerator Creep(int door)
         {
-            var w = World.I; if (door < 0 || w.Doors[door].Pivot == null) yield break; var d = w.Doors[door]; float from = d.Open, to = Random.Range(.55f, .8f), last = from; Art.Play("creak", d.Pivot.position + Vector3.up, .6f, 12, .55f);
+            var w = World.I; if (door < 0 || w.Doors[door].Pivot == null) yield break; var d = w.Doors[door]; float from = d.Open, to = .55f + Mathf.Abs((Seed % 997 + door * 131) % 26) * .01f, last = from;   // the same on every console, or the doors drift apart Art.Play("creak", d.Pivot.position + Vector3.up, .6f, 12, .55f);
             for (float t = 0; t < 1; t += Time.deltaTime / 4.5f) { if (World.I != w || Mathf.Abs(d.Open - last) > .001f) yield break; d.Open = last = Mathf.Lerp(from, to, t * t); yield return null; }
+            if (World.I == w && Mathf.Abs(d.Open - last) <= .001f) d.Open = to;
         }
         /// <summary>It beats on a shut door. The wood jumps in its frame.</summary>
         IEnumerator Bang(int door)
