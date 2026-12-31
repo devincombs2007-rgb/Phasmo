@@ -132,7 +132,7 @@ namespace Phasmo.Core
         /// <summary>Smoke from the bundle: blinds a hunting ghost, or keeps a calm one quiet for 90 seconds.</summary>
         public bool Repel(P at) { if (P.Dist(at, Pos) > 6) return false; if (Mood == Mood.Hunting) Blind(Reach(CareerTool.Smoke)); else cooldown = Math.Max(cooldown, 90); Anger = Math.Max(0, Anger - 15); Emit(Act.Repelled, Pos); return true; }
         public float HuntThreshold => Named && Is("Mourner") ? 100 : Math.Min(90, Type.HuntAt + Anger * .25f);
-        public static float TeamSanity(Senses s) { var l = s.Living.ToList(); return l.Count == 0 ? 0 : l.Average(q => q.Sanity); }
+        public static float TeamSanity(Senses s) { double sum = 0; int n = 0; foreach (var q in s.Souls) if (q.Alive) { sum += q.Sanity; n++; } return n == 0 ? 0 : (float)(sum / n); }
 
         public void Tick(float dt, Senses s)
         {
@@ -141,7 +141,7 @@ namespace Phasmo.Core
             if (!s.Living.Any()) { Later(dt); if (Mood == Mood.Hunting && (modeTime -= dt) <= 0) EndHunt(s); return; }
             foreach (var q in s.Living) if (q.Inside)
             {
-                float rate = (q.RoomLit ? .02f : .11f) * Rules.DrainRate * DrainFactor; if (s.Candles.Any(c => P.Dist(c, q.At) < Reach(CareerTool.Candle))) rate *= .4f;
+                float rate = (q.RoomLit ? .02f : .11f) * Rules.DrainRate * DrainFactor; foreach (var c in s.Candles) if (P.Dist(c, q.At) < Reach(CareerTool.Candle)) { rate *= .4f; break; }
                 if (Mood == Mood.Showing && P.Dist(q.At, Pos) < 7) rate += 1.6f * Type.Drain; if (Mood == Mood.Hunting) rate += .3f; if (shaken.TryGetValue(q.Id, out var until) && Clock < until) rate *= 2; q.Sanity = Math.Max(0, q.Sanity - rate * dt);
             }
             Later(dt);

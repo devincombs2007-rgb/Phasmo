@@ -107,7 +107,7 @@ namespace Phasmo.Core
         public readonly List<CourtEvent> Events = new List<CourtEvent>();
         public readonly HoopGame Game = new HoopGame();
         /// <summary>Who is in the barn, as last told to Keep.</summary>
-        readonly HashSet<int> here = new HashSet<int>();
+        readonly HashSet<int> here = new HashSet<int>(); readonly List<int> left = new List<int>();
         /// <summary>Balls owed to players in a game, and the seconds until they're handed over.</summary>
         readonly Dictionary<int, float> due = new Dictionary<int, float>();
         public bool Authority = true;
@@ -187,8 +187,12 @@ namespace Phasmo.Core
         public void Keep(ICollection<int> present, Func<int, H3> where)
         {
             here.Clear(); here.UnionWith(present);
-            foreach (var seat in Game.Seats.Where(x => !present.Contains(x.Player)).ToList()) Game.Forget(seat.Player);
-            foreach (var id in Lines.Keys.Where(k => !present.Contains(k)).ToList()) Forget(id, where(id));
+            // Asked every frame, so it makes nothing: who has gone is written down first, then dealt with in seat order.
+            foreach (var seat in Game.Seats) if (!here.Contains(seat.Player)) left.Add(seat.Player);
+            foreach (var id in left) Game.Forget(id); left.Clear();
+            foreach (var id in Lines.Keys) if (!here.Contains(id)) left.Add(id);
+            foreach (var id in left) Forget(id, where(id));
+            left.Clear();
             foreach (var b in Ball) if (b.State == BallState.Held && !present.Contains(b.Holder)) { b.State = BallState.Loose; b.Holder = -1; b.Vel = default; }
         }
 

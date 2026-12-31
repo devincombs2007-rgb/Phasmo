@@ -107,14 +107,14 @@ namespace Phasmo
 
         void Sense()
         {
-            var w = World.I; senses.PowerOn = w.Power; senses.Closed = w.DoorClosed; senses.Lit = w.Lit; senses.Candles.Clear(); senses.Wards.Clear(); senses.BookNear = false; Stolen.Tick(Time.unscaledTime); senses.Voices = Stolen.Known;
+            var w = World.I; senses.PowerOn = w.Power; Watch(w); senses.Candles.Clear(); senses.Wards.Clear(); senses.BookNear = false; Stolen.Tick(Time.unscaledTime); senses.Voices = Stolen.Known;
             foreach (var i in Items) { var hold = i.Holder >= 0 && Mates.TryGetValue(i.Holder, out var hm) ? hm.Pos : i.Pos; var p = new P(hold.x, hold.z); if (i.Kind == Gear.Candle && i.On && (i.Holder < 0 || Mates.TryGetValue(i.Holder, out var cm) && cm.Held == i.Id)) senses.Candles.Add(p); if (i.Holder >= 0) continue; if (i.Kind == Gear.Ward && i.On) senses.Wards.Add(p); if (i.Kind == Gear.Book && i.On && !i.Spent) { senses.BookNear = true; senses.Book = p; } }
             foreach (var m in Mates.Values)
             {
-                var s = senses.Souls.FirstOrDefault(q => q.Id == m.Id); if (s == null) senses.Souls.Add(s = new Soul { Id = m.Id, Sanity = m.Sanity }); s.At = new P(m.Pos.x, m.Pos.z); s.Inside = m.Inside; s.Hidden = m.Hidden; s.Alive = m.Alive; s.Noise = Mathf.Max(m.Noise, m.Run ? .3f : 0) * (s.Inside ? 1 : 1 - VoiceMask); s.RoomLit = w.Lit(w.House.RoomAt(m.Pos.x, m.Pos.z)); s.Torch = m.Torch; s.Low = m.Crouch; s.Yaw = m.Yaw;
-                var held = m.Held >= 0 && m.Held < Items.Count ? Items[m.Held] : null; s.Radio = Items.Any(i => i.Kind == Gear.Radio && i.On && (i.Holder == m.Id || i.Holder < 0 && Vector3.Distance(i.Pos, m.Pos) < 3)); s.Gear = held != null && held.On && held.Kind != Gear.Candle && held.Kind != Gear.Book && held.Kind != Gear.Smoke && held.Kind != Gear.Lighter; m.Sanity = s.Sanity;
+                var s = SoulOf(m.Id); if (s == null) senses.Souls.Add(s = new Soul { Id = m.Id, Sanity = m.Sanity }); s.At = new P(m.Pos.x, m.Pos.z); s.Inside = m.Inside; s.Hidden = m.Hidden; s.Alive = m.Alive; s.Noise = Mathf.Max(m.Noise, m.Run ? .3f : 0) * (s.Inside ? 1 : 1 - VoiceMask); s.RoomLit = w.Lit(w.House.RoomAt(m.Pos.x, m.Pos.z)); s.Torch = m.Torch; s.Low = m.Crouch; s.Yaw = m.Yaw;
+                var held = m.Held >= 0 && m.Held < Items.Count ? Items[m.Held] : null; s.Radio = RadioBy(m); s.Gear = held != null && held.On && held.Kind != Gear.Candle && held.Kind != Gear.Book && held.Kind != Gear.Smoke && held.Kind != Gear.Lighter; m.Sanity = s.Sanity;
             }
-            senses.Souls.RemoveAll(s => !Mates.ContainsKey(s.Id));
+            for (int i = senses.Souls.Count - 1; i >= 0; i--) if (!Mates.ContainsKey(senses.Souls[i].Id)) senses.Souls.RemoveAt(i);
         }
 
         void Update()
@@ -123,8 +123,8 @@ namespace Phasmo
             if (Hosting && !Over && Time.deltaTime > 0)
             {
                 Sense(); Brain.Tick(Mathf.Min(Time.deltaTime, .1f), senses); GearTick(Mathf.Min(Time.deltaTime, .1f)); WeatherTick(Mathf.Min(Time.deltaTime, .1f)); RecapTick(Mathf.Min(Time.deltaTime, .1f)); foreach (var s in senses.Souls) if (Mates.TryGetValue(s.Id, out var m)) m.Sanity = s.Sanity;
-                foreach (var e in Brain.Events.ToArray()) React(e); Brain.Events.Clear(); if (Goals != null) { Goals.Tick(Time.deltaTime, Mates.Values.Min(q => q.Sanity)); var gs = Goals.Pack(); if (gs != goalsSent) { goalsSent = gs; Emit(new Fx { K = Msg.Goals, S = gs }); } } Ghost.Net(new Vector3(Brain.Pos.x, 0, Brain.Pos.z), Brain.Yaw, Brain.Moving, Brain.Mood); PlayEcho();
-                if (Mates.Values.All(m => !m.Alive)) { allDead += Time.deltaTime; if (allDead > 9) Finish(); } else allDead = 0;
+                if (Brain.Events.Count > 0) { foreach (var e in Brain.Events.ToArray()) React(e); Brain.Events.Clear(); } if (Goals != null) { Goals.Tick(Time.deltaTime, LowestSanity()); var gs = Goals.Pack(); if (gs != goalsSent) { goalsSent = gs; Emit(new Fx { K = Msg.Goals, S = gs }); } } Ghost.Net(new Vector3(Brain.Pos.x, 0, Brain.Pos.z), Brain.Yaw, Brain.Moving, Brain.Mood); PlayEcho();
+                if (NobodyLeft()) { allDead += Time.deltaTime; if (allDead > 9) Finish(); } else allDead = 0;
             }
             sendT -= Time.deltaTime; if (sendT > 0 || Net == null) return; sendT = .05f;
             if (Hosting) { Net.SendLatest(0, Pack(2, w => { w.Write((byte)Mates.Count); foreach (var m in Mates.Values) WriteMate(w, m); })); if (Brain != null) Net.SendLatest(1, Pack(3, w => { w.Write(Brain.Pos.x); w.Write(Brain.Pos.z); w.Write(Brain.Yaw); w.Write(Brain.Moving); w.Write((byte)Brain.Mood); w.Write((byte)Array.IndexOf(World.I.House.rooms, Brain.Lair)); })); }
