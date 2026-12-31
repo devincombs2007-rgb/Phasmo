@@ -78,7 +78,7 @@ namespace Phasmo
                 case Scare.WindowFace: { var c = w.House.windows.Where(x => x.axis == "x" ? x.z < 1 || x.z > 10 : x.x < 1 || x.x > 13).Select(x => x.axis == "x" ? new Vector3(x.x, -.42f, x.z < 1 ? -.55f : x.z + .55f) : new Vector3(x.x < 1 ? -.55f : x.x + .55f, -.42f, x.z)).OrderBy(q => Vector3.Distance(q, pos)).First(); if (Vector3.Distance(c, pos) < 7) Spawn(GhostView.Model, c, "stand", "vanish", 20); break; }
             }
         }
-        System.Collections.IEnumerator Behind(int n, float gap) { for (int i = 0; i < n; i++) { var p = Player.I; if (!p) yield break; Art.Play("step" + Random.Range(0, 5), p.transform.position - p.transform.forward * (2.6f - i * .5f), .32f, 7, .88f); yield return new WaitForSeconds(gap); } }
+        System.Collections.IEnumerator Behind(int n, float gap) { for (int i = 0; i < n; i++) { var p = Player.I; if (!p) yield break; var at = p.transform.position - p.transform.forward * (2.6f - i * .5f); Art.Play(Homestead.Step(at), at, .32f, 7, .88f); yield return new WaitForSeconds(gap); } }
         System.Collections.IEnumerator Dark() { var w = World.I; var pos = Player.I.transform.position; foreach (var l in w.Lights.Where(l => l.On).OrderByDescending(l => Vector3.Distance(l.Lamp.transform.position, pos)).ToList()) { if (World.I != w || !l.Lamp) yield break; l.Flicker = Mathf.Max(l.Flicker, .5f); Art.Play("thud", l.Lamp.transform.position, .6f, 16); yield return new WaitForSeconds(.8f); } TorchSick = 1.2f; w.Hush = 0; }
         void Act2(float dt, Match m, Player p)
         {
