@@ -80,6 +80,24 @@ namespace Harness
             var problems = Boxes.SelectMany(b => b.Sim.Problems).ToList(); if (problems.Count > 0) Fail(problems[0]);
         }
 
+        // ---------- nobody is left behind ----------
+        static void Aboard()
+        {
+            Full(); Drive(1, 62); var ben = Crew[1]; var cat = Crew[2];
+            foreach (var b in Crew) Teleport(b, World.I.VanSpot);
+            // the rooms nearest the truck are only a few steps from its ramp, but they are still the house
+            foreach (var name in new[] { "Bedroom", "Hallway", "Living Room" })
+            {
+                Switch(Host); var r = World.I.House.rooms.First(q => q.name == name); var van = World.I.VanSpot;
+                var at = new Vector3(Mathf.Clamp(van.x, r.x0 + .1f, r.x1 - .1f), 0, Mathf.Clamp(van.z, r.z0 + .1f, r.z1 - .1f));
+                Teleport(cat, at); Run(.5f); Check(Press(ben, u => u.Kind == Use.Leave), "Ben couldn't reach the keypad"); Switch(Host); Check(!M.Over, "drove off with Cat in the " + name);
+                if (M.Over) return;
+            }
+            // anywhere in the truck or on its ramp will do
+            foreach (var z in new[] { -4f, -1f, 1.5f }) { Switch(cat); Teleport(cat, World.I.Van.TransformPoint(new Vector3(0, .6f, z))); Run(.1f); }
+            Run(.5f); Check(Press(ben, u => u.Kind == Use.Leave), "Ben couldn't reach the keypad again"); Until(() => Crew.All(x => Page(x) == "Results"), 10, "results with Cat up at the front of the truck");
+        }
+
         // ---------- what happens around a death ----------
         static void Remains()
         {

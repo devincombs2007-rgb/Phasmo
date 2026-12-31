@@ -87,7 +87,7 @@ namespace Phasmo
                 case Msg.Say: Sense(); { var h = Speech.Understand(f.S, Brain.Who); if (h.Intent != Intent.None && m.Inside) Goals?.Did("question", from); if (h.Intent != Intent.None) Emit(new Fx { K = Msg.Gadget, A = 0, B = from, S = f.S }); } Brain.Hear(f.S, from, senses); break;
                 case Msg.Did: Goals?.Did(f.S, from); Chronicle(f.S, from); break;
                 case Msg.Shot: HandleShot(f, m, from); break;
-                case Msg.Leave: if (Hunting) { Emit(new Fx { K = Msg.Toast, A = from, S = "Not while it's hunting." }); break; } var far = Mates.Values.FirstOrDefault(q => q.Alive && Vector3.Distance(q.Pos, w.VanSpot) > 7); if (far != null) Emit(new Fx { K = Msg.Toast, A = -1, S = "Waiting for " + far.Name + " to get to the van." }); else Finish(); break;
+                case Msg.Leave: if (Hunting) { Emit(new Fx { K = Msg.Toast, A = from, S = "Not while it's hunting." }); break; } var far = Mates.Values.FirstOrDefault(q => q.Alive && !Aboard(q)); if (far != null) Emit(new Fx { K = Msg.Toast, A = -1, S = "Waiting for " + far.Name + " to get to the van." }); else Finish(); break;
             }
         }
         void UseItem(Item it, Mate m, Fx f)

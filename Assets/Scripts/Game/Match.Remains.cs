@@ -6,6 +6,11 @@ namespace Phasmo
     public partial class Match
     {
         /// <summary>
+        /// In the truck, on its ramp or a step either side of it. Going by distance alone would count the rooms nearest
+        /// the truck, and drive off with someone still in the house.
+        /// </summary>
+        static bool Aboard(Mate m) { var p = World.I.Van.InverseTransformPoint(m.Pos); return Mathf.Abs(p.x) < 2 && p.z > -5 && p.z < 2.5f; }
+        /// <summary>
         /// Where someone's things (and they) end up if they drop now. Out of a hiding place they land in front of
         /// its doors: inside it, the doors take the A button and nothing could ever be picked up again.
         /// </summary>
