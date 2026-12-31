@@ -36,19 +36,34 @@ namespace Phasmo.Core
     public class VoiceMemory
     {
         const int MaxPerPlayer = 14, MinFrames = 12, MaxFrames = 90, Quiet = 9;          // half a second to 3.6 seconds, ended by a pause
-        class Take { public List<byte[]> F = new List<byte[]>(); public int Silent; }
+        class Take { public List<byte[]> F = new List<byte[]>(); public int Silent; public double Last; }
+        /// <summary>Silence isn't sent over the network, so a gap this long in the frames is the pause that ends a take.</summary>
+        public const double Pause = .45;
+        List<int> known;
         readonly Dictionary<int, Take> live = new Dictionary<int, Take>(); readonly Dictionary<int, List<byte[][]>> kept = new Dictionary<int, List<byte[][]>>(); readonly Random rng = new Random();
-        public void Add(int player, byte[] frame, float loud)
+        /// <param name="now">Seconds on any steady clock.</param>
+        public void Add(int player, byte[] frame, float loud, double now = 0)
         {
-            if (!live.TryGetValue(player, out var t)) live[player] = t = new Take(); bool talking = loud > .012f; if (t.F.Count == 0 && !talking) return;
-            t.F.Add(frame); t.Silent = talking ? 0 : t.Silent + 1; if (t.Silent < Quiet && t.F.Count < MaxFrames) return;
-            int n = t.F.Count - Math.Max(0, t.Silent - 2); if (n >= MinFrames) { if (!kept.TryGetValue(player, out var l)) kept[player] = l = new List<byte[][]>(); l.Add(t.F.Take(n).ToArray()); if (l.Count > MaxPerPlayer) l.RemoveAt(rng.Next(l.Count)); }
+            if (live.TryGetValue(player, out var t) && now - t.Last > Pause) { Close(player, t); t = null; }
+            if (t == null) live[player] = t = new Take(); bool talking = loud > .012f; t.Last = now; if (t.F.Count == 0 && !talking) return;
+            t.F.Add(frame); t.Silent = talking ? 0 : t.Silent + 1; if (t.Silent >= Quiet || t.F.Count >= MaxFrames) Close(player, t);
+        }
+        /// <summary>Keeps what somebody said once they have stopped. Call now and then.</summary>
+        public void Tick(double now)
+        {
+            int done = -1; Take t = null; foreach (var kv in live) if (now - kv.Value.Last > Pause) { done = kv.Key; t = kv.Value; break; }
+            if (t != null) Close(done, t);
+        }
+        void Close(int player, Take t)
+        {
+            int n = t.F.Count - Math.Max(0, t.Silent - 2); if (n >= MinFrames) { if (!kept.TryGetValue(player, out var l)) kept[player] = l = new List<byte[][]>(); l.Add(t.F.Take(n).ToArray()); if (l.Count > MaxPerPlayer) l.RemoveAt(rng.Next(l.Count)); known = null; }
             live.Remove(player);
         }
-        public List<int> Known => kept.Where(k => k.Value.Count >= 2).Select(k => k.Key).ToList();
+        /// <summary>Whose voice it can use. Cached: the ghost asks every frame.</summary>
+        public List<int> Known => known ?? (known = kept.Where(k => k.Value.Count >= 2).Select(k => k.Key).ToList());
         public byte[][] Steal(int player) => kept.TryGetValue(player, out var l) && l.Count > 0 ? l[rng.Next(l.Count)] : null;
         /// <summary>Someone left: their voice goes with them.</summary>
-        public void Forget(int player) { live.Remove(player); kept.Remove(player); }
-        public void Wipe() { live.Clear(); kept.Clear(); }
+        public void Forget(int player) { live.Remove(player); kept.Remove(player); known = null; }
+        public void Wipe() { live.Clear(); kept.Clear(); known = null; }
     }
 }

@@ -6,7 +6,7 @@ namespace Phasmo.Core
 {
     // New meanings go on the end so saved numbers keep their sense.
     public enum Intent { None, Hello, AreYouHere, WhereAreYou, HowOld, HowDied, HowLongDead, WhoAreYou, WhatDoYouWant, GiveSign, Knock, Lights, Door, Write, ShowYourself, Leave, Taunt, Kind, Scared, Name, ThisYourHouse, AreYouDead, HurtUs, Alone }
-    public struct Heard { public Intent Intent; public float Anger; public bool Named; }
+    public struct Heard { public Intent Intent; public float Anger; public bool Named; /* knocks asked for, 0 if no number was said */ public int Count; }
 
     /// <summary>
     /// Turns what you say into what the ghost understands. The phrase list also feeds the speech recognizer,
@@ -134,6 +134,7 @@ namespace Phasmo.Core
                 }
                 if (i != Intent.None) best = new Heard { Intent = i, Anger = angers[i] };
             }
+            if (best.Intent == Intent.Knock) foreach (var w in s.Split(' ')) if (w == "once") best.Count = 1; else if (w == "twice" || w == "two") best.Count = 2; else if (w == "thrice" || w == "three") best.Count = 3;
             bool named = who != null && (" " + s + " ").Contains(" " + who.First.ToLowerInvariant() + " ");
             if (named) { if (best.Intent == Intent.None) best.Intent = Intent.Name; best.Anger += 8; best.Named = true; }
             return best;

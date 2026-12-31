@@ -64,7 +64,7 @@ namespace Phasmo
             {
                 // The host says who is dead, not the speaker, and once the job is over everyone can talk to everyone.
                 bool dead = Running && !Over && (flags & 4) == 0 && Mates.TryGetValue(who, out var m) && !m.Alive; flags = (byte)(dead ? flags | 2 : flags & ~2); if (Net != null) foreach (var o in Mates.Values) if (o.Id != who && o.Id != MeId && (!dead || !o.Alive)) Net.Send(VoicePacket(who, flags, seq, pos, frame), false, o.Id);
-                if (Running && !Over && !dead && (flags & 4) == 0 && Brain != null && Brain.Type.Name == "Borrower") { var pcm = VoiceCodec.Decode(frame); Stolen.Add(who, frame, VoiceCodec.Loudness(pcm, 0, pcm.Length)); }
+                if (Running && !Over && !dead && (flags & 4) == 0 && Brain != null && Brain.Type.Name == "Borrower") { var pcm = VoiceCodec.Decode(frame); Stolen.Add(who, frame, VoiceCodec.Loudness(pcm, 0, pcm.Length), Time.unscaledTime); }
             }
             if ((flags & 4) == 0 && who == MeId) return; if ((flags & 2) != 0 && Me != null && Me.Alive) return; VoiceChat.I.Hear(who, seq, frame, (flags & 4) != 0, (flags & 1) != 0, (flags & 2) != 0, pos);
         }
@@ -80,8 +80,8 @@ namespace Phasmo
                 case Msg.Take: if (it != null && it.Holder < 0 && Items.Count(i => i.Holder == from) < 3 && Vector3.Distance(it.Pos, m.Pos) < 4 && !(it.Spent && GearBook.StaysWhenSpent(it.Kind))) { it.Holder = from; if (GearBook.OffWhenTaken(it.Kind)) it.On = false; SendItem(it); } break;
                 case Msg.Drop: if (it != null && it.Holder == from) { it.Holder = -1; it.Pos = new Vector3(f.X, f.Y, f.Z); it.Yaw = f.W; SendItem(it); } break;
                 case Msg.Use: if (it != null && (it.Holder == from || it.Holder < 0)) UseItem(it, m, f); break;
-                case Msg.Door: if (f.A >= 0 && f.A < w.Doors.Count && !w.Doors[f.A].Def.arch) { if (Hunting && w.Doors[f.A].Def.b == "Outside") { Emit(new Fx { K = Msg.Toast, A = from, S = "It won't open." }); break; } Emit(new Fx { K = Msg.DoorSet, A = f.A, X = w.Doors[f.A].Open > .5f ? 0 : 1 }); } break;
-                case Msg.Light: if (f.A >= 0 && f.A < w.Lights.Count) Emit(new Fx { K = Msg.LightSet, A = f.A, B = w.Lights[f.A].On ? 0 : 1 }); break;
+                case Msg.Door: if (f.A >= 0 && f.A < w.Doors.Count && !w.Doors[f.A].Def.arch) { if (Hunting && w.Doors[f.A].Def.b == "Outside") { Emit(new Fx { K = Msg.Toast, A = from, S = "It won't open." }); break; } if (w.Doors[f.A].Open > .5f) Noticed(Deed.DoorShut, w.Doors[f.A].Def.x, w.Doors[f.A].Def.z, w.Doors[f.A].Def.name); Emit(new Fx { K = Msg.DoorSet, A = f.A, X = w.Doors[f.A].Open > .5f ? 0 : 1 }); } break;
+                case Msg.Light: if (f.A >= 0 && f.A < w.Lights.Count && !w.Lights[f.A].On) Noticed(Deed.LightOn, w.Lights[f.A].Def.x, w.Lights[f.A].Def.z); if (f.A >= 0 && f.A < w.Lights.Count) Emit(new Fx { K = Msg.LightSet, A = f.A, B = w.Lights[f.A].On ? 0 : 1 }); break;
                 case Msg.Fuse: Emit(new Fx { K = Msg.Power, A = w.Power ? 0 : 1 }); break;
                 case Msg.Hide: Note(RecapKind.Hid, from); Emit(new Fx { K = Msg.Hide, A = f.A, B = from }); break;
                 case Msg.Say: Sense(); { var h = Speech.Understand(f.S, Brain.Who); if (h.Intent != Intent.None && m.Inside) Goals?.Did("question", from); if (h.Intent != Intent.None) Emit(new Fx { K = Msg.Gadget, A = 0, B = from }); } Brain.Hear(f.S, from, senses); break;
@@ -107,7 +107,7 @@ namespace Phasmo
 
         void Sense()
         {
-            var w = World.I; senses.PowerOn = w.Power; senses.Closed = w.DoorClosed; senses.Lit = w.Lit; senses.Candles.Clear(); senses.Wards.Clear(); senses.BookNear = false; senses.Voices = Stolen.Known;
+            var w = World.I; senses.PowerOn = w.Power; senses.Closed = w.DoorClosed; senses.Lit = w.Lit; senses.Candles.Clear(); senses.Wards.Clear(); senses.BookNear = false; Stolen.Tick(Time.unscaledTime); senses.Voices = Stolen.Known;
             foreach (var i in Items) { var hold = i.Holder >= 0 && Mates.TryGetValue(i.Holder, out var hm) ? hm.Pos : i.Pos; var p = new P(hold.x, hold.z); if (i.Kind == Gear.Candle && i.On && (i.Holder < 0 || Mates.TryGetValue(i.Holder, out var cm) && cm.Held == i.Id)) senses.Candles.Add(p); if (i.Holder >= 0) continue; if (i.Kind == Gear.Ward && i.On) senses.Wards.Add(p); if (i.Kind == Gear.Book && i.On && !i.Spent) { senses.BookNear = true; senses.Book = p; } }
             foreach (var m in Mates.Values)
             {
