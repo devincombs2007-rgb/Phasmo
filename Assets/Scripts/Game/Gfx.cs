@@ -29,7 +29,7 @@ namespace Phasmo
         /// <summary>Every room mirrors itself, so shiny things show the wallpaper behind you and not the night sky. Redrawn only when its light changes.</summary>
         public static HDAdditionalReflectionData Mirror(Transform root, Vector3 centre, Vector3 size)
         {
-            var g = new GameObject("room mirror"); g.transform.SetParent(root, false); g.transform.position = centre; g.AddComponent<ReflectionProbe>(); var p = g.AddComponent<HDAdditionalReflectionData>(); p.mode = ProbeSettings.Mode.Realtime; p.realtimeMode = ProbeSettings.RealtimeMode.OnDemand; p.influenceVolume.shape = InfluenceShape.Box; p.influenceVolume.boxSize = size; p.influenceVolume.boxBlendDistancePositive = p.influenceVolume.boxBlendDistanceNegative = Vector3.one * .08f; p.useInfluenceVolumeAsProxyVolume = true; p.RequestRenderNextUpdate(); return p;
+            var g = new GameObject("room mirror"); g.transform.SetParent(root, false); g.transform.position = centre; g.AddComponent<ReflectionProbe>(); var p = g.AddComponent<HDAdditionalReflectionData>(); p.mode = ProbeSettings.Mode.Realtime; p.realtimeMode = ProbeSettings.RealtimeMode.OnDemand; p.influenceVolume.shape = InfluenceShape.Box; p.influenceVolume.boxSize = size; p.influenceVolume.boxBlendDistancePositive = p.influenceVolume.boxBlendDistanceNegative = Vector3.one * .08f; p.useInfluenceVolumeAsProxyVolume = true; p.RequestRenderNextUpdate(); g.AddComponent<ProbeTextures>().Probe = p; return p;
         }
 
         /// <summary>The uneven rings and scratches a cheap flashlight throws on the wall.</summary>
@@ -68,6 +68,13 @@ namespace Phasmo
 
         /// <summary>A cloud of real lit fog: smoke from the bundle, or cold breath hanging in a room.</summary>
         public static Cloud Smoke(Transform on) { var g = new GameObject("smoke"); g.transform.SetParent(on, false); return g.AddComponent<Cloud>(); }
+    }
+    /// <summary>HDRP only frees a realtime probe's own textures in the editor. In a build every rebuilt house would leave a set behind on the console.</summary>
+    public class ProbeTextures : MonoBehaviour
+    {
+        public HDAdditionalReflectionData Probe;
+        void OnDestroy() { if ((object)Probe == null) return; Free(Probe.realtimeTexture); Free(Probe.realtimeDepthTexture); }
+        static void Free(RenderTexture t) { if (t) { t.Release(); Destroy(t); } }
     }
     /// <summary>Stands in for your eyes adjusting: a beam that is right up against something eases off, so a close wall keeps its colour instead of burning white.</summary>
     public class BeamEase : MonoBehaviour

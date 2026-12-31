@@ -6,7 +6,9 @@ Co-op ghost hunting for Xbox Series X|S Developer Mode. Unity 6.7 (6000.7.1f1), 
 2. Open **Actions > Build PHASMO > Run workflow**.
 3. Download **PHASMO-Xbox** from the finished run and unzip it.
 4. On the Xbox in Dev Mode, turn on **Remote Access** in Dev Home, open the address it shows, press **Add**, choose `PHASMO` and the files next to it as dependencies.
-5. In Dev Home, press View on PHASMO, open details and set the app type to **Game**.
+5. In Dev Home, highlight PHASMO, press View, open **View details** and set **App type** to **Game**. Check it again after every install.
+
+   Don't skip this. An Xbox gives an [app 1 GB of memory and a shared 45% of the graphics chip, and a game 5 GB and all of it](https://learn.microsoft.com/en-us/windows/uwp/xbox-apps/system-resource-allocation). Left as an app, expect it to run badly or be shut down while loading. (The build also asks for more with the `expandedResources` capability, but set the type anyway.)
 
 Another AI helping out? Read `docs/FOR_GPT.md` first.
 

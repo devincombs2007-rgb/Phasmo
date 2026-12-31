@@ -66,18 +66,29 @@ namespace Phasmo
             var c = g.AddComponent<BoxCollider>(); c.center = new Vector3(0, 1.05f, -d + .03f); c.size = new Vector3(hw * 2, 2.1f, .06f); v.Inside = t.TransformPoint(new Vector3(0, 0, -.02f)); v.Out = t.TransformPoint(new Vector3(0, 0, d + .55f)); Hides.Add(v);
         }
         public void PoseDoor(DoorView v) { float a = v.Shown * 98; v.Pivot.rotation = Quaternion.Euler(0, (v.Def.axis == "x" ? 0 : -90) - a, 0); }
-        public bool Lit(Room r) => Power && r != null && Lights.Any(l => l.On && l.Room == r);
+        public bool Lit(Room r) { if (!Power || r == null) return false; foreach (var l in Lights) if (l.On && l.Room == r) return true; return false; }
         public bool DoorClosed(DoorDef d) { foreach (var v in Doors) if (v.Def == d) return v.Closed; return false; }
         /// <summary>Lights stutter near an angry ghost.</summary>
         public void Flicker(Vector3 at, float range, float time) { foreach (var l in Lights) if (Vector3.Distance(l.Lamp.transform.position, at) < range) l.Flicker = Mathf.Max(l.Flicker, time); }
+        readonly LightView[] near = new LightView[3]; readonly float[] nearAt = new float[3];
+        /// <summary>The three lamps with light in them that are closest to the eye. Ties go to the earlier lamp.</summary>
+        void NearestLit(Vector3 eye)
+        {
+            near[0] = near[1] = near[2] = null; nearAt[0] = nearAt[1] = nearAt[2] = float.MaxValue;
+            foreach (var l in Lights)
+            {
+                if (!(l.Level > .01f)) continue; float d = (l.Lamp.transform.position - eye).sqrMagnitude;
+                for (int i = 0; i < 3; i++) if (d < nearAt[i]) { for (int j = 2; j > i; j--) { near[j] = near[j - 1]; nearAt[j] = nearAt[j - 1]; } near[i] = l; nearAt[i] = d; break; }
+            }
+        }
         void Update()
         {
             float dt = Time.deltaTime; var cam = Camera.main ? Camera.main.transform.position : Vector3.zero;
             foreach (var d in Doors) if (d.Pivot != null && !Mathf.Approximately(d.Shown, d.Open)) { d.Shown = Mathf.MoveTowards(d.Shown, d.Open, dt * 1.7f); PoseDoor(d); }
             foreach (var h in Hides) { h.L.localRotation = Quaternion.Euler(0, -h.Open * 95, 0); h.R.localRotation = Quaternion.Euler(0, h.Open * 95, 0); h.Open = Mathf.MoveTowards(h.Open, 0, dt * 1.4f); }
             // Only the nearest lamps that are on can afford shadows. The rest keep to their own room, so they don't shine through walls.
-            var near = Lights.Where(l => l.Level > .01f).OrderBy(l => (l.Lamp.transform.position - cam).sqrMagnitude).Take(3).ToList();
-            foreach (var l in Lights) { l.Flicker -= dt; bool on = l.On && Power; if (l.Flicker > 0) on = on && Mathf.PerlinNoise(Time.time * 17, l.Def.x) > .48f; l.Level = Mathf.MoveTowards(l.Level, on ? LampPower : 0, dt * 60); bool shade = near.Contains(l); l.Lamp.range = shade ? 9.5f : l.Reach; Gfx.Power(l.Lamp, l.Level); l.Lamp.enabled = l.Level > .01f; l.Lamp.shadows = shade ? LightShadows.Soft : LightShadows.None; l.Bulb.enabled = on; bool steady = l.On && Power; if (steady != l.Was) { l.Was = steady; l.Dirty = .35f; } if (l.Dirty > 0 && (l.Dirty -= dt) <= 0) l.Mirror.RequestRenderNextUpdate(); }
+            NearestLit(cam);
+            foreach (var l in Lights) { l.Flicker -= dt; bool on = l.On && Power; if (l.Flicker > 0) on = on && Mathf.PerlinNoise(Time.time * 17, l.Def.x) > .48f; l.Level = Mathf.MoveTowards(l.Level, on ? LampPower : 0, dt * 60); bool shade = l == near[0] || l == near[1] || l == near[2]; l.Lamp.range = shade ? 9.5f : l.Reach; Gfx.Power(l.Lamp, l.Level); l.Lamp.enabled = l.Level > .01f; l.Lamp.shadows = shade ? LightShadows.Soft : LightShadows.None; l.Bulb.enabled = on; bool steady = l.On && Power; if (steady != l.Was) { l.Was = steady; l.Dirty = .35f; } if (l.Dirty > 0 && (l.Dirty -= dt) <= 0) l.Mirror.RequestRenderNextUpdate(); }
             bool inside = House.RoomAt(cam.x, cam.z) != null; Hush = Mathf.MoveTowards(Hush, 1, dt * .06f); Wind.volume = Mathf.Lerp(Wind.volume, (inside ? .10f : .34f) * (1 + Gale * 1.6f) * Hush * Mix.Gain(Cue.Ambience), dt * 6); Crickets.volume = Mathf.Lerp(Crickets.volume, (inside ? .03f : .22f) * Chirp * Hush * Mix.Gain(Cue.Ambience), dt * 6); Room.volume = Mathf.Lerp(Room.volume, (inside ? .42f : 0) * Hush * Mix.Gain(Cue.Ambience), dt * 6);
         }
     }

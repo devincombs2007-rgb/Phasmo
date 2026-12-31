@@ -40,7 +40,7 @@ namespace Phasmo
         }
 
         /// <summary>Is a drifting light actually on this player's screen?</summary>
-        public bool OrbSeen(Vector3 from, Vector3 look) => orbs.Any(o => o.activeSelf && Vector3.Angle(look, o.transform.position - from) < 28 && !Physics.Linecast(from, o.transform.position, 1 << World.SolidLayer, QueryTriggerInteraction.Ignore));
+        public bool OrbSeen(Vector3 from, Vector3 look) { foreach (var o in orbs) if (o.activeSelf && Vector3.Angle(look, o.transform.position - from) < 28 && !Physics.Linecast(from, o.transform.position, 1 << World.SolidLayer, QueryTriggerInteraction.Ignore)) return true; return false; }
         void Orbs() { bool on = (App.I.NightVision || VanStation.Watching) && Truth.Has(Evidence.DriftingLights) && !m.Hunting; var r = Truth.Lair; for (int i = 0; i < orbs.Count; i++) { orbs[i].SetActive(on); if (!on) continue; float t = Time.time * .11f + i * 13.7f; orbs[i].transform.position = new Vector3(Mathf.Lerp(r.x0 + .4f, r.x1 - .4f, Mathf.PerlinNoise(t, i)), .5f + Mathf.PerlinNoise(i, t) * 1.8f, Mathf.Lerp(r.z0 + .4f, r.z1 - .4f, Mathf.PerlinNoise(t + 40, i + 9))); } }
         /// <summary>A camera's flash can show it for one picture.</summary>
         public void Reveal() { pup.Skin.enabled = true; rim.enabled = true; }

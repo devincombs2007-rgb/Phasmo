@@ -10,6 +10,8 @@ namespace Phasmo
     {
         class Model { public Dam Data; public Mesh Mesh; public Material[] Mats; }
         static readonly Dictionary<string, Model> models = new Dictionary<string, Model>(); static readonly Dictionary<string, Material> mats = new Dictionary<string, Material>(); static readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
+        // Big scenery that nothing collides with or reads back, so only the graphics card needs a copy. Never add a model that gets a MeshCollider.
+        static readonly HashSet<string> drawnOnly = new HashSet<string> { "corn", "grass", "dressing", "yard", "barnstuff", "clutter" };
         public static Material Mat(string n) { if (!mats.TryGetValue(n, out var m)) mats[n] = m = Resources.Load<Material>("Mat/" + n); if (m == null) Debug.LogError("Missing material " + n); return m; }
         public static AudioClip Clip(string n) { if (!clips.TryGetValue(n, out var c)) clips[n] = c = Resources.Load<AudioClip>("Audio/" + n); if (c == null) Debug.LogWarning("Missing sound " + n); return c; }
 
@@ -24,7 +26,9 @@ namespace Phasmo
                 var w = new BoneWeight[n]; for (int i = 0; i < n; i++) { int k = i * 4; w[i] = new BoneWeight { boneIndex0 = d.J[k], boneIndex1 = d.J[k + 1], boneIndex2 = d.J[k + 2], boneIndex3 = d.J[k + 3], weight0 = d.W[k], weight1 = d.W[k + 1], weight2 = d.W[k + 2], weight3 = d.W[k + 3] }; }
                 mesh.boneWeights = w; var bp = new Matrix4x4[d.Bones.Length]; for (int i = 0; i < bp.Length; i++) { var b = d.Bones[i].Bind; for (int r = 0; r < 4; r++) bp[i].SetRow(r, new Vector4(b[r * 4], b[r * 4 + 1], b[r * 4 + 2], b[r * 4 + 3])); } mesh.bindposes = bp;
             }
-            mesh.RecalculateBounds(); mesh.RecalculateTangents(); return models[name] = new Model { Data = d, Mesh = mesh, Mats = mm };
+            mesh.RecalculateBounds(); mesh.RecalculateTangents(); if (drawnOnly.Contains(name)) mesh.UploadMeshData(true);
+            d.Pos = d.Nor = d.Uv = d.W = null; d.J = null; foreach (var s in d.Subs) s.Tris = null;   // bones and clips are all that's read after this
+            return models[name] = new Model { Data = d, Mesh = mesh, Mats = mm };
         }
         public static Mesh MeshOf(string name) => Get(name).Mesh;
         public static GameObject Make(string name, Transform parent = null, Vector3 pos = default, float yaw = 0)
@@ -74,7 +78,8 @@ namespace Phasmo
         public void Setup(Dam d, Transform[] b, SkinnedMeshRenderer s) { data = d; bones = b; Skin = s; fromP = new Vector3[b.Length]; fromR = new Quaternion[b.Length]; foreach (var t in b) { if (t.name == "head") Head = t; if (t.name == "handR") Hand = t; } Play(d.Clips[0].Name, 0); Pose(); }
         public void Play(string clip, float blend = .2f, bool restart = false)
         {
-            int k = Array.FindIndex(data.Clips, c => c.Name == clip); if (k < 0 || k == cur && !restart) return; for (int i = 0; i < bones.Length; i++) { fromP[i] = bones[i].localPosition; fromR[i] = bones[i].localRotation; } cur = k; time = 0; fadeLen = Mathf.Max(.001f, blend); fade = blend > 0 ? 0 : 1;
+            int k = -1; for (int i = 0; i < data.Clips.Length; i++) if (data.Clips[i].Name == clip) { k = i; break; }   // every character, every frame: no closure
+            if (k < 0 || k == cur && !restart) return; for (int i = 0; i < bones.Length; i++) { fromP[i] = bones[i].localPosition; fromR[i] = bones[i].localRotation; } cur = k; time = 0; fadeLen = Mathf.Max(.001f, blend); fade = blend > 0 ? 0 : 1;
         }
         void LateUpdate() { time += Time.deltaTime * Speed; fade = Mathf.Min(1, fade + Time.deltaTime / fadeLen); Pose(); }
         void Pose()
