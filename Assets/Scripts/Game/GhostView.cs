@@ -8,10 +8,10 @@ namespace Phasmo
     /// <summary>What you see and hear of the ghost.</summary>
     public partial class GhostView : MonoBehaviour
     {
-        Match m; Puppet pup; Vector3 target; float yaw, moving, showFor, blink, surge; Mood mood; AudioSource breath, drone; Light rim; int surgeLevel; Vector3 surgeAt; bool woman; readonly List<GameObject> orbs = new List<GameObject>(); readonly Dictionary<int, GameObject> prints = new Dictionary<int, GameObject>(); public bool Seen => pup.Skin.enabled; float killT; string style;
+        Match m; Puppet pup; Vector3 target; float yaw, moving, showFor, blink, surge; Mood mood; AudioSource breath, drone; Light rim; int surgeLevel; Vector3 surgeAt; bool woman; readonly List<GameObject> orbs = new List<GameObject>(); readonly Dictionary<int, GameObject> prints = new Dictionary<int, GameObject>(); public bool Seen => pup.Skin.enabled; float killT; string style; AudioSource tell; float tellVol; int stride3; readonly List<PrintMark> quads = new List<PrintMark>();
         public static GhostView Create(Match m)
         {
-            Model = m.Who.Woman ? "ghost" : (Seed & 7) < 3 ? "ghostt" : "ghostm"; var p = Art.MakePuppet(Model); var g = p.gameObject.AddComponent<GhostView>(); g.m = m; g.pup = p; g.breath = Art.Loop(p.gameObject, "breath", .9f, false, 9); g.drone = Art.Loop(p.gameObject, "hunt", 0, true); g.woman = m.Who.Woman; p.Skin.enabled = false; var r = new GameObject("rim"); r.transform.SetParent(p.transform, false); r.transform.localPosition = new Vector3(0, 2.0f, .9f); g.rim = Gfx.Lamp(r, LightType.Point, new Color(.7f, .82f, 1), .20f, 2.6f, false, .2f, .3f); g.rim.enabled = false; g.style = "run";
+            Model = m.Who.Woman ? "ghost" : (Seed & 7) < 3 ? "ghostt" : "ghostm"; var p = Art.MakePuppet(Model); var g = p.gameObject.AddComponent<GhostView>(); g.m = m; g.pup = p; g.breath = Art.Loop(p.gameObject, "breath", .9f, false, 9); g.drone = Art.Loop(p.gameObject, "hunt", 0, true); g.woman = m.Who.Woman; p.Skin.enabled = false; g.Voice(p.gameObject); var r = new GameObject("rim"); r.transform.SetParent(p.transform, false); r.transform.localPosition = new Vector3(0, 2.0f, .9f); g.rim = Gfx.Lamp(r, LightType.Point, new Color(.7f, .82f, 1), .20f, 2.6f, false, .2f, .3f); g.rim.enabled = false; g.style = "run";
             for (int i = 0; i < 7; i++) { var o = GameObject.CreatePrimitive(PrimitiveType.Sphere); Destroy(o.GetComponent<Collider>()); o.transform.localScale = Vector3.one * Random.Range(.012f, .03f); o.transform.SetParent(p.transform.parent, false); o.GetComponent<Renderer>().sharedMaterial = Art.Mat("fx_orb"); o.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; g.orbs.Add(o); } return g;
         }
         void OnDestroy() { foreach (var o in orbs) if (o) Destroy(o); foreach (var p in prints.Values) if (p) Destroy(p); }
@@ -30,7 +30,12 @@ namespace Phasmo
         }
         void Print(int door) { if (door < 0 || World.I.Doors[door].Pivot == null) return; if (prints.TryGetValue(door, out var old) && old) Destroy(old); var piv = World.I.Doors[door].Pivot; var root = new GameObject("print"); root.transform.SetParent(piv, false); for (int s = -1; s <= 1; s += 2) { var q = Quad(root.transform); q.transform.localPosition = new Vector3(.68f, 1.28f, s * .034f); q.transform.localRotation = Quaternion.Euler(0, s > 0 ? 180 : 0, Random.Range(-25, 25)); q.transform.localScale = Vector3.one * .24f; } prints[door] = root; Destroy(root, 120); }
         void PrintAt(Vector3 p, Quaternion r) { var g = new GameObject("print"); var q = Quad(g.transform); g.transform.position = p; g.transform.rotation = r; q.transform.localScale = Vector3.one * .26f; prints[1000 + prints.Count] = g; }
-        GameObject Quad(Transform t) { var q = GameObject.CreatePrimitive(PrimitiveType.Quad); Destroy(q.GetComponent<Collider>()); q.transform.SetParent(t, false); var r = q.GetComponent<Renderer>(); r.material = Art.Mat("fx_print"); r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.enabled = false; return q; }
+        GameObject Quad(Transform t)
+        {
+            var q = GameObject.CreatePrimitive(PrimitiveType.Quad); Destroy(q.GetComponent<Collider>()); q.transform.SetParent(t, false); var r = q.GetComponent<Renderer>(); r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.enabled = false;
+            // Each print fades on its own, so each needs its own material, and that has to be thrown away with it.
+            var mark = q.AddComponent<PrintMark>(); mark.Root = t; mark.R = r; r.sharedMaterial = mark.M = new Material(Art.Mat("fx_print")); quads.Add(mark); return q;
+        }
 
         /// <summary>Is a drifting light actually on this player's screen?</summary>
         public bool OrbSeen(Vector3 from, Vector3 look) => orbs.Any(o => o.activeSelf && Vector3.Angle(look, o.transform.position - from) < 28 && !Physics.Linecast(from, o.transform.position, 1 << World.SolidLayer, QueryTriggerInteraction.Ignore));
@@ -44,9 +49,17 @@ namespace Phasmo
         }
         void Uv()
         {
-            foreach (var g in prints.Values) { if (!g) continue; float lit = 0; foreach (var i in m.Items) if (i.Kind == Gear.Uv && i.On && !i.View.Stowed) { var t = i.View.transform; var d = g.transform.TransformPoint(g.transform.childCount > 1 ? new Vector3(.68f, 1.28f, 0) : Vector3.zero) - t.position; float a = Vector3.Angle(t.forward, d); lit = Mathf.Max(lit, Mathf.Clamp01(1.3f - d.magnitude / 4) * Mathf.Clamp01((38 - a) / 14)); } foreach (var r in g.GetComponentsInChildren<Renderer>()) { r.enabled = lit > .02f; if (r.enabled) r.material.SetColor("_UnlitColor", new Color(.25f, 1.3f, .75f, 1) * lit); } }
+            for (int n = quads.Count - 1; n >= 0; n--)
+            {
+                var q = quads[n]; if (!q) { quads.RemoveAt(n); continue; } var g = q.Root; float lit = 0;
+                foreach (var i in m.Items) if (i.Kind == Gear.Uv && i.On && !i.View.Stowed) { var t = i.View.transform; var d = g.TransformPoint(g.childCount > 1 ? new Vector3(.68f, 1.28f, 0) : Vector3.zero) - t.position; float a = Vector3.Angle(t.forward, d); lit = Mathf.Max(lit, Mathf.Clamp01(1.3f - d.magnitude / 4) * Mathf.Clamp01((38 - a) / 14)); }
+                q.R.enabled = lit > .02f; if (q.R.enabled) q.M.SetColor("_UnlitColor", new Color(.25f, 1.3f, .75f, 1) * lit);
+            }
         }
     }
+
+    /// <summary>One hand or foot print, and the material only it uses.</summary>
+    public class PrintMark : MonoBehaviour { public Transform Root; public Renderer R; public Material M; void OnDestroy() { if (M) Destroy(M); } }
 
     /// <summary>The Dread system's stage: scares that only this player sees and hears.</summary>
     public partial class Haunting : MonoBehaviour
