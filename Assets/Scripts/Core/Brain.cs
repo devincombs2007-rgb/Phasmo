@@ -31,7 +31,7 @@ namespace Phasmo.Core
     {
         public readonly GhostType Type; public readonly GhostIdentity Who; public readonly Rules Rules; public readonly NavGrid Nav; readonly House house; readonly Random rng;
         public Room Lair { get; private set; } public P Pos; public float Yaw, Anger, Clock, Moving; public Mood Mood = Mood.Haunting; public bool Named; public int Chasing = -1;
-        float modeTime, nextAct = 12, nextWander, cooldown, repath, lostFor, repel, surge, humAt = -1, seenFor, nextLure = 45, lureLife; int step, surgeLevel; P lastSeen, surgeAt, lureAt; int lureFor = -1;
+        readonly HashSet<string> wet = new HashSet<string>(); public int SurgeLevel => surge > 17.5f ? surgeLevel : 0; float modeTime, nextAct = 12, nextWander, cooldown, repath, lostFor, repel, surge, humAt = -1, seenFor, nextLure = 45, lureLife; int step, surgeLevel; P lastSeen, surgeAt, lureAt; int lureFor = -1;
         List<P> path = new List<P>(); readonly HashSet<int> salted = new HashSet<int>(); readonly HashSet<P> usedWards = new HashSet<P>();
         public readonly List<Happening> Events = new List<Happening>();
 
@@ -59,6 +59,7 @@ namespace Phasmo.Core
             if (surge > 0) { float d = P.Dist(p, surgeAt); if (d <= 3.2f) return Math.Min(surgeLevel, Math.Max(1, (int)(surgeLevel * (1.25f - d / 3.2f)))); }
             return P.Dist(p, Pos) < 1.3f ? 1 : 0;
         }
+        void Wet() { Disturb(Pos); var r = house.RoomAt(Pos.x, Pos.z); if (r != null) wet.Add(r.name); }
         void Disturb(P at) { surge = 18; surgeAt = at; surgeLevel = Has(Evidence.Surge) && Chance(45) ? 5 : 2 + rng.Next(3); }
 
         public string Hear(string said, int speaker, Senses s) => Hear(Speech.Understand(said, Who), speaker, s);
@@ -94,13 +95,13 @@ namespace Phasmo.Core
         {
             if (s.PowerOn && Chance(Is("Coal Man") ? 22 : 3)) { Emit(Act.PowerCut, new P(house.fuseX, house.fuseZ)); return; }
             if (Is("Wailer") && Chance(35)) { Emit(Act.Cry, Pos); return; }
-            if (Is("Drowned") && Chance(35)) { Disturb(Pos); Emit(Act.TapOn, Pos); return; }
+            if (Is("Drowned") && Chance(35)) { Wet(); Emit(Act.TapOn, Pos); return; }
             var c = s.Candles.Where(q => P.Dist(q, Pos) < 3).ToList();
             if (c.Count > 0 && Chance(45)) { Emit(Act.CandleOut, c[0]); if (Is("Burned")) Anger = Math.Min(100, Anger + 18); return; }
             if (s.BookNear && P.Dist(s.Book, Pos) < 3.5f && Has(Evidence.GraveScript) && Chance(45)) { Disturb(s.Book); Emit(Act.Writing, s.Book, null, true); return; }
             int roll = rng.Next(100);
             if (roll < 25) TouchDoor(); else if (roll < 42) { Disturb(Pos); Emit(Act.LightFlip, Pos); } else if (roll < 60) { Disturb(Pos); Emit(Act.Throw, Pos); }
-            else if (roll < 74) Emit(Act.Knock, Pos); else if (roll < 84) Emit(Act.Whisper, Pos); else if (roll < 94) Emit(Act.Footsteps, Pos); else { Disturb(Pos); Emit(Act.TapOn, Pos); }
+            else if (roll < 74) Emit(Act.Knock, Pos); else if (roll < 84) Emit(Act.Whisper, Pos); else if (roll < 94) Emit(Act.Footsteps, Pos); else { Wet(); Emit(Act.TapOn, Pos); }
         }
 
         /// <summary>Smoke from the bundle: blinds a hunting ghost, or keeps a calm one quiet for 90 seconds.</summary>
@@ -182,7 +183,7 @@ namespace Phasmo.Core
                 if (repel > 0) { if (step >= path.Count) Go(InRoom(Lair)); } else if (lostFor < 3.5f) Go(lastSeen); else if (step >= path.Count) Go(InRoom(house.rooms[rng.Next(house.rooms.Length)]));
             }
             float sp = view ? Type.SightSpeed + (Is("Crooked Man") ? 0 : seenFor * .05f) : Type.Speed; if (Is("Coal Man") && !s.PowerOn) sp *= 1.4f;
-            if (Is("Drowned")) { var r = house.RoomAt(Pos.x, Pos.z)?.name; if (r == "Kitchen" || r == "Bathroom" || r == "Utility") sp *= 1.5f; }
+            if (Is("Drowned")) { var r = house.RoomAt(Pos.x, Pos.z)?.name; if (r != null && wet.Contains(r)) sp *= 1.5f; }
             for (int i = 0; i < s.Salt.Count; i++) if (P.Dist(s.Salt[i], Pos) < .5f && salted.Add(i)) { Emit(Act.SaltStep, s.Salt[i], null, Has(Evidence.Handprints)); if (Is("Haint")) { modeTime -= 12; repel = Math.Max(repel, 3); } }
             Follow(dt, sp * (repel > 0 ? .6f : 1));
             foreach (var q in s.Living) if (q.Inside && repel <= 0 && P.Dist(q.At, Pos) < .8f && (!q.Hidden || q == prey && heard) && Nav.Sees(Pos, q.At, s.Closed)) { q.Alive = false; Emit(Act.Kill, Pos, null, false, q.Id); modeTime = Math.Min(modeTime, 1.5f); break; }

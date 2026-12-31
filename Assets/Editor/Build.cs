@@ -15,7 +15,7 @@ using UnityEngine.Rendering.HighDefinition;
 /// <summary>Turns the project into an Xbox app with no clicking: makes materials, graphics settings and the scene, then builds.</summary>
 public static class PhasmoBuild
 {
-    [Serializable] class MatDef { public string tex; public float meters, metal, smooth, alpha; public int own, leaf; public string cut; public float[] color, glow; }
+    [Serializable] class MatDef { public string tex; public float meters, metal, smooth, alpha; public int own, leaf, two; public string cut; public float[] color, glow; }
     const string S = "Assets/Settings/";
 
     [MenuItem("PHASMO/Set up project")] public static void Setup()
@@ -45,7 +45,7 @@ public static class PhasmoBuild
             {   // free scanned assets: some come without every map
                 m.SetTexture("_BaseColorMap", Tex(d.tex)); var nm = Find(d.tex + "_n"); var mk = Find(d.tex + "_m"); if (nm != null) { m.SetTexture("_NormalMap", nm); m.SetFloat("_NormalScale", 1); }
                 if (mk != null) { m.SetTexture("_MaskMap", mk); m.SetFloat("_Metallic", 1); m.SetFloat("_MetallicRemapMin", 0); m.SetFloat("_MetallicRemapMax", 1); m.SetFloat("_SmoothnessRemapMin", 0); m.SetFloat("_SmoothnessRemapMax", 1); m.SetFloat("_AORemapMin", 0); m.SetFloat("_AORemapMax", 1); } else { m.SetFloat("_Metallic", 0); m.SetFloat("_Smoothness", d.smooth > 0 ? d.smooth : .3f); }
-                if (d.leaf == 1) { HDMaterial.SetAlphaClipping(m, true); HDMaterial.SetAlphaCutoff(m, .42f); }
+                if (d.two == 1 || d.leaf == 1) { m.SetFloat("_DoubleSidedEnable", 1); m.SetFloat("_DoubleSidedNormalMode", 1); } if (d.leaf == 1) { HDMaterial.SetAlphaClipping(m, true); HDMaterial.SetAlphaCutoff(m, .42f); }
             }
             else if (!string.IsNullOrEmpty(d.tex)) { m.SetTexture("_BaseColorMap", Tex(d.tex)); m.SetTexture("_NormalMap", Tex(d.tex + "_n")); m.SetFloat("_NormalScale", 1); m.SetTexture("_MaskMap", Tex(d.tex + "_m")); m.SetFloat("_Metallic", 1); m.SetFloat("_MetallicRemapMin", 0); m.SetFloat("_MetallicRemapMax", 1); m.SetFloat("_SmoothnessRemapMin", 0); m.SetFloat("_SmoothnessRemapMax", 1); m.SetFloat("_AORemapMin", 0); m.SetFloat("_AORemapMax", 1); }
             else { m.SetFloat("_Metallic", d.metal); m.SetFloat("_Smoothness", d.smooth); }
@@ -87,6 +87,7 @@ class PhasmoImport : AssetPostprocessor
 {
     void OnPreprocessTexture()
     {
+        if (assetPath.Contains("Resources/Sky")) { var k = (TextureImporter)assetImporter; k.textureShape = TextureImporterShape.TextureCube; k.generateCubemap = TextureImporterGenerateCubemap.Cylindrical; k.sRGBTexture = false; k.mipmapEnabled = true; k.maxTextureSize = 2048; return; }
         if (!assetPath.Contains("Resources/Textures")) return; var t = (TextureImporter)assetImporter; var n = Path.GetFileNameWithoutExtension(assetPath); t.mipmapEnabled = true; t.anisoLevel = 8; t.maxTextureSize = 2048; t.textureCompression = TextureImporterCompression.CompressedHQ; if (n.EndsWith("_m")) t.sRGBTexture = false; else if (n.EndsWith("_n")) t.textureType = TextureImporterType.NormalMap; else { t.sRGBTexture = true; bool over = n.StartsWith("fx_") || n.StartsWith("dc_"); t.alphaIsTransparency = over; if (over) t.wrapMode = TextureWrapMode.Clamp; if (n == "dc_leaf" || n == "dc_hole" || n.EndsWith("_hair") || File.Exists(Path.ChangeExtension(assetPath, null) + ".leaf")) { t.mipMapsPreserveCoverage = true; t.alphaTestReferenceValue = .5f; } }
     }
     void OnPreprocessAudio() { var a = (AudioImporter)assetImporter; a.forceToMono = true; var s = a.defaultSampleSettings; s.loadType = AudioClipLoadType.CompressedInMemory; s.compressionFormat = AudioCompressionFormat.Vorbis; s.quality = .75f; a.defaultSampleSettings = s; }

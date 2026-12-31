@@ -38,16 +38,33 @@ namespace Phasmo
             var body = new GameObject("body"); body.transform.SetParent(go.transform, false); var r = body.AddComponent<SkinnedMeshRenderer>(); r.sharedMesh = m.Mesh; r.sharedMaterials = m.Mats; r.bones = bones; r.rootBone = bones[0]; r.updateWhenOffscreen = true; r.quality = SkinQuality.Bone4;
             var p = go.AddComponent<Puppet>(); p.Setup(m.Data, bones, r); return p;
         }
-        /// <summary>One-shot 3D sound that cleans up after itself.</summary>
+        /// <summary>One-shot 3D sound that cleans up after itself. What it means decides how loud it may be, see Mix.</summary>
         public static AudioSource Play(string clip, Vector3 at, float vol = 1, float range = 14, float pitch = 1, bool flat = false)
         {
-            var c = Clip(clip); if (c == null) return null; var go = new GameObject("snd " + clip); go.transform.position = at; var s = go.AddComponent<AudioSource>(); s.clip = c; s.volume = vol; s.pitch = pitch; s.spatialBlend = flat ? 0 : 1; s.rolloffMode = AudioRolloffMode.Logarithmic; s.minDistance = range * .12f; s.maxDistance = range * 2; s.dopplerLevel = 0;
-            if (!flat) { var lp = go.AddComponent<AudioLowPassFilter>(); lp.cutoffFrequency = Muffle(at); } s.Play(); UnityEngine.Object.Destroy(go, c.length / Mathf.Max(.1f, Mathf.Abs(pitch)) + .2f); return s;
+            var c = Clip(clip); if (c == null) return null; var go = new GameObject("snd " + clip); go.transform.position = at; var s = go.AddComponent<AudioSource>(); s.clip = c; s.pitch = pitch; s.spatialBlend = flat ? 0 : 1; s.rolloffMode = AudioRolloffMode.Logarithmic; s.minDistance = range * .12f; s.maxDistance = range * 2; s.dopplerLevel = 0; var o = go.AddComponent<OneShot>(); o.Set(s, Mix.CueOf(clip), vol, flat);
+            s.Play(); UnityEngine.Object.Destroy(go, c.length / Mathf.Max(.1f, Mathf.Abs(pitch)) + .2f); return s;
         }
-        /// <summary>Walls take the highs out of a sound.</summary>
-        public static float Muffle(Vector3 at) { var cam = Camera.main; if (cam == null) return 22000; return Physics.Linecast(cam.transform.position, at + Vector3.up * .1f, 1 << World.SolidLayer, QueryTriggerInteraction.Ignore) ? 1300 : 22000; }
+        /// <summary>Walls and closed doors take the highs out of a sound.</summary>
+        public static float Muffle(Vector3 at) { var cam = Camera.main; if (cam == null) return 22000; return Physics.Linecast(cam.transform.position, at + Vector3.up * .1f, 1 << World.SolidLayer | 1 << World.UsableLayer, QueryTriggerInteraction.Ignore) ? 1300 : 22000; }
         public static AudioSource Loop(GameObject on, string clip, float vol, bool flat, float range = 10) { var s = on.AddComponent<AudioSource>(); s.clip = Clip(clip); s.loop = true; s.volume = vol; s.spatialBlend = flat ? 0 : 1; s.minDistance = range * .12f; s.maxDistance = range * 2; s.dopplerLevel = 0; s.playOnAwake = false; return s; }
         public static int Pick(int n) => Random.Range(0, n);
+    }
+
+    /// <summary>Decides what you get to hear. Ghost steps, hunt warnings, voices and evidence always come through; everything else makes room.</summary>
+    public static class Mix
+    {
+        static SoundRules rules = new SoundRules(); public static bool Private; public static void Reset() => rules = new SoundRules(); public static float Gain(Cue c) => rules.Gain(c); public static bool Allow(Cue c) => rules.Allow(c); public static void Heard(Cue c, float loud) => rules.Heard(c, loud);
+        public static void Tick() { var m = Match.I; bool on = m != null && m.Running && !m.Over && Player.I; rules.Tick(Time.deltaTime, on && m.Hunting, on && Player.I.Hiding >= 0, on && m.Ghost && m.Ghost.Seen ? Vector3.Distance(m.Ghost.transform.position, Player.I.transform.position) : 99); }
+        public static Cue CueOf(string clip)
+        {
+            if (Private) return Cue.PrivateScare; if (clip.StartsWith("say_") || clip == "beep5") return Cue.Evidence; if (clip.StartsWith("ghoststep")) return Cue.GhostSteps; if (clip.StartsWith("step")) return Cue.OwnSteps; if (clip.StartsWith("beep")) return Cue.Tool; if (clip.StartsWith("whisper")) return Cue.GhostNear;
+            switch (clip) { case "riser": case "scream": case "kill": case "slam": case "hum": return Cue.HuntWarning; case "cry": case "heart": case "breath": return Cue.GhostNear; case "salt": case "match": case "blow": case "scribble": case "pickup": return Cue.Tool; default: return Cue.House; }
+        }
+    }
+    public class OneShot : MonoBehaviour
+    {
+        AudioSource s; Cue cue; float vol, t; AudioLowPassFilter lp; public void Set(AudioSource a, Cue c, float v, bool flat) { s = a; cue = c; vol = v; s.volume = v * Mix.Gain(c); if (!flat) { lp = gameObject.AddComponent<AudioLowPassFilter>(); lp.cutoffFrequency = Art.Muffle(transform.position); } if (c == Cue.Evidence) Mix.Heard(c, v); }
+        void Update() { s.volume = vol * Mix.Gain(cue); if (cue == Cue.Evidence && s.isPlaying) Mix.Heard(cue, vol); if (lp && (t += Time.deltaTime) > .15f) { t = 0; lp.cutoffFrequency = Mathf.Lerp(lp.cutoffFrequency, Art.Muffle(transform.position), .6f); } }
     }
 
     /// <summary>Plays the animation baked in Blender, with cross-fades.</summary>

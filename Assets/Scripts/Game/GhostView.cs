@@ -19,16 +19,16 @@ namespace Phasmo
         public static string Model = "ghost";
         public void Net(Vector3 at, float y, float mv, Mood md) { target = at; yaw = y; moving = mv; mood = md; }
         public int Emf(Vector3 p) { if (m.Brain != null) return m.Brain.Emf(new P(p.x, p.z)); if (surge > 0) { float d = Vector2.Distance(new Vector2(p.x, p.z), new Vector2(surgeAt.x, surgeAt.z)); if (d < 3.2f) return Mathf.Clamp((int)(surgeLevel * (1.25f - d / 3.2f)), 1, surgeLevel); } return Vector3.Distance(p, target) < 1.6f ? 1 : 0; }
-        public float Temperature(Vector3 p) { Truth.Clock = Mathf.Max(Truth.Clock, m.Clock); if (m.Brain == null) Truth.Pos = new P(target.x, target.z); return Truth.Temperature(new P(p.x, p.z), World.I.Power); }
+        public float Temperature(Vector3 p) { if (m.Brain == null) Truth.Clock = Mathf.Max(Truth.Clock, m.Clock); if (m.Brain == null) Truth.Pos = new P(target.x, target.z); return Truth.Temperature(new P(p.x, p.z), World.I.Power); }
 
-        public void React(Happening e)
+        public void React(Happening e, int level)
         {
-            var at = new Vector3(e.At.x, 0, e.At.z); var w = World.I; if (m.Brain == null && (e.Act == Act.DoorMove || e.Act == Act.LightFlip || e.Act == Act.Throw || e.Act == Act.TapOn || e.Act == Act.Writing || e.Act == Act.Speak)) { surge = 18; surgeAt = at; surgeLevel = Truth.Has(Evidence.Surge) && Random.value < .45f ? 5 : Random.Range(2, 5); }
+            var at = new Vector3(e.At.x, 0, e.At.z); var w = World.I; if (m.Brain == null && level > 0) { surge = 18; surgeAt = at; surgeLevel = level; }
             switch (e.Act)
             {
                 case Act.Knock: Art.Play("knock", at + Vector3.up * 1.4f, .9f, 16); break; case Act.Whisper: Art.Play("whisper" + Random.Range(0, 6), at + Vector3.up * 1.6f, .7f, 8); break; case Act.Footsteps: StartCoroutine(Steps(at)); break; case Act.Cry: Art.Play("cry", at + Vector3.up * 1.5f, .8f, 20); break; case Act.Hum: Art.Play("hum", at + Vector3.up * 1.5f, .8f, 22); w.Hush = .1f; break;
                 case Act.TapOn: Art.Play("tap", at + Vector3.up, .5f, 9); break; case Act.Throw: StartCoroutine(Fling(at)); break; case Act.Handprint: Print(w.Doors.FindIndex(d => d.Def.name == e.Word)); break; case Act.SaltStep: Art.Play("ghoststep" + Random.Range(0, 4), at, .8f, 12); if (e.Clue) PrintAt(at + Vector3.up * .012f, Quaternion.Euler(90, Random.Range(0, 360), 0)); break;
-                case Act.Speak: var c = "say_" + (woman ? "f" : "m") + "_" + e.Word; var src = m.Items.Where(i => i.Kind == Gear.Radio && i.On).OrderBy(i => (i.View.transform.position - at).sqrMagnitude).FirstOrDefault(); Art.Play(c, src != null ? src.View.transform.position : at, 1, 9); if (e.Target == m.MeId) Haunting.I.Jolt(.25f); break;
+                case Act.Speak: var c = "say_" + (woman ? "f" : "m") + "_" + e.Word; var src = m.Items.Where(i => i.Kind == Gear.Radio && i.On).OrderBy(i => (i.View.transform.position - at).sqrMagnitude).FirstOrDefault(); Art.Play(c, src != null ? src.View.transform.position : at, 1, 9); if (src != null) src.View.Answer(e.Word.Replace('_', ' ')); if (e.Target == m.MeId) Haunting.I.Jolt(.25f); break;
                 case Act.Show: showFor = 4.5f; transform.position = target = at; pup.Play(Random.value < .4f ? "point" : "stand", 0, true); w.Flicker(at, 8, 4.5f); Art.Play("sting", at + Vector3.up * 1.6f, .55f, 14); w.Hush = .05f; break;
                 case Act.WarnHunt: w.Flicker(at, 40, 5); w.Hush = 0; Art.Play("riser", Vector3.zero, .6f, 10, .75f, true); Pad.Rumble(.25f, .05f, .6f); break;
                 case Act.StartHunt: transform.position = target; style = Random.value < .3f ? "crawl" : "run"; Art.Play("scream", at + Vector3.up * 1.7f, 1, 34); drone.Play(); break; case Act.EndHunt: showFor = 0; break;
@@ -55,6 +55,8 @@ namespace Phasmo
             float dv = hunt && Player.I && !Player.I.Dead && m.Me != null && m.Me.Inside ? Mathf.Clamp01(1.25f - far / 13) * .75f : 0; drone.volume = Mathf.MoveTowards(drone.volume, dv, dt * .7f); if (!hunt && drone.volume <= 0 && drone.isPlaying) drone.Stop();
             Orbs(); Uv();
         }
+        /// <summary>Is a drifting light actually on this player's screen?</summary>
+        public bool OrbSeen(Vector3 from, Vector3 look) => orbs.Any(o => o.activeSelf && Vector3.Angle(look, o.transform.position - from) < 28 && !Physics.Linecast(from, o.transform.position, 1 << World.SolidLayer, QueryTriggerInteraction.Ignore));
         void Orbs() { bool on = App.I.NightVision && Truth.Has(Evidence.DriftingLights) && !m.Hunting; var r = Truth.Lair; for (int i = 0; i < orbs.Count; i++) { orbs[i].SetActive(on); if (!on) continue; float t = Time.time * .11f + i * 13.7f; orbs[i].transform.position = new Vector3(Mathf.Lerp(r.x0 + .4f, r.x1 - .4f, Mathf.PerlinNoise(t, i)), .5f + Mathf.PerlinNoise(i, t) * 1.8f, Mathf.Lerp(r.z0 + .4f, r.z1 - .4f, Mathf.PerlinNoise(t + 40, i + 9))); } }
         void Uv()
         {
@@ -65,15 +67,15 @@ namespace Phasmo
     /// <summary>The Dread system's stage: scares that only this player sees and hears.</summary>
     public class Haunting : MonoBehaviour
     {
-        public static Haunting I; Dread dread; public float TorchSick; public float Pulse; Puppet figure; float life, heart; string plan; float jolt; public static void Create() { I = new GameObject("Haunting").AddComponent<Haunting>(); } public void Begin(int seed) { dread = new Dread(seed); Clear(); }
+        public static Haunting I; Dread dread; public float TorchSick; public float Pulse; Puppet figure; float life, heart; string plan; Coroutine running; float jolt; public static void Create() { I = new GameObject("Haunting").AddComponent<Haunting>(); } public void Begin(int seed) { dread = new Dread(seed); Clear(); }
         public void Jolt(float power) { jolt = Mathf.Max(jolt, power); if (Player.I) Player.I.Shake = Mathf.Max(Player.I.Shake, power * .7f); Pad.Rumble(power, power * .6f, .3f * power); }
         public float Fear => jolt; void Clear() { if (figure) Destroy(figure.gameObject); figure = null; life = 0; plan = null; }
         void Update()
         {
-            float dt = Time.deltaTime; jolt = Mathf.MoveTowards(jolt, 0, dt * .8f); TorchSick -= dt; var m = Match.I; var p = Player.I; if (m == null || !m.Running || m.Over || dread == null || p == null || p.Dead || m.Me == null) { Clear(); return; } var me = m.Me;
+            float dt = Time.deltaTime; jolt = Mathf.MoveTowards(jolt, 0, dt * .8f); TorchSick -= dt; var m = Match.I; var p = Player.I; if (m == null || !m.Running || m.Over || dread == null || p == null || p.Dead || m.Me == null) { Clear(); StopAllCoroutines(); return; } var me = m.Me;
             float hunt = m.Hunting && m.Ghost ? Mathf.Clamp01(1.2f - Vector3.Distance(m.Ghost.transform.position, p.transform.position) / 12) : 0; float fear = Mathf.Max(hunt, (1 - me.Sanity / 100) * .55f, jolt); heart -= dt; Pulse = Mathf.MoveTowards(Pulse, 0, dt * 2.5f); if (me.Inside && fear > .3f && heart <= 0) { heart = Mathf.Lerp(1.25f, .46f, fear); Pulse = fear; Art.Play("heart", p.Head, fear * .75f, 4, 1, true); }
-            Act2(dt, m, p); if (m.Hunting) { if (figure) Clear(); }
-            float alone = m.Mates.Count > 1 ? m.Mates.Values.Where(q => q != me && q.Alive).Select(q => Vector3.Distance(q.Pos, me.Pos)).DefaultIfEmpty(12).Min() : 9; var k = dread.Tick(dt, me.Sanity, alone, me.Inside, m.Hunting || m.Ghost.Seen, World.I.Lit(World.I.House.RoomAt(me.Pos.x, me.Pos.z)), m.Mates.Values.Count(q => q.Alive) > 1); if (k != Scare.None) Do(k, m, p);
+            Act2(dt, m, p); if (m.Hunting) { if (figure) Clear(); StopAllCoroutines(); }
+            float alone = m.Mates.Count > 1 ? m.Mates.Values.Where(q => q != me && q.Alive).Select(q => Vector3.Distance(q.Pos, me.Pos)).DefaultIfEmpty(12).Min() : 9; var k = dread.Tick(dt, me.Sanity, alone, me.Inside, m.Hunting || m.Ghost.Seen, World.I.Lit(World.I.House.RoomAt(me.Pos.x, me.Pos.z)), m.Mates.Values.Count(q => q.Alive) > 1); if (k != Scare.None && Mix.Allow(Cue.PrivateScare)) { Mix.Private = true; Do(k, m, p); Mix.Private = false; Mix.Heard(Cue.PrivateScare, k == Scare.BehindYou || k == Scare.FakeHunt ? 1 : .4f); }
         }
         bool InView(Vector3 at, float deg = 34) => Vector3.Angle(Player.I.Cam.transform.forward, at - Player.I.Head) < deg && !Physics.Linecast(Player.I.Head, at, 1 << World.SolidLayer);
         void Spawn(string who, Vector3 at, string clip, string p, float time) { Clear(); figure = Art.MakePuppet(who); figure.transform.position = at; var d = Player.I.transform.position - at; figure.transform.rotation = Quaternion.Euler(0, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, 0); figure.Play(clip, 0); plan = p; life = time; }
@@ -92,7 +94,7 @@ namespace Phasmo
             }
         }
         System.Collections.IEnumerator Behind(int n, float gap) { for (int i = 0; i < n; i++) { var p = Player.I; if (!p) yield break; Art.Play("step" + Random.Range(0, 5), p.transform.position - p.transform.forward * (2.6f - i * .5f), .32f, 7, .88f); yield return new WaitForSeconds(gap); } }
-        System.Collections.IEnumerator Dark() { var w = World.I; var pos = Player.I.transform.position; foreach (var l in w.Lights.Where(l => l.On).OrderByDescending(l => Vector3.Distance(l.Lamp.transform.position, pos)).ToList()) { l.Flicker = Mathf.Max(l.Flicker, .5f); Art.Play("thud", l.Lamp.transform.position, .6f, 16); yield return new WaitForSeconds(.8f); } TorchSick = 1.2f; w.Hush = 0; }
+        System.Collections.IEnumerator Dark() { var w = World.I; var pos = Player.I.transform.position; foreach (var l in w.Lights.Where(l => l.On).OrderByDescending(l => Vector3.Distance(l.Lamp.transform.position, pos)).ToList()) { if (World.I != w || !l.Lamp) yield break; l.Flicker = Mathf.Max(l.Flicker, .5f); Art.Play("thud", l.Lamp.transform.position, .6f, 16); yield return new WaitForSeconds(.8f); } TorchSick = 1.2f; w.Hush = 0; }
         void Act2(float dt, Match m, Player p)
         {
             if (!figure) return; life -= dt; var head = figure.transform.position + Vector3.up * 1.7f; float d = Vector3.Distance(head, p.Head); bool see = InView(head, plan == "turn" ? 42 : 13); if (see && plan == "vanish") { plan = "gone"; life = Mathf.Min(life, .42f); World.I.Hush = 0; Art.Play("sting", head, .30f, 12, .7f); TorchSick = .7f; }

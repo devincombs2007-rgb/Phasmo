@@ -4,15 +4,14 @@ RB=os.environ.get("PHASMO_PEOPLE","/home/claude/src/rb")+"/Assets"; TEX=RES+"/Te
 FLIP=Matrix.Rotation(math.pi,4,"Z"); RENAME={"Bip01 Head":"head","Bip01 R Hand":"handR","Bip01 L Hand":"handL","Bip01 MJaw":"jaw","Bip01 Pelvis":"hips"}; nm=lambda n:RENAME.get(n,n.replace("Bip01 ",""))
 def body(who):
     """Returns the mesh in metres facing +y and the skeleton as name -> (parent, matrix)."""
-    d=glob.glob(f"{RB}/Avatars/*/{who}")[0]; bpy.ops.import_scene.fbx(filepath=f"{d}/Export/{who}.fbx"); arm=next(o for o in bpy.data.objects if o.type=="ARMATURE"); ms=[o for o in bpy.data.objects if o.type=="MESH"]; out=[]
+    d=glob.glob(f"{RB}/Avatars/*/{who}")[0]; was=set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=f"{d}/Export/{who}.fbx"); new=[o for o in bpy.data.objects if o not in was]; arm=next(o for o in new if o.type=="ARMATURE"); ms=[o for o in new if o.type=="MESH"]; out=[]
     J={}
     for b in arm.data.bones: M=FLIP@arm.matrix_world@b.matrix_local; J[nm(b.name)]=(nm(b.parent.name) if b.parent else None,Matrix.LocRotScale(M.to_translation(),M.to_quaternion(),None))
     for o in ms:
         me=o.data.copy(); me.transform(FLIP@o.matrix_world); q=bpy.data.objects.new(who,me); bpy.context.collection.objects.link(q); [setattr(g,"name",nm(g.name)) for g in list(q.vertex_groups)] if len(q.vertex_groups) else [q.vertex_groups.new(name=nm(g.name)) for g in o.vertex_groups]
         while len(me.uv_layers)>1: me.uv_layers.remove(me.uv_layers[-1])
         me.uv_layers[0].name="UVMap"; me.free_normals_split() if hasattr(me,"free_normals_split") else None; [setattr(p,"use_smooth",True) for p in me.polygons]; out.append(q)
-    for o in list(bpy.data.objects):
-        if o not in out: bpy.data.objects.remove(o)
+    for o in new: bpy.data.objects.remove(o)
     bpy.ops.object.select_all(action="DESELECT"); [o.select_set(True) for o in out]; bpy.context.view_layer.objects.active=out[0]; len(out)>1 and bpy.ops.object.join(); return bpy.context.view_layer.objects.active,J,d
 def subdivide(o,n=1):
     bm=bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=.00002); bm.to_mesh(o.data); bm.free(); m=o.modifiers.new("s","SUBSURF"); m.levels=n; m.uv_smooth="PRESERVE_BOUNDARIES"; bpy.context.view_layer.objects.active=o; bpy.ops.object.modifier_apply(modifier="s"); o.data.normals_split_custom_set_from_vertices([(0,0,0)]*len(o.data.vertices)) if False else None

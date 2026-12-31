@@ -159,7 +159,7 @@ def outside():
             for i in range(3 if dep>1 else 2): branch(pts[r.choice((2,3,4))],(d*.7+Vector((r.uniform(-1,1),r.uniform(-1,1),r.uniform(-.1,.7)))).normalized(),l*r.uniform(.5,.72),rad*.48,dep-1)
     for x,y in spots: branch(Vector((x,y,hg(x,y)-.1)),Vector((r.uniform(-.1,.1),r.uniform(-.1,.1),1)),r.uniform(3.2,5),r.uniform(.12,.24),3)
     for s in(-1,1):
-        for i in range(9): x=7+s*(3.2+1.6*i); p.box("old_wood",(x,-11.5,.05),(.09,.09,1.1),(r.uniform(-5,5),r.uniform(-4,4),0)); i<8 and [p.box("old_wood",(x+s*.8,-11.5,z),(1.62,.03,.1),(0,r.uniform(-3,3),0)) for z in(.15,.45)]
+        for i in range(9): x=7+s*(3.2+1.6*i); p.box("grey_wood",(x,-11.5,.05),(.09,.09,1.1),(r.uniform(-5,5),r.uniform(-4,4),0)); i<8 and [p.box("grey_wood",(x+s*.8,-11.5,z),(1.62,.03,.1),(0,r.uniform(-3,3),0)) for z in(.15,.45)]
     return p
 def van():
     p=Part("van"); p.box("white_paint",(0,-.3,1.15),(1.95,3.6,1.7),bevel=.09); p.box("white_paint",(0,1.95,.75),(1.9,1.1,.85),bevel=.12); p.box("screen",(0,1.52,1.55),(1.66,.06,.62),(24,0,0)); [p.box("screen",(s*.978,.95,1.45),(.02,.75,.5)) for s in(-1,1)]; p.box("black_plastic",(0,2.5,.42),(1.9,.12,.2)); p.box("black_metal",(0,.6,.3),(1.6,4.4,.16))

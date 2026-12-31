@@ -12,33 +12,34 @@ namespace Phasmo
         enum Page { Title, Mode, Join, Address, Settings, Lobby, Play, Results }
         public static App I; public Camera Cam; public Font Type, Hand; public float Sens = 1; public bool NightVision; Page page = Page.Title; int pick, diff = 1; string toast = "", playerName; float toastT, pulse, dieT = -1, pageT; bool journal, ask, paused; int jPick, askPick, askTop; NetLink net; Match match; int money, resultType; readonly int[] marks = new int[6]; int guess = -1; string address = "192.168.001.001"; int digit;
         Texture2D white, soft; GUIStyle st; float findT; AudioSource drone;
-        public bool Busy => journal || ask || paused || page != Page.Play;
+        public bool Busy => note != null || journal || ask || paused || page != Page.Play;
         static readonly string[] Questions = { "Is anyone here?", "Where are you?", "How old are you?", "How did you die?", "What is your name?", "What do you want?", "Give us a sign", "Knock on the wall", "Turn off the lights", "Write in the book", "Show yourself", "I am not scared of you", "I want to help you", "Say its name" };
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)] static void Go() { if (I == null) DontDestroyOnLoad(new GameObject("PHASMO").AddComponent<App>().gameObject); }
         void Awake()
         {
-            I = this; Application.targetFrameRate = 60; QualitySettings.vSyncCount = 1; Application.runInBackground = true; Type = Resources.Load<Font>("Fonts/type"); Hand = Resources.Load<Font>("Fonts/hand"); Sens = PlayerPrefs.GetFloat("sens", 1); money = PlayerPrefs.GetInt("money", 0); playerName = PlayerPrefs.GetString("name", "Player " + UnityEngine.Random.Range(10, 99));
+            I = this; Application.targetFrameRate = 120; QualitySettings.vSyncCount = 0;   // runs free, never past 120
+             Application.runInBackground = true; Type = Resources.Load<Font>("Fonts/type"); Hand = Resources.Load<Font>("Fonts/hand"); Sens = PlayerPrefs.GetFloat("sens", 1); money = PlayerPrefs.GetInt("money", 0); playerName = PlayerPrefs.GetString("name", "Player " + UnityEngine.Random.Range(10, 99));
             foreach (var c in FindObjectsByType<Camera>()) Destroy(c.gameObject); var g = new GameObject("Camera") { tag = "MainCamera" }; DontDestroyOnLoad(g); Cam = g.AddComponent<Camera>(); Cam.fieldOfView = 66; Cam.nearClipPlane = .04f; Cam.farClipPlane = 90; g.AddComponent<AudioListener>(); Gfx.Camera(Cam); Gfx.Look();
             white = Texture2D.whiteTexture; soft = new Texture2D(64, 64, TextureFormat.RGBA32, false); for (int y = 0; y < 64; y++) for (int x = 0; x < 64; x++) soft.SetPixel(x, y, new Color(1, 1, 1, Mathf.Clamp01(1 - new Vector2(x - 31.5f, y - 31.5f).magnitude / 31))); soft.Apply(); drone = Art.Loop(gameObject, "house", .5f, true); drone.Play(); VoiceChat.Create(); Haunting.Create(); World.Build(); Player.Create(); Dust.Create(); Show(Page.Title); TitleView();
         }
         void TitleView() { Player.I.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity); Cam.transform.SetPositionAndRotation(new Vector3(4.6f, 1.1f, -9.4f), Quaternion.Euler(-3, 12, 0)); World.I.Power = true; World.I.Lights[1].On = true; World.I.Lights[6].On = true; }
         void Show(Page p) { page = p; pick = 0; pageT = 0; }
         public void Toast(string s) { toast = s; toastT = 4.5f; }
-        public void StartPlaying(Vector3 at, float yaw) { foreach (var l in World.I.Lights) l.On = false; Player.I.Place(at, yaw); journal = ask = paused = false; guess = -1; Array.Clear(marks, 0, 6); dieT = -1; Cursor.lockState = CursorLockMode.Locked; Show(Page.Play); }
+        public void StartPlaying(Vector3 at, float yaw) { foreach (var l in World.I.Lights) l.On = false; Player.I.Place(at, yaw); journal = ask = paused = false; note = null; briefT = 16; guess = -1; Array.Clear(marks, 0, 6); dieT = -1; Cursor.lockState = CursorLockMode.Locked; Show(Page.Play); }
         public void Killed() { dieT = 0; journal = ask = false; }
         public void ShowResults(int type)
         {
-            resultType = type; journal = ask = false; bool right = guess == type; var me = match.Me; int pay = right ? (int)(120 * Rules.All[match.Difficulty].Pay) : 25; if (me != null && !me.Alive) pay /= 2; money += pay; earned = pay; PlayerPrefs.SetInt("money", money); PlayerPrefs.Save(); Show(Page.Results); Art.Play("gong", Vector3.zero, .7f, 9, 1, true);
+            resultType = type; journal = ask = false; bool right = guess == type; var me = match.Me; int pay = right ? (int)(120 * Rules.All[match.Difficulty].Pay) : 25; if (me != null && !me.Alive) pay /= 2; pay += match.GoalPay; money += pay; earned = pay; PlayerPrefs.SetInt("money", money); PlayerPrefs.Save(); Show(Page.Results); Art.Play("gong", Vector3.zero, .7f, 9, 1, true);
         }
-        int earned;
-        public void ToMenu() { StopAllCoroutines(); if (match) { Destroy(match.gameObject); match = null; } net?.Dispose(); net = null; Fresh(); Cursor.lockState = CursorLockMode.None; Show(Page.Title); TitleView(); }
+        int earned; string note; float briefT; public void ReadNote(int i) { note = match.Case.Notes[i]; Art.Play("page", Vector3.zero, .7f, 4, 1, true); }
+        public void ToMenu() { StopAllCoroutines(); waiting = false; note = null; VoiceChat.I.Forget(); Mix.Reset(); if (match) { Destroy(match.gameObject); match = null; } net?.Dispose(); net = null; Fresh(); Cursor.lockState = CursorLockMode.None; Show(Page.Title); TitleView(); }
         void Fresh() { NightVision = false; Player.I.transform.SetParent(null); if (World.I) DestroyImmediate(World.I.gameObject); World.Build(); }
         void OnApplicationQuit() => net?.Dispose();
 
         void Update()
         {
-            pageT += Time.deltaTime; toastT -= Time.deltaTime; pulse = Mathf.MoveTowards(pulse, 0, Time.deltaTime); if (page != Page.Play) net?.Poll(); if (dieT >= 0) dieT += Time.deltaTime; Look(); if (page == Page.Play) { InPlay(); return; } Menus();
+            Mix.Tick(); drone.volume = Mathf.MoveTowards(drone.volume, page == Page.Play ? 0 : .5f, Time.deltaTime); pageT += Time.deltaTime; toastT -= Time.deltaTime; pulse = Mathf.MoveTowards(pulse, 0, Time.deltaTime); if (page != Page.Play) net?.Poll(); if (dieT >= 0) dieT += Time.deltaTime; Look(); if (page == Page.Play) { InPlay(); return; } Menus();
             if (page != Page.Results) Cam.transform.rotation = Quaternion.Euler(-3 + Mathf.Sin(Time.time * .21f) * .5f, 12 + Mathf.Sin(Time.time * .13f) * 1.4f, 0);
         }
         void Look()
@@ -61,9 +62,10 @@ namespace Phasmo
             }
         }
         TouchScreenKeyboard keys; void Rename() { keys = TouchScreenKeyboard.Open(playerName, TouchScreenKeyboardType.Default, false); }
-        void Lobby(NetLink n) { net = n; match = Match.Create(n, playerName); match.Toast = Toast; Show(Page.Lobby); }
-        void Connect(System.Net.IPEndPoint at) { net.Join(at); Toast("Connecting..."); StartCoroutine(Wait()); }
-        System.Collections.IEnumerator Wait() { float t = 0; var n = net; bool made = false; while (t < 6 && net == n && n != null) { if (!made) { match = Match.Create(n, playerName); match.Toast = Toast; made = true; } if (n.Connected) { match.MeId = n.Me; Show(Page.Lobby); yield break; } if (n.WasFull) break; t += Time.unscaledDeltaTime; yield return null; } if (net != n) yield break; Toast(n.WasFull ? "That game is full or already started." : "Couldn't reach that game."); if (match) Destroy(match.gameObject); match = null; }
+        void Lobby(NetLink n) { net = n; match = Match.Create(n, playerName); match.Toast = Toast; VoiceChat.I.Forget(); Mix.Reset(); Show(Page.Lobby); }
+        void Connect(System.Net.IPEndPoint at) { if (at == null) { Toast("That address doesn't look right."); return; } if (waiting) return; net.Join(at); Toast("Connecting..."); StartCoroutine(Wait()); }
+        bool waiting;
+        System.Collections.IEnumerator Wait() { waiting = true; float t = 0; var n = net; bool made = false; while (t < 6 && net == n && n != null) { if (!made) { match = Match.Create(n, playerName); match.Toast = Toast; made = true; } if (n.Connected) { match.MeId = n.Me; waiting = false; VoiceChat.I.Forget(); Show(Page.Lobby); yield break; } if (n.WasFull) break; t += Time.unscaledDeltaTime; yield return null; } waiting = false; if (net != n) yield break; Toast(n.WasFull ? "That game is full or already started." : "Couldn't reach that game."); if (match) Destroy(match.gameObject); match = null; n.Dispose(); net = NetLink.Client(playerName); findT = 0; if (page != Page.Address) Show(Page.Join); }
         void Again() { var n = net; var old = match; var names = old.Mates.Values.Select(m => (m.Id, m.Name)).ToList(); Destroy(old.gameObject); match = null; Fresh(); if (n != null) n.Open = true; match = Match.Create(n, playerName); match.Toast = Toast; foreach (var (id, nm) in names) if (id != 0) match.Mates[id] = new Mate { Id = id, Name = nm }; match.SendNamesNow(); Show(Page.Lobby); TitleView(); }
         /// <summary>The host went back to the lobby, so follow along.</summary>
         public void FollowToLobby() { if (page != Page.Results || match == null || match.Hosting) return; var n = net; Destroy(match.gameObject); Fresh(); match = Match.Create(n, playerName); match.MeId = n.Me; match.Toast = Toast; Show(Page.Lobby); TitleView(); }
@@ -81,7 +83,7 @@ namespace Phasmo
         void InPlay()
         {
             var me = match ? match.Me : null; if (me == null) return; if (Pad.Menu) { paused = !paused; pick = 0; journal = ask = false; } if (paused) { if (Pad.Up || Pad.Down) pick ^= 1; if (Pad.Ok) { if (pick == 0) paused = false; else ToMenu(); } return; }
-            if (Pad.Journal) { journal = !journal; ask = false; Art.Play("page", Vector3.zero, .7f, 4, 1, true); }
+            if (note != null) { if (Pad.Interact || Pad.Back || match.Hunting) note = null; return; } briefT -= Time.deltaTime; if (Pad.Journal) { journal = !journal; ask = false; Art.Play("page", Vector3.zero, .7f, 4, 1, true); }
             if (journal)
             {
                 int n = 6 + GhostBook.All.Length; if (Pad.Up) { jPick = (jPick + n - 1) % n; Tick(); } if (Pad.Down) { jPick = (jPick + 1) % n; Tick(); } if (Pad.Left && jPick >= 6) jPick = Mathf.Min(5, jPick - 6); else if (Pad.Right && jPick < 6) jPick += 6;
@@ -122,16 +124,18 @@ namespace Phasmo
             if (p.Held >= 0 && p.Held < match.Items.Count && me.Alive && !Busy) { var it = match.Items[p.Held]; Text(Names[(int)it.Kind], 1300, 950, 500, 30, Bone, null, TextAnchor.UpperRight); Text("RT " + Verbs[(int)it.Kind] + "    Y drop    RB next", 1200, 996, 600, 24, Dim, null, TextAnchor.UpperRight); }
             float ty = 90; foreach (var m in match.Mates.Values) if (m != me && v.Talking(m.Id)) { Text(m.Name + (m.Walkie ? "  (walkie)" : ""), 120, ty, 500, 30, Bone, Hand); ty += 46; }
             if (ask) { Box(560, 190, 800, 80 + Questions.Length * 46, new Color(0, 0, 0, .82f)); for (int i = 0; i < Questions.Length; i++) Text(i == Questions.Length - 1 ? "Say \"" + match.Who.Full + "\"" : Questions[i], 620, 226 + i * 46, 700, 30, i == askPick ? Bone : Dim); Box(588, 230 + askPick * 46, 5, 30, Red); }
+            if (briefT > 0 && !Busy) { float a = Mathf.Clamp01(briefT); Box(440, 120, 1040, 190, new Color(0, 0, 0, .66f * a)); Text(match.Case.Briefing, 480, 146, 960, 27, new Color(.86f, .83f, .74f, a)); }
+            if (note != null) { Box(-400, -200, 2720, 1480, new Color(0, 0, 0, .6f)); Box(560, 220, 800, 560, new Color(.70f, .63f, .49f)); Text(note, 630, 290, 660, 40, Ink, Hand, TextAnchor.UpperLeft, false); Text("A   put it down", 630, 720, 600, 24, new Color(.13f, .10f, .08f, .55f), null, TextAnchor.UpperLeft, false); }
             if (journal) DrawJournal(); if (paused) { Box(-400, -200, 2720, 1480, new Color(0, 0, 0, .7f)); Text("The game doesn't stop while this is open.", 560, 380, 800, 30, Dim, null, TextAnchor.MiddleCenter); Text("Keep going", 560, 500, 800, 48, pick == 0 ? Bone : Dim, null, TextAnchor.MiddleCenter); Text("Leave the job", 560, 590, 800, 48, pick == 1 ? Red : Dim, null, TextAnchor.MiddleCenter); }
         }
-        static readonly string[] Names = { "EMF reader", "Thermometer", "Spirit radio", "UV light", "Camcorder", "Ghost book", "Candle", "Salt", "Smoke bundle", "Ward" }, Verbs = { "switch", "switch", "switch", "switch", "switch", "place", "light", "pour", "burn", "place" };
-        string Prompt(Player p) { switch (p.Aim.Kind) { case Use.Door: return World.I.Doors[p.Aim.Index].Open > .5f ? "Close" : "Open"; case Use.Light: return "Light switch"; case Use.Fuse: return World.I.Power ? "Turn the power off" : "Turn the power on"; case Use.Hide: return "Hide"; case Use.Leave: return "Drive away"; default: return "Take " + Names[(int)p.AimItem.Kind].ToLowerInvariant(); } }
+        static readonly string[] Names = { "EMF reader", "Thermometer", "Ghost box", "UV light", "Camcorder", "Ghost book", "Candle", "Salt", "Smoke bundle", "Ward" }, Verbs = { "switch", "switch", "switch", "switch", "switch", "place", "light", "pour", "burn", "place" };
+        string Prompt(Player p) { switch (p.Aim.Kind) { case Use.Door: return World.I.Doors[p.Aim.Index].Open > .5f ? "Close" : "Open"; case Use.Light: return "Light switch"; case Use.Fuse: return World.I.Power ? "Turn the power off" : "Turn the power on"; case Use.Hide: return "Hide"; case Use.Leave: return "Drive away"; case Use.Note: return "Read"; default: return "Take " + Names[(int)p.AimItem.Kind].ToLowerInvariant(); } }
         void DrawJournal()
         {
             Box(-400, -200, 2720, 1480, new Color(0, 0, 0, .55f)); Box(250, 80, 1420, 920, new Color(.70f, .63f, .49f)); Box(955, 80, 10, 920, new Color(.42f, .36f, .27f)); Box(250, 80, 1420, 8, new Color(.42f, .36f, .27f)); var faint = new Color(.13f, .10f, .08f, .55f); Text(match.Who.Full, 310, 120, 600, 46, Ink, Hand, TextAnchor.UpperLeft, false); Text("Your nerves: " + Mathf.RoundToInt(match.Me.Sanity) + "%", 310, 204, 600, 26, faint, null, TextAnchor.UpperLeft, false);
             var found = Enumerable.Range(0, 6).Where(i => marks[i] == 1).Select(i => (Evidence)i).ToList(); var no = Enumerable.Range(0, 6).Where(i => marks[i] == 2).Select(i => (Evidence)i).ToList(); var can = GhostBook.Possible(found, no);
             for (int i = 0; i < 6; i++) { float y = 270 + i * 92; bool on = jPick == i; if (on) Box(296, y - 6, 620, 84, new Color(.13f, .10f, .08f, .13f)); Text(marks[i] == 1 ? "X" : marks[i] == 2 ? "-" : "", 318, y - 4, 60, 44, marks[i] == 1 ? Red : faint, Hand, TextAnchor.UpperLeft, false); Box(312, y + 46, 44, 2, Ink); Text(GhostBook.EvidenceNames[i], 380, y, 520, 32, marks[i] == 2 ? faint : Ink, null, TextAnchor.UpperLeft, false); Text(GhostBook.EvidenceHow[i], 380, y + 40, 530, 21, faint, null, TextAnchor.UpperLeft, false); }
-            Text("A   found / ruled out / blank", 310, 870, 600, 24, faint, null, TextAnchor.UpperLeft, false); Text("What is it?", 1010, 120, 600, 34, Ink, null, TextAnchor.UpperLeft, false);
+            { float gy = 836; foreach (var q in match.Goals.List) { Text((q.Done ? "X  " : "-  ") + q.Text, 310, gy, 620, 22, q.Done ? Red : Ink, null, TextAnchor.UpperLeft, false); gy += 34; } } Text("A   found / ruled out / blank", 310, 950, 600, 24, faint, null, TextAnchor.UpperLeft, false); Text("What is it?", 1010, 120, 600, 34, Ink, null, TextAnchor.UpperLeft, false);
             for (int i = 0; i < GhostBook.All.Length; i++) { var g = GhostBook.All[i]; float y = 180 + i * 43; bool on = jPick == i + 6, ok = can.Contains(g); if (on) Box(1000, y - 3, 620, 40, new Color(.13f, .10f, .08f, .13f)); Text(g.Name, 1050, y, 400, 29, ok ? Ink : new Color(.13f, .10f, .08f, .28f), null, TextAnchor.UpperLeft, false); if (guess == i) Text("O", 1010, y - 6, 60, 36, Red, Hand, TextAnchor.UpperLeft, false); if (!ok) Box(1048, y + 16, g.Name.Length * 17, 2, faint); }
             var sel = GhostBook.All[Mathf.Clamp(jPick - 6, 0, GhostBook.All.Length - 1)]; if (jPick >= 6) { Text(string.Join(",  ", sel.Clues.Select(c => GhostBook.EvidenceNames[(int)c])), 1010, 672, 610, 23, Red, null, TextAnchor.UpperLeft, false); Text(sel.Lore + "\n\n" + sel.Strength + "\n" + sel.Weakness, 1010, 736, 610, 23, Ink, null, TextAnchor.UpperLeft, false); }
         }

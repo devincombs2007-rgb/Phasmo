@@ -70,7 +70,6 @@ save("gown",mix(mix(col(.45,.43,.37),col(.16,.115,.07),st(-.3,1.6,big+.5*mid)),c
 def flat(n,c,sm,metal=0,**k): mats[n]=dict(tex="",meters=1,metal=metal,color=c,smooth=sm,**k)
 flat("glass",[.35,.42,.42],.95,alpha=.14); flat("mirror",[.62,.65,.65],.97,1.0); flat("screen",[.012,.016,.015],.93); flat("bulb",[1,.83,.55],.5,glow=[1,.72,.38]); flat("led_red",[.6,.02,.02],.6,glow=[2.2,.05,.03]); flat("led_green",[.02,.5,.08],.6,glow=[.05,1.8,.25]); flat("uv_glass",[.25,.08,.6],.7,glow=[.35,.12,1.6]); flat("lcd",[.05,.09,.055],.5,glow=[.022,.060,.030]); flat("lens",[.9,.95,1],.9,glow=[1.4,1.5,1.6])
 flat("grass_blade",[.16,.17,.075],.18); flat("grass_dry",[.30,.25,.13],.15); flat("sheet_cloth",[.60,.58,.52],.08); flat("mote",[.85,.82,.76],.1); flat("eye",[.55,.53,.47],.93); flat("mouth",[.018,.004,.004],.12); flat("teeth",[.34,.27,.15],.6); flat("blood",[.10,.006,.005],.82); flat("jacket",[.16,.20,.17],.18); flat("jeans",[.07,.09,.14],.12); flat("boots",[.05,.04,.035],.3); flat("skin_human",[.46,.29,.21],.42)
-for n in ("ghost_skin",): mats[n]=dict(tex="ghost_skin",meters=0,metal=0,color=[1,1,1])
 # ---- dirt, damage and pictures laid over the clean surfaces (alpha = how solid) ----
 from PIL import ImageDraw
 M=1024; my,mx=np.mgrid[0:M,0:M]/M; q=lambda a:np.asarray(Image.fromarray(a.astype('f4')).resize((M,M),Image.BILINEAR)); nb,nm,nf=q(big),q(mid),q(fine)

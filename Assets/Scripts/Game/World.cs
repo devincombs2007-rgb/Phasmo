@@ -2,9 +2,10 @@ using System.Collections.Generic;
 using System.Linq;
 using Phasmo.Core;
 using UnityEngine;
+using Random = UnityEngine.Random;
 namespace Phasmo
 {
-    public enum Use { Door, Light, Fuse, Item, Hide, Leave }
+    public enum Use { Door, Light, Fuse, Item, Hide, Leave, Note }
     /// <summary>Anything the player can aim at and press.</summary>
     public class Usable : MonoBehaviour { public Use Kind; public int Index; }
 
@@ -22,8 +23,8 @@ namespace Phasmo
         public static World Build()
         {
             var w = I = new GameObject("World").AddComponent<World>(); w.House = JsonUtility.FromJson<House>(Resources.Load<TextAsset>("house").text); w.Nav = new NavGrid(w.House); var h = w.House; var root = w.transform;
-            foreach (var n in new[] { "shell", "outside" }) { var g = Art.Make(n, root); g.layer = SolidLayer; g.AddComponent<MeshCollider>().sharedMesh = Art.MeshOf(n); g.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.TwoSided; }
-            foreach (var n in new[] { "dressing", "grass" }) { var g = Art.Make(n, root); g.GetComponent<MeshRenderer>().shadowCastingMode = n == "grass" ? UnityEngine.Rendering.ShadowCastingMode.Off : UnityEngine.Rendering.ShadowCastingMode.On; }
+            foreach (var n in new[] { "shell", "outside", "farm" }) { var g = Art.Make(n, root); g.layer = SolidLayer; g.AddComponent<MeshCollider>().sharedMesh = Art.MeshOf(n); g.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.TwoSided; }
+            foreach (var n in new[] { "dressing", "grass", "corn" }) { var g = Art.Make(n, root); g.GetComponent<MeshRenderer>().shadowCastingMode = n != "dressing" ? UnityEngine.Rendering.ShadowCastingMode.Off : UnityEngine.Rendering.ShadowCastingMode.On; }
             foreach (var f in h.furniture)
             {
                 var g = Art.Make(f.kind, root, new Vector3(f.x, 0, f.z), f.rot); g.layer = SolidLayer;
@@ -47,7 +48,13 @@ namespace Phasmo
             var lv = new GameObject("leave"); lv.layer = UsableLayer; lv.transform.SetParent(w.Van, false); lv.transform.localPosition = new Vector3(.55f, 1.4f, -2.2f); lv.AddComponent<BoxCollider>().size = new Vector3(.55f, .7f, .25f); lv.AddComponent<Usable>().Kind = Use.Leave;
             var vl = new GameObject("van light"); vl.transform.SetParent(w.Van, false); vl.transform.localPosition = new Vector3(0, 1.8f, -2.6f); Gfx.Lamp(vl, LightType.Point, new Color(.78f, .88f, 1), 2.4f, 8, true, .1f);
             var moon = new GameObject("moon"); moon.transform.SetParent(root, false); moon.transform.rotation = Quaternion.Euler(38, 28, 0); RenderSettings.sun = Gfx.Moon(moon);
-            w.Wind = Art.Loop(w.gameObject, "wind", .3f, true); w.Crickets = Art.Loop(w.gameObject, "crickets", .2f, true); w.Room = Art.Loop(w.gameObject, "house", 0, true); w.Wind.Play(); w.Crickets.Play(); w.Room.Play(); var ck = h.furniture.First(f => f.kind == "clock"); var ct = new GameObject("clock tick").AddComponent<Ticker>(); ct.transform.SetParent(root, false); ct.transform.position = new Vector3(ck.x, 1.6f, ck.z); return w;
+            Scarecrow.Create(root); w.Wind = Art.Loop(w.gameObject, "wind", .3f, true); w.Crickets = Art.Loop(w.gameObject, "crickets", .2f, true); w.Room = Art.Loop(w.gameObject, "house", 0, true); w.Wind.Play(); w.Crickets.Play(); w.Room.Play(); var ck = h.furniture.First(f => f.kind == "clock"); var ct = new GameObject("clock tick").AddComponent<Ticker>(); ct.transform.SetParent(root, false); ct.transform.position = new Vector3(ck.x, 1.6f, ck.z); return w;
+        }
+        /// <summary>Four scraps of the family's story, left where they would have been left.</summary>
+        public void Notes(CaseFile c)
+        {
+            var spots = new[] { (new Vector3(4.05f, .752f, 8.0f), 24f), (new Vector3(9.75f, .945f, .42f), -12f), (new Vector3(3.2f, .441f, 2.22f), 70f), (new Vector3(12.0f, .014f, 9.35f), 145f) };
+            for (int i = 0; i < 4; i++) { var g = GameObject.CreatePrimitive(PrimitiveType.Quad); g.name = "note"; Destroy(g.GetComponent<Collider>()); g.layer = UsableLayer; g.transform.SetParent(transform, false); g.transform.position = spots[i].Item1; g.transform.rotation = Quaternion.Euler(90, spots[i].Item2, 0); g.transform.localScale = new Vector3(.17f, .23f, 1); g.GetComponent<Renderer>().sharedMaterial = Art.Mat("dc_paper"); var b = g.AddComponent<BoxCollider>(); b.isTrigger = true; b.size = new Vector3(1.2f, 1.2f, .12f); var u = g.AddComponent<Usable>(); u.Kind = Use.Note; u.Index = i; }
         }
         void AddHide(Furniture f, GameObject g)
         {
@@ -67,7 +74,20 @@ namespace Phasmo
             foreach (var h in Hides) { h.L.localRotation = Quaternion.Euler(0, -h.Open * 95, 0); h.R.localRotation = Quaternion.Euler(0, h.Open * 95, 0); h.Open = Mathf.MoveTowards(h.Open, 0, dt * 1.4f); }
             var near = Lights.OrderBy(l => (l.Lamp.transform.position - cam).sqrMagnitude).Take(2).ToList();
             foreach (var l in Lights) { l.Flicker -= dt; bool on = l.On && Power; if (l.Flicker > 0) on = on && Mathf.PerlinNoise(Time.time * 17, l.Def.x) > .48f; l.Level = Mathf.MoveTowards(l.Level, on ? 5.2f : 0, dt * 60); Gfx.Power(l.Lamp, l.Level); l.Lamp.enabled = l.Level > .01f; l.Lamp.shadows = near.Contains(l) ? LightShadows.Soft : LightShadows.None; l.Bulb.enabled = on; bool steady = l.On && Power; if (steady != l.Was) { l.Was = steady; l.Dirty = .35f; } if (l.Dirty > 0 && (l.Dirty -= dt) <= 0) l.Mirror.RequestRenderNextUpdate(); }
-            bool inside = House.RoomAt(cam.x, cam.z) != null; Hush = Mathf.MoveTowards(Hush, 1, dt * .06f); Wind.volume = Mathf.Lerp(Wind.volume, (inside ? .10f : .34f) * Hush, dt * 2); Crickets.volume = Mathf.Lerp(Crickets.volume, (inside ? .03f : .22f) * Hush, dt * 2); Room.volume = Mathf.Lerp(Room.volume, (inside ? .42f : 0) * Hush, dt * 2);
+            bool inside = House.RoomAt(cam.x, cam.z) != null; Hush = Mathf.MoveTowards(Hush, 1, dt * .06f); Wind.volume = Mathf.Lerp(Wind.volume, (inside ? .10f : .34f) * Hush * Mix.Gain(Cue.Ambience), dt * 6); Crickets.volume = Mathf.Lerp(Crickets.volume, (inside ? .03f : .22f) * Hush * Mix.Gain(Cue.Ambience), dt * 6); Room.volume = Mathf.Lerp(Room.volume, (inside ? .42f : 0) * Hush * Mix.Gain(Cue.Ambience), dt * 6);
+        }
+    }
+    /// <summary>The scarecrow in the corn. It only moves while you aren't looking. Only you see where yours is.</summary>
+    public class Scarecrow : MonoBehaviour
+    {
+        static readonly Vector3[] Spots = { new Vector3(2.2f, -.42f, -15.6f), new Vector3(1.2f, -.42f, -12.4f), new Vector3(-1.6f, -.42f, -6.2f), new Vector3(2.9f, -.42f, -2.9f) }; int at; float unseen, wait = 40; Renderer r;
+        public static void Create(Transform root) { var g = Art.Make("scarecrow", root, Spots[0]); g.AddComponent<Scarecrow>().r = g.GetComponent<Renderer>(); }
+        void Update()
+        {
+            var m = Match.I; var p = Player.I; if (m == null || !m.Running || m.Over || p == null || p.Dead || m.Me == null) return; float dt = Time.deltaTime; wait -= dt; var head = transform.position + Vector3.up * 2; var d = head - p.Head;
+            bool seen = Vector3.Angle(p.Cam.transform.forward, d) < 58 && !Physics.Linecast(p.Head, head, 1 << World.SolidLayer, QueryTriggerInteraction.Ignore); unseen = seen ? 0 : unseen + dt; if (unseen < 2.5f || m.Hunting) return;
+            transform.rotation = Quaternion.Euler(0, Mathf.Atan2(-d.x, -d.z) * Mathf.Rad2Deg, 0);                         // it was facing the other way a second ago
+            if (wait > 0 || at >= Spots.Length - 1 || m.Me.Sanity > 88 - at * 17) return; var next = Spots[at + 1]; if (Vector3.Distance(next, p.transform.position) < 5 || Vector3.Angle(p.Cam.transform.forward, next + Vector3.up * 2 - p.Head) < 62) return; at++; transform.position = next; wait = Random.Range(45, 90); if (m.Me.Inside) return; Art.Play("creak", next + Vector3.up, .35f, 9, .6f);
         }
     }
     public class Ticker : MonoBehaviour { float t; void Update() { t += Time.deltaTime; if (t < 1) return; t = 0; if (World.I.Hush > .5f) Art.Play("tick", transform.position, .35f, 6); } }
