@@ -130,7 +130,7 @@ namespace Phasmo
         void Update()
         {
             float dt = Time.deltaTime; var cam = Camera.main; if (cam == null) return; var ear = cam.transform.position; var m = Match.I; bool calm = !(m != null && m.Hunting) && w.Hush > .6f;
-            gust = Mathf.PerlinNoise(Time.time * .09f, .37f); clock += dt;
+            gust = Mathf.PerlinNoise(Time.time * .09f, .37f) + w.Gale * .55f; clock += dt;
             Breeze(dt); Shine(dt, ear); Sound(dt, ear);
             Rock(dt, cam, calm); Scurry(dt, ear, calm);
             if (night.Tick(dt, ear.x, ear.z, calm, out var s)) Art.Play(s.Clip, new Vector3(s.From.X, s.From.Y, s.From.Z), s.From.Volume, s.From.Range, s.Pitch);

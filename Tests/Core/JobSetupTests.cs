@@ -10,6 +10,7 @@ static class JobSetupTests
     static House house; static NavGrid nav;
     public static void Run(Action<bool, string> ok)
     {
+        ok(CaptionText.For("amb_thunder2", false, out bool spoken) == "Thunder" && !spoken && CaptionText.For("amb_rain", false, out _) == null, "thunder is captioned, the rain loop is not");
         var root = AppContext.BaseDirectory; while (!Directory.Exists(root + "/Assets")) root = Path.GetDirectoryName(root.TrimEnd('/'));
         house = JsonSerializer.Deserialize<House>(File.ReadAllText(root + "/Assets/Resources/house.json"), new JsonSerializerOptions { IncludeFields = true }); nav = new NavGrid(house);
         Night(ok); Signs(ok); Keepsakes(ok); Gear(ok); Curses(ok);

@@ -19,6 +19,7 @@ namespace Phasmo.Core
                 return "Radio: \"" + word.Replace('_', ' ') + "\"";
             }
             if (clip.StartsWith("whisper", StringComparison.Ordinal)) { voice = true; return "Whispering"; }
+            if (clip.StartsWith("amb_thunder", StringComparison.Ordinal)) return "Thunder";
             if (clip.StartsWith("ghoststep", StringComparison.Ordinal)) return "Heavy footsteps";
             if (clip.StartsWith("step", StringComparison.Ordinal)) return scare ? "Footsteps" : null;
             switch (clip)

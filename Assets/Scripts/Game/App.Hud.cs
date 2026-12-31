@@ -251,7 +251,7 @@ namespace Phasmo
                 y += 62;
             }
             int held = match.Terms.HiddenEvidence; if (held > 0) Ink(held == 1 ? "It's keeping one sign to itself." : "It's keeping two signs to itself.", 1010, 890, 620, 26, Ui.Red);
-            Ink(match.Terms.Name + ", " + TimeSpan.FromSeconds(match.Clock).ToString(@"mm\:ss") + " on site", 1010, 940, 620, 24, Ui.Pencil);
+            Ink(match.Terms.Name + ", " + JobSetup.Name(match.Sky).ToLowerInvariant() + ", " + TimeSpan.FromSeconds(match.Clock).ToString(@"mm\:ss") + " on site", 1010, 940, 620, 24, Ui.Pencil);
         }
         void NotesPage()
         {

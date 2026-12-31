@@ -8,7 +8,7 @@ using UnityEngine;
 using NetLink = Phasmo.Core.Net;
 namespace Phasmo
 {
-    public enum Msg : byte { Take, Drop, Use, Door, Light, Fuse, Say, Hide, Leave, Guess, /* host only: */ Names, Start, Item, DoorSet, LightSet, Power, Ghost, Dead, Results, Toast, Did, Goals, /* client: */ Ready, Shot, Gadget }
+    public enum Msg : byte { Take, Drop, Use, Door, Light, Fuse, Say, Hide, Leave, Guess, /* host only: */ Names, Start, Item, DoorSet, LightSet, Power, Ghost, Dead, Results, Toast, Did, Goals, /* client: */ Ready, Shot, Gadget, /* later additions, host only: */ Sky, Bolt, Curse, Recap }
     public struct Fx { public Msg K; public int A, B; public float X, Y, Z, W; public string S; }
 
     public class Item { public int Id, Holder = -1; public Gear Kind; public bool On, Spent; public Vector3 Pos; public float Yaw; public ItemView View; }
@@ -21,7 +21,7 @@ namespace Phasmo
         public bool Hosting => Net == null || Net.Hosting; public Mate Me => Mates.TryGetValue(MeId, out var m) ? m : null; readonly Senses senses = new Senses(); float sendT, allDead, printT; byte[][] echo; int echoAt; float echoT; Vector3 echoPos; public readonly Dictionary<int, float> Prints = new Dictionary<int, float>(); public event Action<Happening> OnGhost; public Action<string> Toast = _ => { };
 
         public static Match Create(NetLink net, string name) { if (I) I.Detach(); var m = I = new GameObject("Match").AddComponent<Match>(); m.Net = net; m.MeId = net == null ? 0 : net.Me; if (m.Hosting) m.Mates[0] = new Mate { Id = 0, Name = name }; if (net != null) { net.Got += m.Got; net.Joined += m.Joined; net.Left += m.LeftGame; net.Error += m.NetError; } return m; }
-        void OnDestroy() { Unhook(); Stolen.Wipe(); foreach (var i in Items) if (i.View) Destroy(i.View.gameObject); foreach (var m in Mates.Values) if (m.View) Destroy(m.View.gameObject); if (Ghost) Destroy(Ghost.gameObject); if (Station) Destroy(Station.gameObject); if (I == this) I = null; }
+        void OnDestroy() { Unhook(); Stolen.Wipe(); foreach (var i in Items) if (i.View) Destroy(i.View.gameObject); foreach (var m in Mates.Values) if (m.View) Destroy(m.View.gameObject); if (Ghost) Destroy(Ghost.gameObject); if (Station) Destroy(Station.gameObject); if (skies) Destroy(skies.gameObject); if (I == this) I = null; }
         void SendNames() => Emit(new Fx { K = Msg.Names, S = string.Join("\n", Mates.Values.Select(m => m.Id + "\t" + m.Name)) });
 
         public void SendNamesNow() { Emit(new Fx { K = Msg.Toast, A = -2 }); SendNames(); }
@@ -83,9 +83,9 @@ namespace Phasmo
                 case Msg.Door: if (f.A >= 0 && f.A < w.Doors.Count && !w.Doors[f.A].Def.arch) { if (Hunting && w.Doors[f.A].Def.b == "Outside") { Emit(new Fx { K = Msg.Toast, A = from, S = "It won't open." }); break; } Emit(new Fx { K = Msg.DoorSet, A = f.A, X = w.Doors[f.A].Open > .5f ? 0 : 1 }); } break;
                 case Msg.Light: if (f.A >= 0 && f.A < w.Lights.Count) Emit(new Fx { K = Msg.LightSet, A = f.A, B = w.Lights[f.A].On ? 0 : 1 }); break;
                 case Msg.Fuse: Emit(new Fx { K = Msg.Power, A = w.Power ? 0 : 1 }); break;
-                case Msg.Hide: Emit(new Fx { K = Msg.Hide, A = f.A, B = from }); break;
+                case Msg.Hide: Note(RecapKind.Hid, from); Emit(new Fx { K = Msg.Hide, A = f.A, B = from }); break;
                 case Msg.Say: Sense(); { var h = Speech.Understand(f.S, Brain.Who); if (h.Intent != Intent.None && m.Inside) Goals?.Did("question", from); if (h.Intent != Intent.None) Emit(new Fx { K = Msg.Gadget, A = 0, B = from }); } Brain.Hear(f.S, from, senses); break;
-                case Msg.Did: Goals?.Did(f.S, from); break;
+                case Msg.Did: Goals?.Did(f.S, from); Chronicle(f.S, from); break;
                 case Msg.Shot: HandleShot(f, m, from); break;
                 case Msg.Leave: if (Hunting) { Emit(new Fx { K = Msg.Toast, A = from, S = "Not while it's hunting." }); break; } var far = Mates.Values.FirstOrDefault(q => q.Alive && Vector3.Distance(q.Pos, w.VanSpot) > 7); if (far != null) Emit(new Fx { K = Msg.Toast, A = -1, S = "Waiting for " + far.Name + " to get to the van." }); else Finish(); break;
             }
@@ -103,7 +103,7 @@ namespace Phasmo
         }
         /// <summary>I managed one of the side jobs. Only the first time counts.</summary>
         public void Did(string what) { if (Running && !Over && did.Add(what)) Do(new Fx { K = Msg.Did, S = what }); }
-        void Finish() { if (Over) return; if (Goals != null) { Goals.Did("finish", 0); Emit(new Fx { K = Msg.Goals, S = Goals.Pack() }); } Emit(new Fx { K = Msg.Results, A = Array.IndexOf(GhostBook.All, Brain.Type), S = Brain.Who.Full + "\t" + string.Join(",", Mates.Values.Select(m => m.Id + ":" + m.Guess)) }); }
+        void Finish() { if (Over) return; if (Goals != null) { Goals.Did("finish", 0); Emit(new Fx { K = Msg.Goals, S = Goals.Pack() }); } SendStory(); Emit(new Fx { K = Msg.Results, A = Array.IndexOf(GhostBook.All, Brain.Type), S = Brain.Who.Full + "\t" + string.Join(",", Mates.Values.Select(m => m.Id + ":" + m.Guess)) }); }
 
         void Sense()
         {
@@ -111,7 +111,7 @@ namespace Phasmo
             foreach (var i in Items) { var hold = i.Holder >= 0 && Mates.TryGetValue(i.Holder, out var hm) ? hm.Pos : i.Pos; var p = new P(hold.x, hold.z); if (i.Kind == Gear.Candle && i.On && (i.Holder < 0 || Mates.TryGetValue(i.Holder, out var cm) && cm.Held == i.Id)) senses.Candles.Add(p); if (i.Holder >= 0) continue; if (i.Kind == Gear.Ward && i.On) senses.Wards.Add(p); if (i.Kind == Gear.Book && i.On && !i.Spent) { senses.BookNear = true; senses.Book = p; } }
             foreach (var m in Mates.Values)
             {
-                var s = senses.Souls.FirstOrDefault(q => q.Id == m.Id); if (s == null) senses.Souls.Add(s = new Soul { Id = m.Id, Sanity = m.Sanity }); s.At = new P(m.Pos.x, m.Pos.z); s.Inside = m.Inside; s.Hidden = m.Hidden; s.Alive = m.Alive; s.Noise = Mathf.Max(m.Noise, m.Run ? .3f : 0); s.RoomLit = w.Lit(w.House.RoomAt(m.Pos.x, m.Pos.z)); s.Torch = m.Torch; s.Low = m.Crouch; s.Yaw = m.Yaw;
+                var s = senses.Souls.FirstOrDefault(q => q.Id == m.Id); if (s == null) senses.Souls.Add(s = new Soul { Id = m.Id, Sanity = m.Sanity }); s.At = new P(m.Pos.x, m.Pos.z); s.Inside = m.Inside; s.Hidden = m.Hidden; s.Alive = m.Alive; s.Noise = Mathf.Max(m.Noise, m.Run ? .3f : 0) * (s.Inside ? 1 : 1 - VoiceMask); s.RoomLit = w.Lit(w.House.RoomAt(m.Pos.x, m.Pos.z)); s.Torch = m.Torch; s.Low = m.Crouch; s.Yaw = m.Yaw;
                 var held = m.Held >= 0 && m.Held < Items.Count ? Items[m.Held] : null; s.Radio = Items.Any(i => i.Kind == Gear.Radio && i.On && (i.Holder == m.Id || i.Holder < 0 && Vector3.Distance(i.Pos, m.Pos) < 3)); s.Gear = held != null && held.On && held.Kind != Gear.Candle && held.Kind != Gear.Book && held.Kind != Gear.Smoke && held.Kind != Gear.Lighter; m.Sanity = s.Sanity;
             }
             senses.Souls.RemoveAll(s => !Mates.ContainsKey(s.Id));
@@ -122,7 +122,7 @@ namespace Phasmo
             Net?.Poll(); SayReady(); if (!Running) return; Clock += Mathf.Min(Time.deltaTime, .1f); var me = Me; if (me == null) return;
             if (Hosting && !Over && Time.deltaTime > 0)
             {
-                Sense(); Brain.Tick(Mathf.Min(Time.deltaTime, .1f), senses); GearTick(Mathf.Min(Time.deltaTime, .1f)); foreach (var s in senses.Souls) if (Mates.TryGetValue(s.Id, out var m)) m.Sanity = s.Sanity;
+                Sense(); Brain.Tick(Mathf.Min(Time.deltaTime, .1f), senses); GearTick(Mathf.Min(Time.deltaTime, .1f)); WeatherTick(Mathf.Min(Time.deltaTime, .1f)); RecapTick(Mathf.Min(Time.deltaTime, .1f)); foreach (var s in senses.Souls) if (Mates.TryGetValue(s.Id, out var m)) m.Sanity = s.Sanity;
                 foreach (var e in Brain.Events.ToArray()) React(e); Brain.Events.Clear(); if (Goals != null) { Goals.Tick(Time.deltaTime, Mates.Values.Min(q => q.Sanity)); var gs = Goals.Pack(); if (gs != goalsSent) { goalsSent = gs; Emit(new Fx { K = Msg.Goals, S = gs }); } } Ghost.Net(new Vector3(Brain.Pos.x, 0, Brain.Pos.z), Brain.Yaw, Brain.Moving, Brain.Mood); PlayEcho();
                 if (Mates.Values.All(m => !m.Alive)) { allDead += Time.deltaTime; if (allDead > 9) Finish(); } else allDead = 0;
             }
@@ -137,7 +137,7 @@ namespace Phasmo
         }
         void React(Happening e)
         {
-            Goals?.See(e);
+            Goals?.See(e); Chronicle(e);
             var w = World.I; var at = new Vector3(e.At.x, 0, e.At.z);
             switch (e.Act)
             {
@@ -167,6 +167,8 @@ namespace Phasmo
                 case Msg.Names: { var keep = new HashSet<int>(); foreach (var line in f.S.Split('\n')) { var q = line.Split('\t'); int id = int.Parse(q[0]); keep.Add(id); if (!Mates.TryGetValue(id, out var m)) Mates[id] = m = new Mate { Id = id }; m.Name = q[1]; if (Running && id != MeId && m.Alive && m.View == null) { m.Pos = w.VanSpot; m.View = MateView.Create(m); } } foreach (var id in Mates.Keys.Where(k => !keep.Contains(k)).ToList()) { if (Mates[id].View) Destroy(Mates[id].View.gameObject); Mates.Remove(id); } break; }
                 case Msg.Start: if (!Running) { kit = JobSetup.ReadKit(f.S); StartJob(f.A, f.B); Clock = f.X; } break;
                 case Msg.Goals: if (!Hosting && Goals != null) Goals.Unpack(f.S); break;
+                case Msg.Sky: TakeSky((WeatherKind)f.A, f.X, f.Y, f.Z, f.W); break; case Msg.Bolt: if (skies) skies.Strike(f.W); break;
+                case Msg.Recap: Story = Recap.FromText(f.S); break;
                 case Msg.Shot: ApplyShot(f); break; case Msg.Gadget: ApplyGadget(f); break;
                 case Msg.Item: { var i = Items[f.A]; bool was = i.On; int old = i.Holder; i.Holder = (f.B & 63) - 1; i.On = (f.B & 64) != 0; i.Spent = (f.B & 128) != 0; i.Pos = new Vector3(f.X, f.Y, f.Z); i.Yaw = f.W; i.View.Changed(old, was); break; }
                 case Msg.DoorSet: { var d = w.Doors[f.A]; if (d.Pivot == null) break; bool shut = f.X < .1f && d.Open > .1f; d.Open = f.X; if (f.W == 0) Art.Play(f.B == 2 || shut && f.B == 1 ? "slam" : shut ? "latch" : "creak", d.Pivot.position + Vector3.up, f.B == 0 ? .5f : .8f, 14, UnityEngine.Random.Range(.85f, 1.1f)); break; }
@@ -181,7 +183,7 @@ namespace Phasmo
         }
         void StartJob(int seed, int diff)
         {
-            HideoutLeave(); Difficulty = diff; var w = World.I; var spawn = w.VanSpot; var known = Prepare(w, seed); var rules = known.Rules; Goals = new Objectives(new System.Random(seed ^ 77), Brain?.Shown, Mates.Count); Case = new CaseFile(Who, null, new System.Random(seed ^ 991)); w.Notes(Case);
+            HideoutLeave(); Difficulty = diff; var w = World.I; var spawn = w.VanSpot; var known = Prepare(w, seed); var rules = known.Rules; Goals = new Objectives(new System.Random(seed ^ 77), Brain?.Shown, Mates.Count); Case = new CaseFile(Who, null, new System.Random(seed ^ 991)); w.Notes(Case); WeatherBegin(seed);
             Album = new PhotoBook(); motionCool.Clear(); shots.Clear(); shotAt = -9; Station = VanStation.Create(this); var kinds = GearBook.Loadout();
             for (int i = 0; i < kinds.Length; i++) { var p = Station.Stock(i, out float facing); var it = new Item { Id = i, Kind = kinds[i], Pos = p, Yaw = facing }; it.View = ItemView.Create(it); Items.Add(it); }
             foreach (var m in Mates.Values) { m.Sanity = rules.StartSanity; m.Pos = spawn; if (m.Id != MeId) m.View = MateView.Create(m); } GhostView.Seed = seed; Ghost = GhostView.Create(this); Running = true; Haunting.I.Begin(seed ^ (MeId * 7919)); App.I.StartPlaying(w.Van.TransformPoint(new Vector3(-1 + .7f * MeId, .1f, -4.2f)), w.Van.eulerAngles.y); Toast(Terms.FuseStartsOn ? "Get your gear. The power's on." : "Get your gear. The power's out. The fuse box is in the utility room.");

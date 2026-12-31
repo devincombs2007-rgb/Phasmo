@@ -58,7 +58,7 @@ namespace Phasmo
         void HandleShot(Fx f, Mate m, int from)
         {
             if (Album.Left <= 0 || Clock - shotAt < .4f || !Items.Any(i => i.Kind == Gear.Photo && i.Holder == from) || f.S == null) return; shotAt = Clock;
-            var q = f.S.Split('|'); if (q.Length != 2) return; if (f.A == (int)Subject.Ghost && f.B > 0) Goals?.Did("photo", from);
+            var q = f.S.Split('|'); if (q.Length != 2) return; if (f.A == (int)Subject.Ghost && f.B > 0) Goals?.Did("photo", from); if (f.B > 0 && f.A != (int)Subject.Nothing) Note(RecapKind.Photo, from, f.A);
             f.S = q[0] + "|" + q[1] + "|" + from; shots.Add(f); Emit(f);
         }
         /// <summary>The prints taken before this player arrived. Developed quietly, and never with the ghost added.</summary>
