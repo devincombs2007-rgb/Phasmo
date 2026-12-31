@@ -244,7 +244,7 @@ namespace Phasmo
         {
             Ui.Black(.68f); if (match == null) return; var v = VoiceChat.I;
             Ui.Text(net == null ? "Your job" : "Lobby", 130, 130, 700, 80, Ui.Bone); Ui.Box(130, 234, 560, 3, Ui.Red);
-            Ui.Text(JobSetup.Terms(match.Crew.Difficulty).Name, 130, 260, 700, 40, Ui.Bone); Ui.Text(Describe(match.Crew.Difficulty), 130, 316, 640, 26, Ui.Dim);
+            Ui.Text(JobSetup.Terms(match.Crew.Difficulty).Name, 130, 260, 700, 40, Ui.Bone); Ui.Text(Describe(match.Crew.Difficulty), 130, 316, 740, 26, Ui.Dim);
             DrawRows(130, 480, 72, 40, at, 370); Ui.Text(match.Hosting ? "" : Help(at) ?? "", 130, 800, 640, 26, Ui.Dim);
             Ui.Text("Crew", 920, 140, 500, 30, Ui.Dim);
             var mates = match.Mates.Values.OrderBy(m => m.Id).ToList();

@@ -163,11 +163,11 @@ namespace Phasmo
             var game = h.Game;
             if (game.Mode != HoopMode.Free)
             {
-                Ui.Box(710, 56, 500, 96 + 38 * game.Seats.Count, new Color(0, 0, 0, .55f));
-                Ui.Text(Hideout.GameName(game.Mode), 710, 66, 500, 26, Ui.Dim, null, TextAnchor.UpperCenter);
-                Ui.Text(h.ClockText(), 710, 98, 500, 36, Ui.Bone, null, TextAnchor.UpperCenter);
+                Ui.Box(640, 56, 640, 96 + 38 * game.Seats.Count, new Color(0, 0, 0, .55f));
+                Ui.Text(Hideout.GameName(game.Mode), 640, 66, 640, 26, Ui.Dim, null, TextAnchor.UpperCenter);
+                Ui.Text(h.ClockText(), 640, 98, 640, 36, Ui.Bone, null, TextAnchor.UpperCenter);
                 float sy = 146;
-                foreach (var s in game.Seats) { bool mine = s.Player == match.MeId, turn = game.Running && game.Turn == s.Player; Ui.Text(h.NameOf(s.Player), 740, sy, 240, 28, mine || turn ? Ui.Green : Ui.Bone, Hand); Ui.Text(h.Standing(s), 930, sy + 2, 250, 26, Ui.Bone, null, TextAnchor.UpperRight); sy += 38; }
+                foreach (var s in game.Seats) { bool mine = s.Player == match.MeId, turn = game.Running && game.Turn == s.Player; Ui.Text(h.NameOf(s.Player), 670, sy, 340, 28, mine || turn ? Ui.Green : Ui.Bone, Hand); Ui.Text(h.Standing(s), 970, sy + 2, 280, 26, Ui.Bone, null, TextAnchor.UpperRight); sy += 38; }
             }
             float call = Time.time - h.CallAt;
             if (call < 1.6f) Ui.Centre(h.Call, 250, 60, new Color(Ui.Bone.r, Ui.Bone.g, Ui.Bone.b, Mathf.Clamp01((1.6f - call) * 2)));
