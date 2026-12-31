@@ -67,10 +67,12 @@ namespace Phasmo.Core
             for (int i = 0; i < lines.Count; i++) if (lines[i].Text == text) { lines[i] = line; return; }
             lines.Add(line);
             if (lines.Count <= Most) return;
-            // Words matter most, so the oldest plain sound makes room first.
-            int drop = lines.FindIndex(l => !l.Voice);
+            // Words matter most, so the oldest plain sound makes room first. A warning that it's hunting outlasts both.
+            int drop = lines.FindIndex(l => !l.Voice && !Danger(l.Text));
+            if (drop < 0) drop = lines.FindIndex(l => !Danger(l.Text));
             lines.RemoveAt(drop < 0 ? 0 : drop);
         }
+        static bool Danger(string text) => text == "A rising drone" || text == "Screaming" || text == "Heavy footsteps";
         public void Tick(float dt)
         {
             for (int i = lines.Count - 1; i >= 0; i--)
