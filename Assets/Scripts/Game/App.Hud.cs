@@ -84,7 +84,7 @@ namespace Phasmo
         void DrawPlay()
         {
             var me = match ? match.Me : null; if (me == null) return; var p = Player.I; var v = VoiceChat.I;
-            if (!me.Alive) { float a = dieT < 0 ? 0 : dieT < 2.6f ? 1 : Mathf.Clamp01(1 - (dieT - 2.6f) / 2.5f); if (a > 0) Ui.Box(-400, -200, 2720, 1480, new Color(.03f, 0, 0, a)); if (dieT > 1.2f && dieT < 5) Ui.Centre("You're one of them now.", 540, 60, new Color(.72f, .09f, .06f, a)); if (dieT > 5) Ui.Centre("Only the dead can hear you.", 1030, 28, Ui.Dim); }
+            if (!me.Alive) { float a = dieT < DeathScene.Length ? 0 : dieT < 3.2f ? 1 : Mathf.Clamp01(1 - (dieT - 3.2f) / 2.5f); /* its face first, then the dark */ if (a > 0) Ui.Box(-400, -200, 2720, 1480, new Color(.03f, 0, 0, a)); if (dieT > DeathScene.Length + .2f && dieT < 5.4f) Ui.Centre("You're one of them now.", 540, 60, new Color(.72f, .09f, .06f, a)); if (dieT > 5) Ui.Centre("Only the dead can hear you.", 1030, 28, Ui.Dim); }
             if (NightVision) NightFrame();
             bool clear = !Busy;
             if (clear && me.Alive) Aim(p, v);
@@ -117,7 +117,7 @@ namespace Phasmo
                 var what = Prompt(p); float w = Ui.Width(what, 32) + 50, x = 960 - w / 2;
                 Ui.Box(x - 16, 596, w + 32, 52, new Color(0, 0, 0, .55f)); Ui.Glyph("A", x, 622); Ui.Text(what, x + 50, 623, w, 32, Ui.Bone, null, TextAnchor.MiddleLeft);
             }
-            if (p.Hiding >= 0) { bool loud = v.Level > .22f; Ui.Centre(loud ? "It can hear you." : "Stay quiet.", 870, 34, loud ? Ui.Red : Ui.Dim); if (!p.Aim) { Ui.Glyph("A", 890, 922); Ui.Text("Get out", 938, 923, 300, 26, Ui.Dim, null, TextAnchor.MiddleLeft); } }
+            if (p.Hiding >= 0) { bool loud = v.Level > GhostBrain.Whisper; Ui.Centre(loud ? "It can hear you." : "Stay quiet.", 870, 34, loud ? Ui.Red : Ui.Dim); if (!p.Aim) { Ui.Glyph("A", 890, 922); Ui.Text("Get out", 938, 923, 300, 26, Ui.Dim, null, TextAnchor.MiddleLeft); } }
         }
         string Prompt(Player p)
         {

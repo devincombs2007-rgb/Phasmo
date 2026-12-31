@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 namespace Phasmo.Core
 {
-    public enum Scare { None, FarFigure, BehindYou, WrongFriend, EarWhisper, Breath, LightsDie, Silence, SoftSteps, DoorAjar, WindowFace, FakeHunt }
+    public enum Scare { None, FarFigure, BehindYou, WrongFriend, EarWhisper, Breath, LightsDie, Silence, SoftSteps, DoorAjar, WindowFace, FakeHunt, Knocks, Running, Scratching, Peek, TorchDies }
 
     /// <summary>Private fear for one player. Lets you calm down, then picks something you haven't seen lately. Nobody else sees any of it.</summary>
     public class Dread
@@ -11,6 +11,7 @@ namespace Phasmo.Core
         readonly Random rng; float calm = 40, tension; readonly List<Scare> recent = new List<Scare>(); public float Tension => tension;
         static readonly (Scare k, float below, float weight, float shock)[] Table = {
             (Scare.SoftSteps, 100, 3, .15f), (Scare.DoorAjar, 100, 2, .1f), (Scare.Silence, 90, 2, .25f), (Scare.Breath, 75, 2.2f, .35f), (Scare.EarWhisper, 70, 2.4f, .45f), (Scare.WindowFace, 70, 1.6f, .6f),
+            (Scare.Knocks, 92, 1.8f, .2f), (Scare.Running, 80, 1.6f, .35f), (Scare.Scratching, 75, 1.5f, .3f), (Scare.Peek, 72, 2.2f, .5f), (Scare.TorchDies, 55, 1.5f, .75f),
             (Scare.FarFigure, 65, 2.6f, .6f), (Scare.LightsDie, 60, 1.4f, .55f), (Scare.WrongFriend, 50, 1.8f, .5f), (Scare.BehindYou, 38, 1.8f, .9f), (Scare.FakeHunt, 25, .8f, 1f) };
         public Dread(int seed) { rng = new Random(seed); }
         /// <param name="alone">Metres to the nearest living teammate.</param>

@@ -4,11 +4,13 @@ using System.Linq;
 namespace Phasmo.Core
 {
     public enum Mood { Haunting, Showing, Warning, Hunting, Resting }
-    public enum Act { Knock, Whisper, DoorMove, LightFlip, TapOn, Throw, Footsteps, Handprint, Writing, PowerCut, CandleOut, Cry, Hum, Show, WarnHunt, StartHunt, EndHunt, Kill, Repelled, SaltStep, Speak, Lure }
+    // Sent over the network by number: only ever add to the end.
+    public enum Act { Knock, Whisper, DoorMove, LightFlip, TapOn, Throw, Footsteps, Handprint, Writing, PowerCut, CandleOut, Cry, Hum, Show, WarnHunt, StartHunt, EndHunt, Kill, Repelled, SaltStep, Speak, Lure,
+        Vanish, Rap, Approach, DoorCreep, DoorShut, SlamAll, LightOut, BulbPop, Scratch, WetStep, DoorBang, DoorOpen, Listen, Check, Rip, Shriek, Blink }
     public struct Happening { public Act Act; public P At; public string Word; public bool Clue; public int Target, Voice; }
 
     /// <summary>One living (or dead) player as the ghost knows them.</summary>
-    public class Soul { public int Id; public P At; public bool Inside, Hidden, RoomLit, Radio, Gear, Alive = true; public float Noise, Sanity = 100; }
+    public class Soul { public int Id; public P At; public bool Inside, Hidden, RoomLit, Radio, Gear, Torch, Low, Alive = true; public float Noise, Yaw, Sanity = 100; }
 
     /// <summary>Everything the ghost can know this frame.</summary>
     public class Senses
@@ -27,20 +29,23 @@ namespace Phasmo.Core
             new Rules { Name = "Nightmare", Grace = 0, DrainRate = 1.6f, Pay = 4, HuntLength = 48, StartSanity = 75 } };
     }
 
-    public class GhostBrain
+    public partial class GhostBrain
     {
         public readonly GhostType Type; public readonly GhostIdentity Who; public readonly Rules Rules; public readonly NavGrid Nav; readonly House house; readonly Random rng;
         public Room Lair { get; private set; } public P Pos; public float Yaw, Anger, Clock, Moving; public Mood Mood = Mood.Haunting; public bool Named; public int Chasing = -1;
-        readonly HashSet<string> wet = new HashSet<string>(); public int SurgeLevel => surge > 17.5f ? surgeLevel : 0; float modeTime, nextAct = 12, nextWander, cooldown, repath, lostFor, repel, surge, humAt = -1, seenFor, nextLure = 45, lureLife; int step, surgeLevel; P lastSeen, surgeAt, lureAt; int lureFor = -1;
+        readonly HashSet<string> wet = new HashSet<string>(); public int SurgeLevel => surge > 17.5f ? surgeLevel : 0; float modeTime, nextWander, cooldown, repath, lostFor, repel, surge, humAt = -1, seenFor, nextLure = 45, lureLife; int step, surgeLevel; float recall; P lastSeen, surgeAt, lureAt; int lureFor = -1, lureVoice;
         List<P> path = new List<P>(); readonly HashSet<int> salted = new HashSet<int>(); readonly HashSet<P> usedWards = new HashSet<P>();
         public readonly List<Happening> Events = new List<Happening>();
 
         public GhostBrain(House h, NavGrid nav, Rules rules, int seed, GhostType type = null)
         {
-            house = h; Nav = nav; Rules = rules; rng = new Random(seed); Type = type ?? GhostBook.All[rng.Next(GhostBook.All.Length)]; Who = new GhostIdentity(rng); Lair = PickRoom(null); Pos = InRoom(Lair);
+            // Players' machines rebuild the ghost from the seed, so these three draws stay in this order.
+            house = h; Nav = nav; Rules = rules; rng = new Random(seed); Type = type ?? GhostBook.All[rng.Next(GhostBook.All.Length)]; Who = new GhostIdentity(rng); Lair = PickRoom(null); Pos = InRoom(Lair); spots = HideSpots(h); StartPacing();
         }
         bool Is(string n) => Type.Name == n;
         public bool Has(Evidence e) => Type.Clues.Contains(e);
+        /// <summary>The ghost changed rooms (the host says so).</summary>
+        public void MoveLair(Room r) => Lair = r;
         Room PickRoom(Room not) { Room r; do r = house.rooms[rng.Next(house.rooms.Length)]; while (r == not || r.name == "Hallway"); return r; }
         P InRoom(Room r) { for (int i = 0; i < 60; i++) { var p = new P(r.x0 + .4f + Rnd(0, 1) * (r.x1 - r.x0 - .8f), r.z0 + .4f + Rnd(0, 1) * (r.z1 - r.z0 - .8f)); if (Nav.Walkable(p)) return p; } return Nav.Nearest(new P(r.CX, r.CZ)); }
         float Rnd(float a, float b) => a + (float)rng.NextDouble() * (b - a);
@@ -78,6 +83,7 @@ namespace Phasmo.Core
                 case Intent.Write: if (s.BookNear && P.Dist(s.Book, Pos) < 4 && Has(Evidence.GraveScript) && Chance(60)) { Disturb(s.Book); Emit(Act.Writing, s.Book, null, true); } break;
                 case Intent.ShowYourself: if (Chance(Is("Visitor") ? 60 : 30)) Show(); break;
             }
+            if (Mood == Mood.Haunting) Answer(h, me, s);
             if (!me.Radio || !Has(Evidence.SpiritVoice) || Mood == Mood.Hunting) return null;
             bool same = house.RoomAt(me.At.x, me.At.z) == house.RoomAt(Pos.x, Pos.z); if (!same && d > 4 || me.RoomLit && Chance(75)) return null;   // it likes the dark
             string w = Speech.Reply(h.Intent, Who, d, same, Is("Visitor") && Chance(50), rng); if (w != null) { Disturb(Pos); Emit(Act.Speak, Pos, w, true, speaker); }
@@ -89,23 +95,41 @@ namespace Phasmo.Core
             var best = house.doors.Where(d => !d.arch && d.b != "Outside").OrderBy(d => P.Dist(Pos, new P(d.x, d.z))).First(); var at = new P(best.x, best.z);
             Disturb(at); Emit(Act.DoorMove, at, best.name); if (Has(Evidence.Handprints) && Chance(70)) Emit(Act.Handprint, at, best.name, true);
         }
-        void Show() { Mood = Mood.Showing; modeTime = Rnd(2.5f, 5); Emit(Act.Show, Pos); }
-
         void Interact(Senses s)
         {
-            if (s.PowerOn && Chance(Is("Coal Man") ? 22 : 3)) { Emit(Act.PowerCut, new P(house.fuseX, house.fuseZ)); return; }
-            if (Is("Wailer") && Chance(35)) { Emit(Act.Cry, Pos); return; }
-            if (Is("Drowned") && Chance(35)) { Wet(); Emit(Act.TapOn, Pos); return; }
+            if (s.PowerOn && Chance(Is("Coal Man") ? 14 : 3)) { Emit(Act.PowerCut, new P(house.fuseX, house.fuseZ)); return; }
+            if (Is("Wailer") && Chance(35)) { Emit(Act.Cry, Pos); Cried(s); return; }
+            if (Is("Drowned") && Chance(35)) { Wet(); Emit(Act.TapOn, Pos); Emit(Act.WetStep, Pos); return; }
             var c = s.Candles.Where(q => P.Dist(q, Pos) < 3).ToList();
             if (c.Count > 0 && Chance(45)) { Emit(Act.CandleOut, c[0]); if (Is("Burned")) Anger = Math.Min(100, Anger + 18); return; }
             if (s.BookNear && P.Dist(s.Book, Pos) < 3.5f && Has(Evidence.GraveScript) && Chance(45)) { Disturb(s.Book); Emit(Act.Writing, s.Book, null, true); return; }
+            if (Tell(s)) return;
             int roll = rng.Next(100);
             if (roll < 25) TouchDoor(); else if (roll < 42) { Disturb(Pos); Emit(Act.LightFlip, Pos); } else if (roll < 60) { Disturb(Pos); Emit(Act.Throw, Pos); }
             else if (roll < 74) Emit(Act.Knock, Pos); else if (roll < 84) Emit(Act.Whisper, Pos); else if (roll < 94) Emit(Act.Footsteps, Pos); else { Wet(); Emit(Act.TapOn, Pos); }
         }
+        /// <summary>Habits that give a kind of ghost away, if you pay attention.</summary>
+        bool Tell(Senses s)
+        {
+            switch (Type.Name)
+            {
+                case "Haint": if (Chance(30)) { Emit(Act.Rap, Pos); return true; } break;                                  // always three knocks
+                case "Coal Man": if (Chance(30)) { Disturb(Pos); Emit(Act.LightOut, Pos); return true; } break;            // lights only ever go out
+                case "Crooked Man": if (Chance(28)) { Emit(Act.Scratch, Pos, "high"); return true; } break;                // claw marks above head height
+                case "Burned": if (Chance(22)) { Emit(Act.Scratch, Pos, "burn"); return true; } break;
+                case "Hollow Child": if (Chance(30)) { if (Chance(50)) Emit(Act.Footsteps, Pos, "child"); else { Disturb(Pos); Emit(Act.Throw, Pos, "toy"); } return true; } break;
+                case "Mourner": if (Chance(18)) { Emit(Act.Cry, Pos, "soft"); return true; } break;
+                case "Visitor": if (Chance(12)) { Emit(Act.Footsteps, InRoom(house.rooms[rng.Next(house.rooms.Length)])); return true; } break; // two places at once
+            }
+            return false;
+        }
+        public const float CryReach = 10, CryLasts = 30;
+        readonly Dictionary<int, float> shaken = new Dictionary<int, float>();
+        /// <summary>Whoever hears the Wailer up close loses their nerve twice as fast for a while.</summary>
+        void Cried(Senses s) { foreach (var q in s.Living) if (q.Inside && P.Dist(q.At, Pos) < CryReach) shaken[q.Id] = Clock + CryLasts; }
 
         /// <summary>Smoke from the bundle: blinds a hunting ghost, or keeps a calm one quiet for 90 seconds.</summary>
-        public bool Repel(P at) { if (P.Dist(at, Pos) > 6) return false; if (Mood == Mood.Hunting) { repel = 6; path.Clear(); } else cooldown = Math.Max(cooldown, 90); Anger = Math.Max(0, Anger - 15); Emit(Act.Repelled, Pos); return true; }
+        public bool Repel(P at) { if (P.Dist(at, Pos) > 6) return false; if (Mood == Mood.Hunting) Blind(6); else cooldown = Math.Max(cooldown, 90); Anger = Math.Max(0, Anger - 15); Emit(Act.Repelled, Pos); return true; }
         public float HuntThreshold => Named && Is("Mourner") ? 100 : Math.Min(90, Type.HuntAt + Anger * .25f);
         public static float TeamSanity(Senses s) { var l = s.Living.ToList(); return l.Count == 0 ? 0 : l.Average(q => q.Sanity); }
 
@@ -115,80 +139,63 @@ namespace Phasmo.Core
             foreach (var q in s.Living) if (q.Inside)
             {
                 float rate = (q.RoomLit ? .02f : .11f) * Rules.DrainRate; if (s.Candles.Any(c => P.Dist(c, q.At) < 2.5f)) rate *= .4f;
-                if (Mood == Mood.Showing && P.Dist(q.At, Pos) < 7) rate += 1.6f * Type.Drain; if (Mood == Mood.Hunting) rate += .3f; q.Sanity = Math.Max(0, q.Sanity - rate * dt);
+                if (Mood == Mood.Showing && P.Dist(q.At, Pos) < 7) rate += 1.6f * Type.Drain; if (Mood == Mood.Hunting) rate += .3f; if (shaken.TryGetValue(q.Id, out var until) && Clock < until) rate *= 2; q.Sanity = Math.Max(0, q.Sanity - rate * dt);
             }
+            Later(dt);
             switch (Mood)
             {
                 case Mood.Haunting: Haunt(dt, s); break;
-                case Mood.Showing: modeTime -= dt; var n = Closest(s, Pos); if (n != null) Face(n.At); if (modeTime <= 0) { Mood = Mood.Haunting; nextAct = Rnd(12, 30); } break;
+                case Mood.Showing: Showing(dt, s); break;
                 case Mood.Warning: modeTime -= dt; if (modeTime <= 0) BeginHunt(s); break;
                 case Mood.Hunting: Hunt(dt, s); break;
                 case Mood.Resting: modeTime -= dt; if (modeTime <= 0) Mood = Mood.Haunting; break;
             }
         }
         Soul Closest(Senses s, P to) => s.Living.Where(q => q.Inside).OrderBy(q => P.Dist(q.At, to)).FirstOrDefault();
-        void Warn(float time) { humAt = -1; Mood = Mood.Warning; modeTime = time; Emit(Act.WarnHunt, Pos); }
-        void BeginHunt(Senses s) { Mood = Mood.Hunting; modeTime = Rules.HuntLength; repath = seenFor = 0; lostFor = 9; path.Clear(); step = 0; salted.Clear(); var c = Closest(s, Pos); if (c != null && P.Dist(c.At, Pos) < 6) { lastSeen = c.At; lostFor = 0; } Emit(Act.StartHunt, Pos); }
+        void Warn(float time, Senses s) { humAt = -1; later.Clear(); Mood = Mood.Warning; modeTime = time; if (Is("Wailer")) { Emit(Act.Cry, Pos, "long"); Cried(s); } Emit(Act.WarnHunt, Pos); }
 
         void Haunt(float dt, Senses s)
         {
-            nextAct -= dt; nextWander -= dt; var team = TeamSanity(s); bool anyIn = s.Living.Any(q => q.Inside);
+            nextWander -= dt; var team = TeamSanity(s); bool anyIn = s.Living.Any(q => q.Inside);
             if (Is("Borrower") && Lure(dt, s)) return;
-            if (nextWander <= 0) { nextWander = Rnd(8, 22); Go(Chance(78) ? InRoom(Lair) : InRoom(house.rooms[rng.Next(house.rooms.Length)])); if (Is("Visitor") && Clock > 240 && Chance(4)) Lair = PickRoom(Lair); }
-            Follow(dt, .7f);
-            if (nextAct <= 0) { nextAct = Rnd(9, 26) / (Type.Activity * (1 + Anger / 80) * (1.4f - team / 200)); Interact(s); if (anyIn && team < 80 && Chance(9)) Show(); }
-            if (humAt > 0) { humAt -= dt; if (humAt <= 0) Warn(4); return; }
-            if (!anyIn || Clock < Rules.Grace || cooldown > 0 || team > HuntThreshold || Mood != Mood.Haunting) return;
-            if (rng.NextDouble() > dt / 14) return;                                // on average every 14 seconds once it is able
+            if (nextWander <= 0)
+            {
+                nextWander = Rnd(8, 22); Go(Chance(78) ? InRoom(Lair) : InRoom(house.rooms[rng.Next(house.rooms.Length)]));
+                if (Is("Visitor") && Clock > 240 && Chance(4)) Lair = PickRoom(Lair);
+            }
+            var was = Pos; Follow(dt, .7f); if (Is("Drowned")) Trail(P.Dist(was, Pos), 1.6f);
+            SaltWhileCalm(s);
+            Pace(dt, s, team); if (Mood != Mood.Haunting) return;
+            if (humAt > 0) { humAt -= dt; if (humAt <= 0) Warn(4, s); return; }
+            if (!anyIn || Clock < Rules.Grace || cooldown > 0 || team > HuntThreshold) return;
+            if (rng.NextDouble() > dt / (Pacing == Beat.Quiet ? 40 : 14)) return;   // rarely out of a quiet stretch, often as the tension peaks
             if (Is("Burned") && s.Candles.Any(c => P.Dist(c, Pos) < 4)) { cooldown = 10; return; }
             foreach (var w in s.Wards) if (P.Dist(w, Pos) < 3.2f && usedWards.Add(w)) { cooldown = 25; Emit(Act.Repelled, w, "ward"); return; }
             if (Is("Hollow Child")) { humAt = 6; Emit(Act.Hum, Pos); return; }
-            Warn(4);
+            Warn(4, s);
         }
 
-        /// <summary>The Borrower waits in a dark room and calls out with a teammate's stolen voice. Walk up to it alone and it strikes.</summary>
+        /// <summary>The Borrower waits in a dark room and calls out with a teammate's stolen voice, again and again. Walk up to it alone and it strikes.</summary>
         bool Lure(float dt, Senses s)
         {
             nextLure -= dt;
             if (lureLife > 0)
             {
-                lureLife -= dt; Follow(dt, 1.6f); var v = s.Souls.FirstOrDefault(q => q.Id == lureFor); if (v == null || !v.Alive || !v.Inside) { lureLife = 0; return false; }
-                if (Clock > Rules.Grace && cooldown <= 0 && P.Dist(v.At, lureAt) < 2.4f && Alone(s, v) > 3.5f) { lureLife = 0; Pos = Nav.Nearest(lureAt); Emit(Act.Lure, Pos, "trap", false, v.Id, -1); Warn(1.3f); }
+                lureLife -= dt; recall -= dt; Follow(dt, 1.6f); var v = s.Souls.FirstOrDefault(q => q.Id == lureFor); if (v == null || !v.Alive || !v.Inside) { lureLife = 0; return false; }
+                if (Clock > Rules.Grace && cooldown <= 0 && P.Dist(v.At, lureAt) < 2.4f && Alone(s, v) > 3.5f) { lureLife = 0; Pos = Nav.Nearest(lureAt); Emit(Act.Lure, Pos, "trap", false, v.Id, -1); Warn(1.3f, s); }
+                else if (recall <= 0 && lureLife > 3) { recall = Rnd(6, 9); Emit(Act.Lure, lureAt, null, false, lureFor, lureVoice); }
                 return true;
             }
             if (nextLure > 0 || s.Voices.Count == 0) return false; nextLure = Rnd(35, 80);
             var prey = s.Living.Where(q => q.Inside && Alone(s, q) > 5).OrderBy(q => q.Sanity).FirstOrDefault(); if (prey == null) return false;
-            // Best voice: a friend who is nowhere near the victim. The dead are fair game. Alone on the job, it uses your own.
-            var voices = s.Voices.Where(i => i != prey.Id).ToList(); int voice = voices.Count > 0 ? voices[rng.Next(voices.Count)] : prey.Id;
-            var spots = house.rooms.Where(r => !r.Has(prey.At.x, prey.At.z) && (s.Lit == null || !s.Lit(r))).Select(InRoom).Where(p => { float d = P.Dist(p, prey.At); return d > 2.5f && d < 10; }).ToList(); if (spots.Count == 0) return false;
-            lureAt = spots[rng.Next(spots.Count)]; lureFor = prey.Id; lureLife = 22; Go(lureAt); Emit(Act.Lure, lureAt, null, false, prey.Id, voice); return true;
+            int voice = VoiceFor(s, prey);
+            var dark = house.rooms.Where(r => !r.Has(prey.At.x, prey.At.z) && (s.Lit == null || !s.Lit(r))).Select(InRoom).Where(p => { float d = P.Dist(p, prey.At); return d > 2.5f && d < 10; }).ToList(); if (dark.Count == 0) return false;
+            // Now and then the call comes over your walkie instead, from a friend who never pressed the button.
+            lureAt = dark[rng.Next(dark.Count)]; lureFor = prey.Id; lureVoice = voice; lureLife = 22; recall = Rnd(6, 9); Go(lureAt); Emit(Act.Lure, lureAt, Chance(25) ? "radio" : null, false, prey.Id, voice); return true;
         }
+        /// <summary>Best voice: a friend who is nowhere near the victim. The dead are fair game. Alone on the job, it uses your own.</summary>
+        int VoiceFor(Senses s, Soul prey) { var others = s.Voices.Where(i => i != prey.Id).ToList(); return others.Count > 0 ? others[rng.Next(others.Count)] : prey.Id; }
         static float Alone(Senses s, Soul me) { float m = 99; foreach (var q in s.Living) if (q != me) m = Math.Min(m, P.Dist(q.At, me.At)); return m; }
-
-        void Hunt(float dt, Senses s)
-        {
-            modeTime -= dt; repel -= dt; repath -= dt; Soul prey = null; bool view = false, heard = false; float bd = 1e9f;
-            if (repel <= 0) foreach (var q in s.Living)
-            {
-                if (!q.Inside) continue; float d = P.Dist(q.At, Pos);
-                bool v = !q.Hidden && d < (Is("Listener") ? 3 : 20) && Nav.Sees(Pos, q.At, s.Closed);
-                bool h = q.Noise > .22f && d < Type.Hear * (.6f + q.Noise) || q.Gear && d < 6 || q.Hidden && Is("Hollow Child") && d < 2.2f && rng.NextDouble() < dt * .3f;
-                if (!v && !h) continue; float score = d + (v ? 0 : 4) + (q.Id == Chasing ? -2 : 0); if (score < bd) { bd = score; prey = q; view = v; heard = h; }
-            }
-            if (prey != null) { Chasing = prey.Id; lastSeen = prey.At; lostFor = 0; } else { lostFor += dt; if (lostFor > 3.5f) Chasing = -1; }
-            seenFor = view ? Math.Min(13, seenFor + dt) : Math.Max(0, seenFor - dt * 2);
-            if (repath <= 0)
-            {
-                repath = view ? .25f : .8f;
-                if (repel > 0) { if (step >= path.Count) Go(InRoom(Lair)); } else if (lostFor < 3.5f) Go(lastSeen); else if (step >= path.Count) Go(InRoom(house.rooms[rng.Next(house.rooms.Length)]));
-            }
-            float sp = view ? Type.SightSpeed + (Is("Crooked Man") ? 0 : seenFor * .05f) : Type.Speed; if (Is("Coal Man") && !s.PowerOn) sp *= 1.4f;
-            if (Is("Drowned")) { var r = house.RoomAt(Pos.x, Pos.z)?.name; if (r != null && wet.Contains(r)) sp *= 1.5f; }
-            for (int i = 0; i < s.Salt.Count; i++) if (P.Dist(s.Salt[i], Pos) < .5f && salted.Add(i)) { Emit(Act.SaltStep, s.Salt[i], null, Has(Evidence.Handprints)); if (Is("Haint")) { modeTime -= 12; repel = Math.Max(repel, 3); } }
-            Follow(dt, sp * (repel > 0 ? .6f : 1));
-            foreach (var q in s.Living) if (q.Inside && repel <= 0 && P.Dist(q.At, Pos) < .8f && (!q.Hidden || q == prey && heard) && Nav.Sees(Pos, q.At, s.Closed)) { q.Alive = false; Emit(Act.Kill, Pos, null, false, q.Id); modeTime = Math.Min(modeTime, 1.5f); break; }
-            if (modeTime <= 0) { Mood = Mood.Resting; modeTime = 12; cooldown = 28; Chasing = -1; Anger *= .5f; Pos = InRoom(Lair); path.Clear(); step = 0; Emit(Act.EndHunt, Pos); }
-        }
 
         void Go(P to) { path = Nav.Path(Pos, to); step = Math.Min(1, path.Count); }
         void Face(P t) => Yaw = (float)(Math.Atan2(t.x - Pos.x, t.z - Pos.z) * 180 / Math.PI);
