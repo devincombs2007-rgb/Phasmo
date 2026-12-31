@@ -1,0 +1,38 @@
+using System;
+using System.Collections.Generic;
+
+namespace Phasmo.Core
+{
+    // New gear goes on the end: the number is what travels over the network.
+    public enum Gear { Emf, Thermometer, Radio, Uv, Camcorder, Book, Candle, Salt, Smoke, Ward, Photo, Lighter, Pills, Motion, Listener, Tripod }
+
+    /// <summary>What every piece of gear is called and how it is handled.</summary>
+    public static class GearBook
+    {
+        static readonly string[] Names = { "EMF reader", "Thermometer", "Ghost box", "UV light", "Camcorder", "Ghost book", "Candle", "Salt", "Smoke bundle", "Ward", "Instant camera", "Lighter", "Nerve pills", "Motion sensor", "Listening post", "Watch camera" };
+        static readonly string[] Verbs = { "switch", "switch", "switch", "switch", "switch", "open on the floor", "light", "pour", "burn", "set down", "take a picture", "strike", "swallow", "set down", "set down", "stand it up" };
+        public static string Name(Gear g) => Names[(int)g];
+        public static string Verb(Gear g) => Verbs[(int)g];
+        /// <summary>Using it puts it down where you aim, switched on.</summary>
+        public static bool Placed(Gear g) => g == Gear.Book || g == Gear.Ward || g == Gear.Motion || g == Gear.Listener || g == Gear.Tripod;
+        public static bool NeedsFloor(Gear g) => Placed(g) || g == Gear.Salt;
+        public static bool NeedsFlame(Gear g) => g == Gear.Candle || g == Gear.Smoke;
+        /// <summary>Picking it back up switches it off, so it never stays "open" in a pocket.</summary>
+        public static bool OffWhenTaken(Gear g) => Placed(g) || g == Gear.Candle || g == Gear.Lighter;
+        /// <summary>Once used up it stays where it is.</summary>
+        public static bool StaysWhenSpent(Gear g) => g == Gear.Book || g == Gear.Salt || g == Gear.Smoke || g == Gear.Ward || g == Gear.Pills;
+        public const float PillsGive = 35;
+
+        /// <summary>What the van is stocked with. Everyone builds the same list, so item numbers match.</summary>
+        public static Gear[] Loadout(int players)
+        {
+            var l = new List<Gear> {
+                Gear.Emf, Gear.Thermometer, Gear.Radio, Gear.Uv, Gear.Camcorder, Gear.Book, Gear.Photo,
+                Gear.Lighter, Gear.Lighter, Gear.Candle, Gear.Candle, Gear.Candle,
+                Gear.Salt, Gear.Salt, Gear.Smoke, Gear.Smoke, Gear.Ward, Gear.Ward,
+                Gear.Motion, Gear.Motion, Gear.Listener, Gear.Listener, Gear.Tripod, Gear.Tripod };
+            for (int i = 0; i < Math.Max(2, players); i++) l.Add(Gear.Pills);
+            return l.ToArray();
+        }
+    }
+}

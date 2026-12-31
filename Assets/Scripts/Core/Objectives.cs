@@ -22,7 +22,7 @@ namespace Phasmo.Core
     /// <summary>Three host-tracked farmhouse goals with compact snapshots for the crew.</summary>
     public sealed class Objectives
     {
-        enum Goal { Film, Salt, Survive, Smoke, Steady, Candle, Ward, Knock, Pair,
+        enum Goal { Film, Salt, Survive, Smoke, Steady, Candle, Ward, Knock, Pair, Photo, Motion,
             Surge, Cold, Voice, Writing, Print, Lights }
 
         // Evidence-specific entries follow the Evidence enum in Ghosts.cs.
@@ -37,6 +37,8 @@ namespace Phasmo.Core
             ("Keep a hunt from starting with a ward.", 40),
             ("Get a knock from somewhere in the house.", 20),
             ("Have two different investigators ask the ghost a question.", 25),
+            ("Bring back a photograph of the ghost.", 50),
+            ("Catch it crossing a motion sensor.", 25),
             ("Get a reading of 5 on the EMF meter.", 35),
             ("Find a room below freezing.", 30),
             ("Get an answer on the spirit radio.", 35),
@@ -130,6 +132,8 @@ namespace Phasmo.Core
                 case "freezing": Award(Goal.Cold); break;
                 case "uv": Award(Goal.Print); break;
                 case "lights": Award(Goal.Lights); break;
+                case "photo": Award(Goal.Photo); break;
+                case "motion": Award(Goal.Motion); break;
                 case "question":
                     speakers |= 1 << player;
                     if ((speakers & (speakers - 1)) != 0) Award(Goal.Pair);
