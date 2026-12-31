@@ -47,6 +47,8 @@ namespace Phasmo.Core
         }
         public List<int> Known => kept.Where(k => k.Value.Count >= 2).Select(k => k.Key).ToList();
         public byte[][] Steal(int player) => kept.TryGetValue(player, out var l) && l.Count > 0 ? l[rng.Next(l.Count)] : null;
+        /// <summary>Someone left: their voice goes with them.</summary>
+        public void Forget(int player) { live.Remove(player); kept.Remove(player); }
         public void Wipe() { live.Clear(); kept.Clear(); }
     }
 }

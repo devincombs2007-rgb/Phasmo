@@ -1,7 +1,7 @@
 name: Check against real Unity
 on:
   workflow_dispatch:
-  push: { branches: [main], paths: ["Assets/**.cs", "Packages/**", "ProjectSettings/**", "Tools/check_real.py", ".github/workflows/real-unity.yml"] }
+  push: { branches: [main], paths: ["Assets/**.cs", "Packages/**", "ProjectSettings/**", "Tools/check_real.py", "Tools/realcheck/**", ".github/workflows/real-unity.yml"] }
 permissions: { contents: read }
 concurrency: { group: real-unity, cancel-in-progress: true }
 jobs:

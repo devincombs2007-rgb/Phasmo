@@ -12,14 +12,37 @@ namespace Phasmo
     /// <summary>Your mic: proximity chat, walkie-talkie, how loud the ghost thinks you are, and the words it understands.</summary>
     public class VoiceChat : MonoBehaviour
     {
-        public static VoiceChat I; public float Level { get; private set; } public bool MicOk, Listening, Sending; public string Problem = "Starting the mic...", LastHeard = ""; public float Gain = 1; AudioClip mic; int read; float[] hold = new float[VoiceCodec.Frame]; int fill; float hang; ushort seq; MicFilter filter; float[] raw = new float[0], clean = new float[0]; bool walkie; readonly Dictionary<int, Speaker> speakers = new Dictionary<int, Speaker>();
+        public static VoiceChat I; public float Level { get; private set; } public bool MicOk, Listening, Sending; public string Problem = "Starting the mic...", LastHeard = ""; AudioClip mic; int read, head; float[] hold = new float[VoiceCodec.Frame]; int fill; float hang, moved; ushort seq; MicFilter filter; float[] raw = new float[0], clean = new float[0]; bool walkie, wordsStarted; byte[] before; readonly Dictionary<int, Speaker> speakers = new Dictionary<int, Speaker>();
+        float gain = 1; public float Gain { get => gain; set { gain = value; PlayerPrefs.SetFloat("micgain", value); } }
         public static void Create() => I = new GameObject("VoiceChat").AddComponent<VoiceChat>();
+        /// <summary>Keeps the mic alive: waits for permission, notices a headset being plugged in or pulled out, and restarts a recording that has stopped moving.</summary>
         IEnumerator Start()
         {
-            yield return Application.RequestUserAuthorization(UserAuthorization.Microphone); if (!Application.HasUserAuthorization(UserAuthorization.Microphone)) { Problem = "Mic access is off for this app."; yield break; }
-            StartWords(); while (true) { if (!MicOk) TryMic(); yield return new WaitForSecondsRealtime(3); if (MicOk && (Microphone.devices.Length == 0 || !Microphone.IsRecording(null))) { MicOk = false; Problem = "Plug in a headset to talk to the ghost."; } }
+            gain = PlayerPrefs.GetFloat("micgain", 1); yield return Application.RequestUserAuthorization(UserAuthorization.Microphone);
+            while (true)
+            {
+                if (!Application.HasUserAuthorization(UserAuthorization.Microphone)) { StopMic(); Problem = "Mic access is off for this app."; }
+                else
+                {
+                    if (!wordsStarted) { wordsStarted = true; StartWords(); }
+                    if (MicOk && (Microphone.devices.Length == 0 || !Microphone.IsRecording(null) || Time.unscaledTime - moved > 4)) { StopMic(); Problem = "Plug in a headset to talk to the ghost."; }
+                    if (!MicOk) TryMic();
+                }
+                yield return new WaitForSecondsRealtime(3);
+            }
         }
-        void TryMic() { try { if (Microphone.devices.Length == 0) { Problem = "Plug in a headset to talk to the ghost."; return; } Microphone.GetDeviceCaps(null, out int lo, out int hi); int rate = hi == 0 ? 16000 : Mathf.Clamp(16000, lo, hi); mic = Microphone.Start(null, true, 1, rate); read = 0; fill = 0; filter = mic != null ? new MicFilter(mic.frequency) : null; MicOk = mic != null; Problem = MicOk ? "" : "The mic wouldn't start."; } catch (Exception e) { Problem = "Mic error: " + e.Message; } }
+        void TryMic()
+        {
+            try
+            {
+                if (Microphone.devices.Length == 0) { Problem = "Plug in a headset to talk to the ghost."; return; }
+                Microphone.GetDeviceCaps(null, out int lo, out int hi); int rate = hi == 0 ? 16000 : Mathf.Clamp(16000, lo, hi); mic = Microphone.Start(null, true, 1, rate); read = head = 0; fill = 0; before = null; moved = Time.unscaledTime;
+                if (mic != null) { filter = new MicFilter(mic.frequency); raw = new float[Mathf.Max(1, mic.frequency / 100) * mic.channels]; }   // read in 10 ms bites, so nothing is allocated while playing
+                MicOk = mic != null; Problem = MicOk ? "" : "The mic wouldn't start.";
+            }
+            catch (Exception e) { StopMic(); Problem = "Mic error: " + e.Message; }
+        }
+        void StopMic() { if (mic != null) { Microphone.End(null); Destroy(mic); mic = null; } MicOk = false; hang = 0; before = null; }
 #if UNITY_WSA || UNITY_STANDALONE_WIN || UNITY_EDITOR_WIN
         KeywordRecognizer words;
         void StartWords() { try { if (!PhraseRecognitionSystem.isSupported) return; words = new KeywordRecognizer(Speech.Phrases.ToArray(), ConfidenceLevel.Low); words.OnPhraseRecognized += a => Said(a.text); words.Start(); Listening = words.IsRunning; } catch (Exception e) { Debug.LogWarning("Speech recognition is unavailable: " + e.Message); Listening = false; } }
@@ -33,9 +56,25 @@ namespace Phasmo
         void Update()
         {
             bool push = Pad.Walkie && Match.I != null && Match.I.Running && !App.I.Busy; if (push != walkie) { walkie = push; if (Match.I != null && Match.I.Running) Art.Play("switch", Vector3.zero, .3f, 4, push ? 1.6f : 1.2f, true); }
-            Level = Mathf.MoveTowards(Level, 0, Time.deltaTime * 1.6f); Sending = hang > 0; hang -= Time.deltaTime; if (!MicOk || mic == null) return; int at = Microphone.GetPosition(null); if (at < 0 || at == read) return; int n = (at - read + mic.samples) % mic.samples; int ch = mic.channels; if (raw.Length != n * ch) raw = new float[n * ch]; mic.GetData(raw, read); read = at; for (int i = 0; i < n; i++) raw[i] = raw[i * ch] * Gain; int need = filter.MaxOutput(n) + 2; if (clean.Length < need) clean = new float[need * 2]; int got = filter.Process(raw, 0, n, clean); for (int i = 0; i < got; i++) { hold[fill++] = clean[i]; if (fill == hold.Length) { Push(); fill = 0; } }
+            Level = Mathf.MoveTowards(Level, 0, Time.deltaTime * 1.6f); Sending = hang > 0; hang -= Time.deltaTime; if (!MicOk || mic == null) return;
+            int at = Microphone.GetPosition(null); if (at < 0) return; if (at != head) { head = at; moved = Time.unscaledTime; }      // a dead device stops moving
+            if (at == read) return;
+            int channels = mic.channels, step = raw.Length / channels, ready = (at - read + mic.samples) % mic.samples;
+            for (; ready >= step; ready -= step)
+            {
+                mic.GetData(raw, read); read = (read + step) % mic.samples; for (int i = 0; i < step; i++) raw[i] = raw[i * channels] * Gain;
+                int need = filter.MaxOutput(step) + 2; if (clean.Length < need) clean = new float[need]; int got = filter.Process(raw, 0, step, clean);
+                for (int i = 0; i < got; i++) { hold[fill++] = clean[i]; if (fill == hold.Length) { Push(); fill = 0; } }
+            }
         }
-        void Push() { Level = Mathf.Max(Level, filter.Level); if (filter.Talking) hang = .1f; var m = Match.I; if (hang <= 0 || m == null || m.Net == null && !m.Running) return; m.SendVoice(VoiceCodec.Encode(hold, 0, hold.Length), walkie, seq++); }
+        /// <summary>A 40 ms frame is ready. The one before speech was noticed goes too, or first syllables get clipped.</summary>
+        void Push()
+        {
+            Level = Mathf.Max(Level, filter.Level); if (filter.Talking) hang = .1f; var m = Match.I; var frame = VoiceCodec.Encode(hold, 0, hold.Length);
+            if (hang <= 0 || m == null || m.Net == null && !m.Running) { before = frame; return; }
+            if (before != null) { m.SendVoice(before, walkie, seq++); before = null; }
+            m.SendVoice(frame, walkie, seq++);
+        }
 
         public void Hear(int who, ushort seq, byte[] frame, bool stolen, bool radio, bool dead, Vector3 pos)
         {
@@ -55,7 +94,15 @@ namespace Phasmo
         {
             var g = new GameObject("voice " + id); var s = g.AddComponent<Speaker>(); var a = new GameObject("room"); a.transform.SetParent(g.transform, false); s.room = Src(a, s.near, 1); s.room.rolloffMode = AudioRolloffMode.Linear; s.room.minDistance = 1; s.room.maxDistance = 15; s.wall = a.AddComponent<AudioLowPassFilter>(); var b = new GameObject("walkie"); b.transform.SetParent(g.transform, false); s.radio = Src(b, s.far, 0); s.radio.volume = .75f; return s;
         }
-        static AudioSource Src(GameObject g, JitterBuffer p, float blend) { var a = g.AddComponent<AudioSource>(); a.clip = AudioClip.Create("voice", VoiceCodec.Rate, 1, VoiceCodec.Rate, true, p.Read); a.loop = true; a.spatialBlend = blend; a.dopplerLevel = 0; a.Play(); return a; }
+        // A streamed clip makes Unity read half a second ahead. Instead each source loops a clip of ones, and VoiceFeed
+        // multiplies the voice in at the last moment: the engine still does distance and direction, delay stays short.
+        static AudioClip ones;
+        static AudioSource Src(GameObject g, JitterBuffer p, float blend)
+        {
+            int rate = AudioSettings.outputSampleRate; if (!ones) { ones = AudioClip.Create("voice carrier", rate, 1, rate, false); var d = new float[rate]; for (int i = 0; i < d.Length; i++) d[i] = 1; ones.SetData(d, 0); }
+            var a = g.AddComponent<AudioSource>(); a.playOnAwake = false; a.clip = ones; a.loop = true; a.spatialBlend = blend; a.dopplerLevel = 0; a.priority = 0;
+            g.AddComponent<VoiceFeed>().Set(p, rate); a.Play(); return a;          // the filter must be on before anything sounds, and before the wall's low-pass
+        }
         public void Forget() { near.Reset(); far.Reset(); last = -9; }
         public void Push(ushort seq, float[] pcm, Vector3 pos, bool stolen, bool walkie, bool everywhere)
         {
@@ -65,5 +112,13 @@ namespace Phasmo
             if (thin.Length != pcm.Length) thin = new float[pcm.Length]; for (int i = 0; i < pcm.Length; i++) { float v = pcm[i]; lp += (v - lp) * .62f; hp += (lp - hp) * .16f; float x = (lp - hp) * 3.2f; x = Mathf.Round(Mathf.Clamp(x, -1, 1) * 24) / 24 * (cut ? .1f : 1); thin[i] = Mathf.Clamp(x + ((float)rng.NextDouble() - .5f) * (mess * .8f + .015f), -1, 1) * .8f; } far.Push(seq, thin);
         }
         void Update() { if ((wallT -= Time.deltaTime) > 0) return; wallT = .12f; wall.cutoffFrequency = Mathf.Lerp(wall.cutoffFrequency, room.spatialBlend < .5f ? 22000 : Art.Muffle(transform.position), .6f); }
+    }
+
+    /// <summary>Audio-thread end of a Speaker.</summary>
+    public class VoiceFeed : MonoBehaviour
+    {
+        VoiceTap tap; int rate;
+        public void Set(JitterBuffer from, int outRate) { rate = outRate; tap = new VoiceTap(from); }
+        void OnAudioFilterRead(float[] data, int channels) { if (tap != null) tap.Apply(data, channels, rate); else Array.Clear(data, 0, data.Length); }
     }
 }

@@ -66,8 +66,8 @@ static class NetStressTests
     public static void Run(Action<bool, string> ok)
     {
         var clock = Stopwatch.StartNew();
-        var address = new IPEndPoint(IPAddress.Loopback, 47802);
-        using var host = Net.Host("Porch", address.Port);
+        using var host = Net.Host("Porch", 0);                  // any free port, so two test runs can share a machine
+        var address = new IPEndPoint(IPAddress.Loopback, host.ListenPort);
         using var a = new Relay(address, 801);
         using var b = new Relay(address, 802);
         using var c = new Relay(address, 803);
