@@ -28,6 +28,9 @@ namespace Phasmo
         {
             var me = Me; if (me == null || Court == null) return;
             if (!Hosting) Net.Send(HideoutWire.Request(what, ball, from, velocity), true);
+            // games are the host's to run
+            if (what == HideoutWire.Do.Start) { if (Hosting) Court.Start(MeId, (HoopMode)ball); return; }
+            if (what == HideoutWire.Do.Stop) { if (Hosting) Court.StopGame(MeId); return; }
             if (what == HideoutWire.Do.Throw && !Hosting) return;                              // the host says where it stuck
             var mine = Court.HeldBy(MeId); var feet = Feet(me);
             bool did = what == HideoutWire.Do.Pick ? Court.Pick(MeId, ball, feet) : what == HideoutWire.Do.Drop ? Court.Drop(MeId, feet) : what == HideoutWire.Do.Shoot ? Court.Shoot(MeId, from, velocity, feet) : Court.Throw(MeId, from, velocity, feet);
