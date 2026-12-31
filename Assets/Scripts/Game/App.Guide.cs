@@ -8,7 +8,7 @@ namespace Phasmo
         /// <summary>Across the top of the hideout, and a tag on the job board for anyone who hasn't done many jobs.</summary>
         void HideoutGuide(Hideout h)
         {
-            bool host = match.Hosting, ball = h.InHand != null; if (ball) return;   // shooting: leave the view alone
+            bool host = match.Hosting, ball = h.InHand != null; if (ball || h.Game.Mode != HoopMode.Free) return;   // shooting, or a scoreboard is up: leave the view alone
             var what = host ? "Pick a job at the job board to begin." : ready ? "You're ready. The host starts the job." : "Go to the job board and say you're ready.";
             float w = Ui.Width(what, 28) + 48; Ui.Box(960 - w / 2, 128, w, 48, new Color(0, 0, 0, .6f)); Ui.Box(960 - w / 2, 128, 5, 48, ready && !host ? Ui.Green : Ui.Red); Ui.Centre(what, 152, 28, Ui.Bone);
             var c = career ?? (career = Career.Load(PlayerPrefs.GetString("career", "")));

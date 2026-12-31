@@ -12,8 +12,8 @@ namespace Phasmo
     /// </summary>
     public partial class App
     {
-        enum Den { Walk, Board, Gear, Trophies, Crew }
-        Den den; int gearPick; Career career; Posting contract; int contractBonus; bool booked;
+        enum Den { Walk, Board, Gear, Trophies, Crew, Games }
+        Den den; int gearPick, gamePick; Career career; Posting contract; int contractBonus; bool booked;
         public bool ImReady => ready;
         public string Standing => "$" + money + "      level " + (career ?? (career = Career.Load(PlayerPrefs.GetString("career", "")))).Level;
         bool HideoutOpen => Hideout.Open;
@@ -64,21 +64,31 @@ namespace Phasmo
                     return false;
                 case Den.Walk:
                     if (nav.Start) To(Den.Crew);
-                    else if (nav.Ok && h.InHand == null) { if (h.Looking == Hideout.Spot.Board) To(Den.Board); else if (h.Looking == Hideout.Spot.Gear) To(Den.Gear); else if (h.Looking == Hideout.Spot.Trophies) To(Den.Trophies); }
+                    else if (Pad.Up) { gamePick = 0; To(Den.Games); }
+                    else if (nav.Ok && h.InHand == null) { if (h.Looking == Hideout.Spot.Games) { gamePick = 0; To(Den.Games); } else if (h.Looking == Hideout.Spot.Board) To(Den.Board); else if (h.Looking == Hideout.Spot.Gear) To(Den.Gear); else if (h.Looking == Hideout.Spot.Trophies) To(Den.Trophies); }
                     return true;
                 case Den.Board:
                     if (nav.Back || nav.Start) { To(Den.Walk); return true; }
                     if (match.Hosting)
                     {
                         if ((nav.Left || nav.Right) && h.Postings.Count > 0) { match.Posting = (match.Posting + (nav.Left ? 2 : 1)) % 3; diff = h.Postings[match.Posting].Difficulty; Tick(); }
-                        if (nav.Up || nav.Down) { diff = (diff + (nav.Down ? 1 : Rules.All.Length - 1)) % Rules.All.Length; Tick(); }
+                        if (nav.Up || nav.Down) { int n = Phasmo.Core.Difficulty.Presets.Count; diff = (diff + (nav.Down ? 1 : n - 1)) % n; Tick(); }
                         if (nav.Ok) { To(Den.Walk); TryStart(); }
                     }
                     else if (nav.Ok) { ready = !ready; Click(); }
                     return true;
-                case Den.Gear:
+                case Den.Games:
                     if (nav.Back || nav.Start) To(Den.Walk);
-                    else if (nav.Up || nav.Down) { gearPick = (gearPick + (nav.Down ? 1 : 9)) % 10; Tick(); }
+                    else if (nav.Up || nav.Down) { gamePick = (gamePick + (nav.Down ? 1 : Games.Length - 1)) % Games.Length; Tick(); }
+                    else if (nav.Ok)
+                    {
+                        var mode = Games[gamePick].mode;
+                        if (mode == HoopMode.Free) { h.StopGame(); To(Den.Walk); }
+                        else if (!h.Game.Running && (mode != HoopMode.Horse || match.Mates.Count > 1)) { h.StartGame(mode); To(Den.Walk); }
+                    }
+                    return true;
+                case Den.Gear:
+                    if (nav.Back || nav.Start) To(Den.Walk); else ShopInput(nav);
                     return true;
                 default:
                     if (nav.Back || nav.Start || nav.Ok) To(Den.Walk);
@@ -92,11 +102,8 @@ namespace Phasmo
             if (booked || match == null || match.Me == null) return; booked = true;
             bool right = guess == resultType, allOut = match.Mates.Values.All(m => m.Alive), side = match.Goals != null && match.Goals.List.All(g => g.Done);
             contractBonus = contract?.Earned(right, allOut, side) ?? 0;
-            if (contractBonus > 0) { money += contractBonus; earned += contractBonus; PlayerPrefs.SetInt("money", money); }
             var shots = match.Album.Shots.Where(s => s.What != Subject.Nothing).ToList();
-            var c = Career.Load(PlayerPrefs.GetString("career", ""));
-            c.Finish(right, died, match.Goals?.List, shots.Count, Rules.All[match.Difficulty].Pay, match.Album.Total, contractBonus);
-            PlayerPrefs.SetString("career", c.Save()); career = c;
+            Settle(right, shots.Count);
             var book = TrophyBook.Load(PlayerPrefs.GetString("trophies", ""));
             book.Job(GhostBook.All[resultType].Name, right, died, earned);
             foreach (var s in shots) book.AddPhoto(PhotoBook.Title(s.What), s.Stars, s.Pay, match.Mates.TryGetValue(s.Player, out var by) ? by.Name : "the crew");
@@ -114,7 +121,8 @@ namespace Phasmo
             {
                 case Den.Crew: return false;
                 case Den.Board: DrawBoard(h); return true;
-                case Den.Gear: DrawGear(); return true;
+                case Den.Gear: DrawShop(); return true;
+                case Den.Games: DrawGames(h); return true;
                 case Den.Trophies: DrawTrophies(h.Book); return true;
                 default: DrawWalk(h); return true;
             }
@@ -138,24 +146,39 @@ namespace Phasmo
             var ball = h.InHand;
             Ui.Dot(960, 540, 8, Ui.Dim);
             var prompt = ball != null ? null : h.Looking == Hideout.Spot.Ball ? ("A", "Pick up the ball") : h.Looking == Hideout.Spot.Board ? ("A", "Job board") : h.Looking == Hideout.Spot.Gear ? ("A", "Gear shelf")
-                : h.Looking == Hideout.Spot.Trophies ? ("A", "Trophies") : h.Looking == Hideout.Spot.Darts ? ("RT", "Hold to aim, let go to throw") : ((string, string)?)null;
+                : h.Looking == Hideout.Spot.Trophies ? ("A", "Trophies") : h.Looking == Hideout.Spot.Darts ? ("X", "Hold to aim, let go to throw") : h.Looking == Hideout.Spot.Games ? ("A", "Games") : ((string, string)?)null;
             if (prompt.HasValue) { var (key, what) = prompt.Value; float w = Ui.Width(what, 30) + 70, x = 960 - w / 2; float g = Ui.Glyph(key, x, 650); Ui.Text(what, x + g + 14, 651, 700, 30, Ui.Bone, null, TextAnchor.MiddleLeft); }
 
-            if (h.Charging)
+            // the meter, and for a moment after you let go, where you let it go
+            float after = Time.time - h.LetAt;
+            if (h.Charging || after < .9f)
             {
-                const float mx = 1110, my = 370, mh = 330; float window = Shooting.Window(h.Distance);
-                Ui.Box(mx - 3, my - 3, 30, mh + 6, new Color(0, 0, 0, .6f)); Ui.Box(mx, my + mh * (1 - h.Meter), 24, mh * h.Meter, Ui.Bone);
-                Ui.Box(mx, my + mh * (1 - Shooting.Sweet - window / 2), 24, mh * window, new Color(Ui.Green.r, Ui.Green.g, Ui.Green.b, .55f)); Ui.Frame(mx - 8, my + mh * (1 - Shooting.Sweet - window / 2) - 2, 40, mh * window + 4, 2, Ui.Green);
-                Ui.Text(h.Distance.ToString("0.0") + " m" + (h.Distance >= HideoutLayout.ThreeRadius ? "  three" : ""), mx - 40, my + mh + 14, 200, 24, Ui.Dim);
+                const float mx = 1330, my = 370, mh = 330; float window = h.Charging ? Shooting.Window(h.Distance) : h.LetWindow, fill = h.Charging ? h.Meter : h.LetMeter, a = h.Charging ? 1 : Mathf.Clamp01((.9f - after) * 3);
+                Ui.Box(mx - 3, my - 3, 24, mh + 6, new Color(0, 0, 0, .55f * a)); Ui.Box(mx, my + mh * (1 - fill), 18, mh * fill, new Color(Ui.Bone.r, Ui.Bone.g, Ui.Bone.b, a));
+                Ui.Box(mx, my + mh * (1 - Shooting.Sweet - window / 2), 18, mh * window, new Color(Ui.Green.r, Ui.Green.g, Ui.Green.b, .6f * a));
+                Ui.Frame(mx - 6, my + mh * (1 - Shooting.Sweet - window / 2) - 2, 30, mh * window + 4, 2, new Color(Ui.Green.r, Ui.Green.g, Ui.Green.b, a)); // the window has an edge, not just a colour
+                Ui.Box(mx - 8, my + mh * (1 - fill) - 1, 34, 3, new Color(1, 1, 1, a));
+                Ui.Text(h.Distance.ToString("0.0") + " m" + (h.Distance >= HideoutLayout.ThreeRadius ? "  three" : ""), mx - 90, my + mh + 14, 200, 24, Ui.Dim, null, TextAnchor.UpperCenter);
             }
+            var game = h.Game;
+            if (game.Mode != HoopMode.Free)
+            {
+                Ui.Box(710, 56, 500, 96 + 38 * game.Seats.Count, new Color(0, 0, 0, .55f));
+                Ui.Text(Hideout.GameName(game.Mode), 710, 66, 500, 26, Ui.Dim, null, TextAnchor.UpperCenter);
+                Ui.Text(h.ClockText(), 710, 98, 500, 36, Ui.Bone, null, TextAnchor.UpperCenter);
+                float sy = 146;
+                foreach (var s in game.Seats) { bool mine = s.Player == match.MeId, turn = game.Running && game.Turn == s.Player; Ui.Text(h.NameOf(s.Player), 740, sy, 240, 28, mine || turn ? Ui.Green : Ui.Bone, Hand); Ui.Text(h.Standing(s), 930, sy + 2, 250, 26, Ui.Bone, null, TextAnchor.UpperRight); sy += 38; }
+            }
+            float call = Time.time - h.CallAt;
+            if (call < 1.6f) Ui.Centre(h.Call, 250, 60, new Color(Ui.Bone.r, Ui.Bone.g, Ui.Bone.b, Mathf.Clamp01((1.6f - call) * 2)));
             float since = Time.time - h.Pop;
             if (since < 1.8f) { var c = h.PopColour; Ui.Centre(h.PopText, 340 - since * 24, 46, new Color(c.r, c.g, c.b, Mathf.Clamp01((1.8f - since) * 2))); }
             var line = match.Court?.Of(match.MeId);
             if (line != null && (ball != null || line.Tries > 0 && since < 6)) Ui.Text("Made " + line.Makes + " of " + line.Tries + (line.Streak > 1 ? "     streak " + line.Streak : ""), 1324, 940, 500, 30, Ui.Bone, null, TextAnchor.UpperRight);
 
             HideoutGuide(h);
-            if (ball != null) Ui.Hints(130, Ui.HintLine, ("RT", "Hold, let go in the green"), ("Y", "Put it down"), ("Menu", "Crew"));
-            else Ui.Hints(130, Ui.HintLine, ("Menu", "Crew and settings"), ("B", "Crouch"));
+            if (ball != null) Ui.Hints(130, Ui.HintLine, ("X", "Hold, let go at the top"), ("Y", "Put it down"), ("D-pad up", "Games"), ("Menu", "Crew"));
+            else Ui.Hints(130, Ui.HintLine, ("Menu", "Crew and settings"), ("B", "Crouch"), ("D-pad up", "Games"));
         }
 
         void Sheet(float x, float w, string title)
@@ -174,32 +197,38 @@ namespace Phasmo
                 y = Ui.Para(p.Place, x + 26, y, 460, 24, Ui.Pencil, null, false) + 20;
                 Ui.Para("\"" + p.Call + "\"", x + 26, y, 460, 32, Ui.Ink, Hand, false);
                 Ui.Text("$" + p.BonusPay + " extra: " + p.BonusText, x + 26, 640, 460, 24, Ui.Ink, null, TextAnchor.UpperLeft, false);
-                Ui.Text(Rules.All[Mathf.Clamp(p.Difficulty, 0, 2)].Name, x + 26, 706, 460, 24, Ui.Pencil, null, TextAnchor.UpperLeft, false);
+                Ui.Text(JobSetup.Terms(p.Difficulty).Name + "      " + JobSetup.Name(JobSetup.Forecast(p.NightSeed)), x + 26, 706, 460, 24, Ui.Pencil, null, TextAnchor.UpperLeft, false);
             }
             if (!posted) Ui.Centre("Waiting for the host's board...", 480, 30, Ui.Dim);
             int d = match.Hosting ? diff : match.Crew.Difficulty;
-            Ui.Text("Going in on " + Rules.All[d].Name, 170, 790, 800, 34, Ui.Bone); Ui.Text(Describe(d), 170, 840, 900, 26, Ui.Dim);
+            Ui.Text("Going in on " + JobSetup.Terms(d).Name, 170, 790, 800, 34, Ui.Bone); Ui.Text(Describe(d), 170, 840, 900, 26, Ui.Dim);
             var mates = match.Mates.Values.OrderBy(m => m.Id).Where(m => m.Id != 0).ToList();
             float ry = 790; foreach (var m in mates) { bool on = m.Id == match.MeId ? ready : match.Crew.Ready(m.Id); Ui.Text(m.Name, 1150, ry, 420, 30, Ui.Bone, Hand); Ui.Text(on ? "ready" : "not ready", 1580, ry + 3, 200, 26, on ? Ui.Green : Ui.Dim); ry += 46; }
             if (match.Hosting) Ui.Hints(130, Ui.HintLine, ("A", "Start the job"), ("D-pad", "Contract and difficulty"), ("B", "Back"));
             else Ui.Hints(130, Ui.HintLine, ("A", ready ? "Not ready" : "I'm ready"), ("B", "Back"));
         }
 
-        static readonly string[] ToolNames = { "Surge reader", "Thermometer", "Ghost box", "Blacklight", "Camcorder", "Writing book", "Candles", "Salt", "Smoke", "Ward" };
-        void DrawGear()
+        static readonly (HoopMode mode, string what)[] Games =
         {
-            Sheet(360, 1200, "Gear shelf"); var c = career ?? (career = Career.Load(PlayerPrefs.GetString("career", "")));
-            Ui.Text("Level " + c.Level + "      " + c.Xp + " experience      " + c.Contracts + " contracts", 410, 240, 1000, 30, Ui.Bone);
-            for (int i = 0; i < ToolNames.Length; i++)
+            (HoopMode.Shootout, "A minute on the clock. Twos, threes, a point extra for a swish or a hot hand, double from the gold ring."),
+            (HoopMode.World, "Make it from each ring in turn, baseline to baseline and then from deep. First one home wins."),
+            (HoopMode.Horse, "Make a shot and the next shooter has to match it from the same spot, or takes a letter. Two or more."),
+            (HoopMode.Free, "Put the game away and just shoot."),
+        };
+        void DrawGames(Hideout h)
+        {
+            Sheet(360, 1200, "Games");
+            for (int i = 0; i < Games.Length; i++)
             {
-                var tool = (CareerTool)i; int tier = c.Owned(tool); var now = Career.Offer(tool, tier); var next = Career.Offer(tool, tier + 1); float y = 300 + i * 56;
-                if (i == gearPick) Ui.Box(396, y - 8, 1130, 50, Ui.Faint);
-                Ui.Text(ToolNames[i], 410, y, 300, 30, Ui.Bone); Ui.Text("tier " + tier, 720, y + 3, 100, 26, Ui.Dim);
-                Ui.Text(now.Stat + " " + now.Value.ToString("0.#"), 840, y + 3, 380, 24, Ui.Dim);
-                Ui.Text(next.Level == 0 ? "top tier" : next.Value.ToString("0.#") + " at level " + next.Level + ", $" + next.Price, 1230, y + 3, 320, 24, Ui.Dim);
+                var (mode, what) = Games[i]; float y = 270 + i * 150; bool on = i == gamePick;
+                bool can = mode == HoopMode.Free ? h.Game.Mode != HoopMode.Free : !h.Game.Running && (mode != HoopMode.Horse || match.Mates.Count > 1);
+                if (on) Ui.Box(396, y - 14, 1130, 138, Ui.Faint);
+                Ui.Text(mode == HoopMode.Free ? "End the game" : Hideout.GameName(mode), 420, y, 700, 38, can ? Ui.Bone : Ui.Dim);
+                Ui.Para(what, 420, y + 54, 1060, 24, Ui.Dim);
             }
-            Ui.Text("Upgrades aren't on sale yet: the tools don't read their tiers.", 410, 880, 1100, 26, Ui.Dim);
-            Ui.Hints(130, Ui.HintLine, ("B", "Back"));
+            Ui.Text("Best shootout " + h.BestShootout + (h.BestWorld > 0 ? "      Best round the world " + h.BestWorld + " shots" : ""), 420, 900, 1000, 28, Ui.Bone);
+            if (h.Game.Running) Ui.Text("A game is on. End it before starting another.", 420, 860, 1000, 24, Ui.Dim);
+            Ui.Hints(130, Ui.HintLine, ("A", "Choose"), ("B", "Back"));
         }
 
         void DrawTrophies(TrophyBook book)

@@ -1,6 +1,7 @@
 # The hideout jumper. A motion-captured jump shot (Carnegie Mellon University mocap database, subject 124, take 03, free
 # to use: see LICENSES.txt) retargeted onto the Rocketbox investigator skeleton (same rig as hunter.bytes), with both
-# arms then solved onto the ball so the hands stay on the leather until it leaves. Writes Assets/Resources/Anim/baller.bytes.
+# arms then solved onto the ball so the hands stay on the leather until it leaves. The dribble, standing and walking, is
+# subject 06, take 02 (a captured forward dribble). Writes Assets/Resources/Anim/baller.bytes.
 # Add --preview=<folder> to write stick figures next to it for checking by eye.
 import sys, os, math, struct, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -185,25 +186,107 @@ def keys(s):
         out += struct.pack("<7f", p.x, p.y, p.z, q.x, q.y, q.z, q.w)
     return out
 
-# ---------------------------------------------------------------- dribbling: the arm is animated by hand, the legs are stance or walk mocap
-def dribble_ball(phase, hand_top):
-    """phase 0..1: in the hand, pushed to the floor, back up."""
-    top = hand_top.copy()
-    if phase < .22: return top
-    k = (phase - .22) / .78
-    z = top.z + (R_BALL - top.z) * (1 - (2 * k - 1) ** 2) ** .85
-    return Vector((top.x, top.y + .05 * math.sin(math.pi * k), z))
+# ---------------------------------------------------------------- dribbling: walking with a ball, captured (CMU subject 06, take 02)
+DRIBBLE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../mocap/cmu_06_02.bvh")
+CYCLE = (3.175, 4.192)          # one stride and one dribble, the closest the take comes to meeting itself
+LEGS = dict(footL=("LeftFoot", "LeftToeBase"), footR=("RightFoot", "RightToeBase"))
 
-def pump(s, phase):
-    push = math.sin(math.pi * min(1, phase / .45)) if phase < .45 else 0.
-    X = s.X
-    X.aim("R UpperArm", (.20, .14 + .10 * push, -.97)).aim("R Forearm", (.10, .93, -.02 - .52 * push)).aim("handR", (.02, .90, -.18 - .55 * push))
-    s.hand_roll("R", Vector((-1, .1, 0)))
-    X.curl("R", 8 + 14 * push)
+def cycle(n):
+    """The loop as segment directions (x right, y forward, z up), its end eased into its own start."""
+    J, dt = bvh.load(DRIBBLE); take = np.arange(len(J["Hips"])) * dt; t0, t1 = CYCLE
+    when = t0 + (t1 - t0) * np.arange(n) / n
+    w = np.clip((np.arange(n) - (n - n // 4)) / (n // 4), 0, 1); w = (w * w * (3 - 2 * w))[:, None]
+    at = lambda k, t: np.stack([np.interp(t, take, J[k][:, i]) for i in range(3)], 1)
+    span = (take >= t0) & (take < t1)
+    side = (J["RightUpLeg"] - J["LeftUpLeg"] + J["RightArm"] - J["LeftArm"])[span].mean(0); side[2] = 0; side /= np.linalg.norm(side)
+    M = np.stack([side, np.cross([0, 0, 1.], side), [0, 0, 1.]])
+    out = {}
+    for k, (a, b) in list(SEG.items()) + list(LEGS.items()):
+        v = ((at(b, when) - at(a, when)) * (1 - w) + (at(b, when - (t1 - t0)) - at(a, when - (t1 - t0))) * w) @ M.T
+        out[k] = v / np.linalg.norm(v, axis=1, keepdims=True)
+    # how far each foot is tipped from where it sat flat, standing still at the start of the take
+    for k, (a, b) in LEGS.items():
+        flat = (at(b, take[24:96]) - at(a, take[24:96])).mean(0)
+        out["tip" + k[-1]] = np.arcsin(out[k][:, 2]) - math.asin(flat[2] / np.linalg.norm(flat))
+    wrist = (at("RightHand", when)[:, 2] - at("Hips", when)[:, 2]) * (1 - w[:, 0]) + (at("RightHand", when - (t1 - t0))[:, 2] - at("Hips", when - (t1 - t0))[:, 2]) * w[:, 0]
+    return out, wrist
 
-def under_hand(s):
-    P = s.X.P; palm = (P["handR"] + P["R Finger2"]) / 2
-    return palm + Vector((0, .02, -(R_BALL + .02)))
+def handling(wrist):
+    """Where the ball is in the hand, frame by frame: caught on the way up, carried over the top, pushed off on the way down."""
+    n = len(wrist); lo, hi = wrist.min(), wrist.max(); h = (wrist - lo) / (hi - lo); top = int(np.argmax(h))
+    catch = top
+    while h[(catch - 1) % n] > .45 and (top - catch) % n < n - 1: catch = (catch - 1) % n
+    release = top
+    while h[(release + 1) % n] > .3 and (release - top) % n < n - 1: release = (release + 1) % n
+    return catch, release
+
+def dribble_frame(s, g, i, walking, push):
+    """One frame: the captured stride (or a ready stance), the captured arm, the hand turned flat on top of the ball."""
+    X = s.X; v = lambda k: V(g[k][i])
+    if walking:
+        X.start(); hl = v("hipline"); sl = v("shoulders")
+        hip_yaw = max(-.25, min(.25, math.atan2(hl.y, hl.x))); sh_yaw = max(-.35, min(.35, math.atan2(sl.y, sl.x)))
+        X.turn("hips", q=Quaternion((0, 0, 1), hip_yaw))
+        torso = v("torso")
+        q = ((X.R["hips"] @ X.rest["hips"].inverted()) @ s.rest_torso).normalized().rotation_difference(torso)
+        for b in ("Spine", "Spine1", "Spine2"): X.turn(b, q=Quaternion().slerp(q, 1 / 3))
+        X.turn("Spine1", q=Quaternion((0, 0, 1), sh_yaw - hip_yaw))
+        for n in ("R", "L"):
+            X.aim(f"{n} Thigh", v("thigh" + n)).aim(f"{n} Calf", v("calf" + n))
+            foot = f"{n} Foot"; own = s.t(f"{n} Toe0") - s.t(foot)          # our own foot, tipped as much as theirs was
+            now = X.R[foot] @ X.rest[foot].inverted() @ own; d = v("foot" + n); flat = Vector((d.x, d.y, 0)).normalized()
+            pitch = math.atan2(own.z, Vector((own.x, own.y)).length) + float(g["tip" + n][i])
+            X.turn(foot, q=now.rotation_difference(flat * math.cos(pitch) + Vector((0, 0, math.sin(pitch)))))
+    else:
+        X.start(); torso = Vector((0, .2, .98)).normalized()
+        q = s.rest_torso.rotation_difference(torso)
+        for b in ("Spine", "Spine1", "Spine2"): X.turn(b, q=Quaternion().slerp(q, 1 / 3))
+    X.aim("R UpperArm", v("upperR")).aim("R Forearm", v("foreR")).aim("handR", v("foreR"))
+    if walking: X.aim("L UpperArm", v("upperL")).aim("L Forearm", v("foreL")).aim("handL", v("foreL"))
+    else: X.aim("L UpperArm", (-.30, .16, -.94)).aim("L Forearm", (-.16, .74, -.65)).aim("handL", (-.1, .86, -.5))
+    X.turn("head", q=X.rest["head"] @ X.R["head"].inverted()); X.turn("head", x=2)
+    if walking:
+        X.put(); rest = min(s.t("R Toe0").z, s.t("L Toe0").z); X.at.z += rest - min(X.P["R Toe0"].z, X.P["L Toe0"].z); X.put()
+    else:
+        s.legs(-BEFORE, lift=np.array([-.075 - .012 * push]), i=0)
+    # a comfortable place for the dribbling hand: out past the hip, never through the leg
+    wrist = X.P["handR"].copy(); sh = X.P["R UpperArm"]
+    wrist.x = max(wrist.x, sh.x + .08); wrist.y = max(wrist.y, sh.y + .24)
+    s.reach("R", wrist, Vector((.6, -.5, -.5))); X.put()
+    pitch = math.radians(8 - 42 * push)
+    f = Vector((-.12, math.cos(pitch), math.sin(pitch))).normalized(); n = Vector((0, math.sin(pitch), -math.cos(pitch)))
+    n = (n - f * f.dot(n)).normalized()
+    s.grip("R", f, n); X.put()
+    X.curl("R", 4 + 9 * push); X.curl("L", 14); X.put()
+    return X.P["handR"] + f * .08 + n * (R_BALL + .02)
+
+def bounce(held, catch, release, n, period):
+    """Fills in the frames the ball is out of the hand: down to the floor at the speed it was pushed, back up into the palm."""
+    ball = [None] * n; k = catch
+    while True:
+        ball[k] = held[k]
+        if k == release: break
+        k = (k + 1) % n
+    dt = period / n; away = (catch - release) % n; T = away * dt
+    a, b = held[release], held[catch]
+    v0 = max(.5, (held[(release - 1) % n].z - a.z) / dt); vc = max(0., min(1.6, (held[(catch + 1) % n].z - b.z) / dt))
+    down = T * .46; up = T - down
+    accel = 2 * (a.z - R_BALL - v0 * down) / down ** 2
+    if accel < 0: v0 = (a.z - R_BALL) / down; accel = 0.
+    vb = 2 * (b.z - R_BALL) / up - vc; slow = (vb - vc) / up
+    for j in range(1, away):
+        t = j * dt; k = (release + j) % n
+        z = a.z - v0 * t - .5 * accel * t * t if t < down else R_BALL + vb * (t - down) - .5 * slow * (t - down) ** 2
+        ball[k] = Vector((a.x + (b.x - a.x) * j / away, a.y + (b.y - a.y) * j / away, max(R_BALL, z)))
+    return ball
+
+def dribble(s, n, walking):
+    g, wrist = cycle(n); catch, release = handling(wrist); frames = []; held = []; period = n / FPS
+    for i in range(n):
+        span = (release - catch) % n; at = (i - catch) % n
+        push = smooth(at / span) if at <= span else 1 - smooth((at - span) / (n - span))
+        held.append(dribble_frame(s, g, i, walking, push)); frames.append(keys(s))
+    return list(zip(frames, bounce(held, catch, release, n, period)))
 
 def build():
     s = Body(); clips = []      # (name, loop, release seconds or -1, [(keys, ball)])
@@ -217,28 +300,15 @@ def build():
             u = t - gone; ball = left + Vector((0, 4.3 * u, 5.2 * u - 4.9 * u * u)); ball.z = max(R_BALL, ball.z)
         frames.append((keys(s), ball))
     for name in ("shoot", "pullup"): clips.append((name, False, BEFORE + LEAVES, frames))
-    s.pose(g, 0, -BEFORE, lift=lift); held = s.ball(); s.hands(-BEFORE, held); s.X.curl("R", 20); s.X.curl("L", 14); s.X.put()
-    clips.append(("hold", True, -1, [(keys(s), held)] * 2)); stance = g
-
-    X = s.X; n = 18; top = None
-    def ready():
-        s.pose(stance, 0, -.5); s.X.curl("R", 8); s.X.curl("L", 10)
-        X.aim("L UpperArm", (-.28, .22, -.93)).aim("L Forearm", (-.12, .72, -.68))
+    # standing with it: the set-up of the shot, breathing
     out = []
-    for f in range(n):
-        ready(); pump(s, f / n); X.put()
-        if top is None: top = under_hand(s)
-        out.append((keys(s), dribble_ball(f / n, top)))
-    clips.append(("dribble", True, -1, out))
-
-    walk = "m_walk_neutral_01"; X.level(dict(walk=walk)); n = len(people.mocap(walk)) - 1; per = max(1, round(n / FPS / .55)); out = []; tops = []
-    for f in range(n):
-        X.take(walk, f / n); X.ground("walk"); phase = (f * per / n) % 1
-        pump(s, phase); X.put()
-        hand = under_hand(s)
-        if phase < .22 or not tops: tops.append(hand)
-        out.append((keys(s), dribble_ball(phase, tops[-1])))
-    clips.append(("walkball", True, -1, out))
+    for f in range(60):
+        breath = math.sin(2 * math.pi * f / 60)
+        s.pose(g, 0, -BEFORE, lift=lift + .006 * breath); held = s.ball() + Vector((0, .004 * breath, 0)); s.hands(-BEFORE, held); s.X.curl("R", 20); s.X.curl("L", 14); s.X.put()
+        out.append((keys(s), held))
+    clips.append(("hold", True, -1, out))
+    clips.append(("dribble", True, -1, dribble(s, 22, False)))
+    clips.append(("walkball", True, -1, dribble(s, 31, True)))
     return s, clips
 
 def write(s, clips, path):
@@ -261,7 +331,7 @@ def preview(s, clips, folder):
     from PIL import Image, ImageDraw
     os.makedirs(folder, exist_ok=True)
     g = {n: f for n, _, _, f in clips}
-    for name in ("shoot", "pullup", "dribble"):
+    for name in ("shoot", "pullup", "dribble", "walkball"):
         frames = g[name]; picks = list(range(0, len(frames), 3))[:14]
         img = Image.new("RGB", (220 * len(picks), 920), "white"); d = ImageDraw.Draw(img)
         for c, f in enumerate(picks):
@@ -279,7 +349,7 @@ def preview(s, clips, folder):
                 h = to(world["head"].to_translation() + Vector((0, .02, .09))); d.ellipse([h[0] - 17, h[1] - 19, h[0] + 17, h[1] + 19], outline=(30, 30, 30), width=3)
                 bc = to(ball); d.ellipse([bc[0] - 20, bc[1] - 20, bc[0] + 20, bc[1] + 20], outline=(220, 110, 20), width=4)
                 d.line([(c * 220, row * 460 + 440), (c * 220 + 220, row * 460 + 440)], fill=(170, 170, 170))
-            d.text((c * 220 + 8, 8), f"{name} {f / FPS - (BEFORE if name != 'dribble' else 0):+.2f}s", fill=(0, 0, 0))
+            d.text((c * 220 + 8, 8), f"{name} {f / FPS - (BEFORE if name in ("shoot", "pullup") else 0):+.2f}s", fill=(0, 0, 0))
         img.save(f"{folder}/{name}_stick.png")
 
 if __name__ == "__main__":

@@ -17,7 +17,7 @@ namespace Phasmo
         void LobbyGot(int from, byte[] d)
         {
             if (Running || d.Length == 0 || d[0] != LobbyByte || Hosting && !Mates.ContainsKey(from)) return;
-            Crew.Read(d, Hosting, from, Rules.All.Length);
+            Crew.Read(d, Hosting, from, Phasmo.Core.Difficulty.Presets.Count);
         }
     }
 }

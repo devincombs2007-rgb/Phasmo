@@ -21,6 +21,8 @@ static class CaptionsTests
         log.Add("Knocking", "left", false); log.Add("Knocking", "right", false); ok(log.Lines.Count == 1 && log.Lines[0].Side == "right", "repeats don't stack");
         log.Add("Radio: \"run\"", "", true); log.Add("A heavy thud", "", false); log.Add("Breathing", "", false);
         ok(log.Lines.Count == 3 && log.Lines[0].Text == "Radio: \"run\"", "speech outlasts plain sounds");
+        var loud = new CaptionLog(); loud.Add("Heavy footsteps", "behind", false); loud.Add("Thunder", "", false); loud.Add("Humming", "", true); loud.Add("Radio: \"run\"", "", true); loud.Add("Whispering", "", true);
+        ok(loud.Lines.Count == 3 && loud.Lines[0].Text == "Heavy footsteps", "chatter never pushes out a danger sound");
         log.Tick(1); ok(log.Lines.Count == 3, "stays readable"); log.Tick(5); ok(log.Lines.Count == 0, "then clears");
     }
 }

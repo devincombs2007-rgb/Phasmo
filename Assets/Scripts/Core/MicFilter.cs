@@ -68,6 +68,16 @@ namespace Phasmo.Core
             gain = desired = 1;
         }
 
+        /// <summary>The player's own sensitivity setting. Peaks are rounded off, so turning it up never squares them.</summary>
+        public static float Boost(float v, float gain) => Limit(v * gain);
+        static float Limit(float x)
+        {
+            float excess = Math.Abs(x) - .8f;
+            if (excess <= 0) return x;
+            float soft = .8f + excess / (1 + 5 * excess);
+            return x < 0 ? -soft : soft;
+        }
+
         public int MaxOutput(int inputCount) => inputCount <= 0 ? 0 :
             (int)Math.Min(int.MaxValue, ((long)inputCount * target + source - 1) / source);
 
@@ -113,11 +123,7 @@ namespace Phasmo.Core
             if (++samples == window) Measure();
 
             gain += (desired - gain) * slew;
-            float x = high * gain;
-            float excess = Math.Abs(x) - .8f;
-            if (excess <= 0) return x;
-            float soft = .8f + excess / (1 + 5 * excess);
-            return x < 0 ? -soft : soft;
+            return Limit(high * gain);
         }
 
         // Track both total power and bright consonants above low fan rumble.

@@ -21,5 +21,9 @@ Left stick move, right stick look, press left stick to run, B crouch, A use/take
 - `Tools/`: `make_house.py` (layout), `blender/` (textures, models, ghost), `sounds.py`.
 
 ## Limits right now
-- Friends join over the same network. Internet play needs a relay service added behind `Core/Net.cs`.
+- Friends join over the same network: the Join screen finds the game by itself, or takes the address shown on the host's screen.
+- Over the internet there is no matchmaking or relay. It only works if the host forwards UDP port 47777 on their router to their Xbox and friends type the router's public address. Many providers (carrier-grade NAT) make that impossible. There is no password or encryption, so close the port afterwards. Proper internet play needs a relay service behind `Core/Net.cs`.
+- Voice has no echo cancellation: use headsets. Each player can be turned down or muted under Voice chat in the menu.
+- The host leaving ends the game for everyone.
+- Networking and the mic have not yet been tried on real consoles.
 - `Tests/Compile` checks the code against hand-written stand-ins for Unity's functions, not the real engine.

@@ -12,7 +12,8 @@ namespace Phasmo
         public readonly Transform Root, RimHinge, Picked, Reticle, DartRoot;
         public readonly Transform[] Balls = new Transform[HideoutCourt.Balls];
         public readonly TextMesh[] Sheets = new TextMesh[3];
-        public readonly TextMesh Crew, Hoops, DartScores, Records, Bank;
+        public readonly TextMesh Crew, Hoops, HoopsTitle, DartScores, Records, Bank;
+        readonly GameObject[] marks = new GameObject[3];
         public readonly TextMesh[] Plaques, Frames = new TextMesh[TrophyBook.Frames];
         public readonly Renderer[] Cups = new Renderer[8];
 
@@ -55,7 +56,13 @@ namespace Phasmo
             DartScores = S.Words(Root, new Vector3(dart.x, dart.y + .8f, z - .02f), 0, "DARTS", .09f, Chalk, type);
 
             // ---- hoop records, east wall
-            Hoops = S.Words(Root, new Vector3(x - .02f, 2.5f, 3.9f), 90, "HOOPS", .12f, Chalk, type);
+            var score = S.V(HideoutLayout.Scoreboard);
+            S.Box(Root, score + new Vector3(.02f, 0, 0), new Vector3(.04f, 1.9f, 2.7f), S.Tint("black_plastic", new Color(.05f, .07f, .06f)));
+            foreach (var side in new[] { -1, 1 }) { S.Box(Root, score + new Vector3(0, side * .98f, 0), new Vector3(.08f, .08f, 2.86f), "dark_wood"); S.Box(Root, score + new Vector3(0, 0, side * 1.39f), new Vector3(.08f, 1.9f, .08f), "dark_wood"); }
+            HoopsTitle = S.Words(Root, score + new Vector3(-.02f, .72f, 0), 90, "HOOPS", .2f, Gold, type);
+            Hoops = S.Words(Root, score + new Vector3(-.02f, .46f, 1.2f), 90, "", .12f, Chalk, hand, TextAnchor.UpperLeft);
+            var paints = new[] { new Color(.9f, .62f, .08f), new Color(.75f, .1f, .06f), new Color(.85f, .85f, .8f) };
+            for (int i = 0; i < marks.Length; i++) { marks[i] = S.Torus(Root, Vector3.zero, .55f, .025f, S.Tint("white_paint", paints[i]), Quaternion.identity); marks[i].SetActive(false); }
 
             // ---- trophies, west wall (left as the viewer sees it is -Z here)
             var w = HideoutLayout.TrophyWall;
@@ -83,6 +90,15 @@ namespace Phasmo
             }
             Records = S.Words(Root, new Vector3(-x + .02f, 1.75f, w.Z + 3.35f), -90, "", .075f, Chalk, type);
             Bank = S.Words(Root, new Vector3(HideoutLayout.GearShelf.X, 2.6f, -z + .02f), 180, "", .1f, Chalk, type);
+        }
+
+        /// <summary>The ring to shoot from, lying on the floor: gold in a shootout, red in HORSE, white otherwise.</summary>
+        public void Mark(bool on, Vector3 at, HoopMode mode, float time)
+        {
+            int which = mode == HoopMode.Shootout ? 0 : mode == HoopMode.Horse ? 1 : 2;
+            for (int i = 0; i < marks.Length; i++) marks[i].SetActive(on && i == which);
+            if (!on) return;
+            marks[which].transform.localPosition = new Vector3(at.x, .015f, at.z); float beat = 1 + Mathf.Sin(time * 4) * .04f; marks[which].transform.localScale = new Vector3(beat, .2f, beat);
         }
 
         public static Material CupLit(bool done) => done ? S.Tint("brass", Gold) : S.Tint("black_metal", Dull);

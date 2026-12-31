@@ -13,7 +13,7 @@ namespace Phasmo
         readonly List<Row> rows = new List<Row>();
         int sub, tab, howPage, scroll; bool changed; KeyGrid keys; string keysTitle; Action<string> typed;
         int resultType, basePay, lostPay, sidePay, earned; bool died; float jobTime;
-        static readonly string[] HowTitles = { "The job", "Controls", "Clues", "Staying alive", "Your voice" };
+        static readonly string[] HowTitles = { "The job", "Controls", "Clues", "Staying alive", "Your voice", "The night" };
         static readonly string[] Tips =
         {
             "Switch off whatever you're holding before you hide. It can hear it.",
@@ -63,19 +63,22 @@ namespace Phasmo
                     {
                         var others = match.Mates.Count - 1; var start = Add("Start the job", TryStart);
                         if (others > 0) start.Value = (others - match.Crew.Waiting(match.Mates.Keys).Count) + " of " + others + " ready";
-                        Choose("Difficulty", Rules.All[diff].Name, d => diff = (diff + d + Rules.All.Length) % Rules.All.Length, Describe(diff));
+                        int n = Phasmo.Core.Difficulty.Presets.Count; Choose("Difficulty", JobSetup.Terms(diff).Name, d => diff = (diff + d + n) % n, Describe(diff));
                     }
                     else Toggle("I'm ready", ready, v => ready = v, "The host starts the job.", "Yes", "Not yet");
-                    Add("Settings", () => Open(Panel.Settings)); Add(net == null ? "Back" : "Leave", AskLeave); break;
+                    VoiceRow(); Add("Settings", () => Open(Panel.Settings)); Add(net == null ? "Back" : "Leave", AskLeave); break;
                 case Page.Results:
                     if (match != null && match.Hosting) Add("Back to the hideout", Again);
+                    if (StoryReady) Add("Story of the night", OpenStory);
                     Add("Main menu", () => { if (net != null && match != null && match.Mates.Count > 1) AskLeave(); else ToMenu(); }); break;
             }
         }
         static string Describe(int d)
         {
-            var r = Rules.All[d];
-            return (r.Grace > 0 ? "It can't hunt for the first " + r.Grace + " seconds." : "It can hunt from the moment you arrive.") + (d == 0 ? " The power is on." : " The power is out.") + (r.StartSanity < 100 ? " You start shaken." : "") + " Pays x" + r.Pay + ".";
+            var t = JobSetup.Terms(d);
+            var harder = t.HiddenEvidence == 0 ? "" : t.GhostSpeedPercent > 100 ? " It's faster, your nerves fray sooner and it keeps " + (t.HiddenEvidence == 1 ? "one sign" : "two signs") + " to itself." : " It keeps a sign to itself.";
+            return (t.SetupSeconds > 0 ? "It can't hunt for the first " + t.SetupSeconds + " seconds." : "It can hunt the moment you arrive.") + (t.FuseStartsOn ? " The power is on." : " The power is out.")
+                + " " + t.GraceSeconds + (t.GraceSeconds == 1 ? " second" : " seconds") + " of warning." + harder + (t.DeathCam ? "" : " No last look if you die.") + " Pays x" + t.RewardMultiplier.ToString("0.##") + ".";
         }
         void AskLeave()
         {
@@ -103,6 +106,7 @@ namespace Phasmo
                 if (nav.Back) { BackSound(); if (joining != null) CancelJoin(); else ToMenu(); return; }
             }
             if (page == Page.Lobby && nav.Back) { AskLeave(); return; }
+            if (page == Page.Results && StoryInput(nav)) return;
             if (page == Page.Results && pageT < 1.2f) return;   // don't let a press meant for the van skip the answer
             Steer(nav, ref pick);
         }
@@ -202,8 +206,8 @@ namespace Phasmo
         void Meter(float x, float y, float w)
         {
             var v = VoiceChat.I;
-            bool muted = !Prefs.S.MicOn;
-            Ui.Text(muted ? "Your mic is muted in Settings." : v.MicOk ? v.Listening ? "Mic on. It understands what you say." : "Mic on. It can't make out words, so ask with X." : v.Problem, x, y, 860, 26, v.MicOk && !muted ? Ui.Dim : Ui.Red);
+            bool off = !Prefs.S.MicOn, muted = off || v.MicMuted;
+            Ui.Text(off ? "Your mic is off in Settings." : v.MicMuted ? "Your crew can't hear you. Change it under Voice chat." : v.MicOk ? v.Listening ? "Mic on. It understands what you say." : "Mic on. It can't make out words, so ask with X." : v.Problem, x, y, 860, 26, v.MicOk && !muted ? Ui.Dim : Ui.Red);
             Ui.Bar(x, y + 50, w, 14, v.Level * 2, v.Level > .22f ? Ui.Red : v.Level > .02f ? Ui.Green : Ui.Dim); Ui.Box(x + w * .44f, y + 44, 3, 26, Ui.Bone);
         }
 
@@ -240,7 +244,7 @@ namespace Phasmo
         {
             Ui.Black(.68f); if (match == null) return; var v = VoiceChat.I;
             Ui.Text(net == null ? "Your job" : "Lobby", 130, 130, 700, 80, Ui.Bone); Ui.Box(130, 234, 560, 3, Ui.Red);
-            Ui.Text(Rules.All[match.Crew.Difficulty].Name, 130, 260, 700, 40, Ui.Bone); Ui.Text(Describe(match.Crew.Difficulty), 130, 316, 640, 26, Ui.Dim);
+            Ui.Text(JobSetup.Terms(match.Crew.Difficulty).Name, 130, 260, 700, 40, Ui.Bone); Ui.Text(Describe(match.Crew.Difficulty), 130, 316, 640, 26, Ui.Dim);
             DrawRows(130, 480, 72, 40, at, 370); Ui.Text(match.Hosting ? "" : Help(at) ?? "", 130, 800, 640, 26, Ui.Dim);
             Ui.Text("Crew", 920, 140, 500, 30, Ui.Dim);
             var mates = match.Mates.Values.OrderBy(m => m.Id).ToList();
@@ -265,6 +269,7 @@ namespace Phasmo
 
         void DrawResults(int at)
         {
+            if (storyOpen) { DrawStory(); return; }
             Ui.Black(.9f); var t = GhostBook.All[resultType]; bool right = guess == resultType;
             Ui.Text(right ? "You got it right." : guess < 0 ? "You never circled an answer." : "You circled " + GhostBook.All[guess].Name + ". Wrong call.", 130, 80, 760, 34, right ? Ui.Green : Ui.Dim);
             Ui.Text("It was a " + t.Name, 130, 135, 760, 66, right ? Ui.Bone : Ui.Red); Ui.Box(130, 232, 560, 3, Ui.Red);
@@ -272,7 +277,8 @@ namespace Phasmo
             float y = Ui.Para(match.Truth + " haunted this house.", 130, 262, 720, 30, Ui.Bone) + 18;
             y = Ui.Para(t.Lore, 130, y, 720, 28, Ui.Dim) + 26;
             y = Ui.Para("It left: " + string.Join(", ", t.Clues.Select(c => GhostBook.EvidenceNames[(int)c])) + ".", 130, y, 720, 28, Ui.Bone) + 18;
-            y = Ui.Para(t.Strength, 130, y, 720, 26, Ui.Dim) + 8; Ui.Para(t.Weakness, 130, y, 720, 26, Ui.Dim);
+            y = Ui.Para(t.Strength, 130, y, 720, 26, Ui.Dim) + 8; y = Ui.Para(t.Weakness, 130, y, 720, 26, Ui.Dim) + 22;
+            if (match.Mates.Values.Any(m => !m.Alive)) Ui.Para(match.Obituary, 130, Mathf.Min(y, 720), 720, 24, Ui.Red);
 
             Ui.Text("Crew", 980, 80, 500, 30, Ui.Dim); float r = 126;
             foreach (var m in match.Mates.Values.OrderBy(m => m.Id))
@@ -294,10 +300,11 @@ namespace Phasmo
             if (died) Line("You died, half the fee", "-$" + lostPay, Ui.Red);
             Line("Side jobs", "$" + (sidePay - photos), Ui.Bone); if (photos > 0) Line("Photographs", "$" + photos, Ui.Bone); if (contractBonus > 0) Line("Contract bonus", "$" + contractBonus, Ui.Bone); Ui.Box(980, r, end - 980, 2, Ui.Faint); r += 16;
             Line("Paid", "$" + earned, Ui.Bone, 36); Line("In the bank", "$" + money, Ui.Dim, 26);
-            Line("Time on the job", TimeSpan.FromSeconds(jobTime).ToString(@"mm\:ss"), Ui.Dim, 26);
+            Line("Time, " + match.Terms.Name, TimeSpan.FromSeconds(jobTime).ToString(@"mm\:ss"), Ui.Dim, 26);
             if (prints) van.Prints(1420, 640);
+            if (xpGained > 0) Ui.Text("Level " + Books.Level + "      +" + xpGained + " experience" + (levelUp ? "      level up" : ""), 130, 802, 740, 28, levelUp ? Ui.Green : Ui.Dim);
             if (pageT < 1.2f) return;
-            DrawRows(130, 884, 62, 38, at); if (!match.Hosting) Ui.Text("Waiting for the host to head back.", 130, 954, 700, 26, Ui.Dim);
+            DrawRows(130, 862, 58, 36, at); if (!match.Hosting) Ui.Text("Waiting for the host to head back.", 130, 990, 700, 26, Ui.Dim);
             Ui.Hints(980, Ui.HintLine, ("A", "Select"));
         }
 
@@ -331,6 +338,11 @@ namespace Phasmo
                     Say("The lights stutter first. Get into a closet, or crouch behind big furniture with your flashlight off.");
                     Say("Stay silent and switch off what you're holding. It can hear both.");
                     Say("A ward on the floor near it can stop a hunt from starting. Smoke from a bundle blinds it mid-hunt. The front door stays shut until it's over."); break;
+                case 5:
+                    Say("The host picks how hard the job is. Harder ones pay more, warn you less, leave the power off and hold signs back.");
+                    Say("Weather changes through the night. Rain and wind drown your voice outside, storms can take the power, and a hard freeze makes outdoors colder than any haunted room.");
+                    Say("Two old keepsakes are somewhere in the house. Each can be used once. It costs nerve and might help, might turn on you, or might start a hunt. Try one without enough nerve and it always does.");
+                    Say("Your pay goes into your own career. Buy better tools at the gear shelf in the hideout. The van carries the best one anybody on the crew owns."); break;
                 default:
                     Say("Talk normally. People near you hear you. Hold LT to reach the others over the walkie-talkie.");
                     Say("The ghost hears you too. Ask it questions out loud, or press X and choose one. Its name is in your journal.");

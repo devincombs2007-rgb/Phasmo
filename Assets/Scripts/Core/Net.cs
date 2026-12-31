@@ -6,10 +6,54 @@ using System.Net;
 using System.Net.Sockets;
 namespace Phasmo.Core
 {
+    /// <summary>The wire under Net. Play uses a UDP socket; the tests put a pretend one here that loses and delays things.</summary>
+    public interface ILink : IDisposable
+    {
+        int Port { get; }
+        void Send(byte[] d, IPEndPoint to);
+        /// <summary>Puts the next waiting packet in the buffer and returns its length, or -1 when there is nothing to read.</summary>
+        int Receive(byte[] into, out IPEndPoint from);
+    }
+
+    public sealed class UdpLink : ILink
+    {
+        /// <summary>Xbox lets an app bind these ports and then silently drops what is sent to them.</summary>
+        public const int Blocked = 57344;
+        readonly Socket sock;
+        public int Port => ((IPEndPoint)sock.LocalEndPoint).Port;
+
+        public UdpLink(int port)
+        {
+            sock = Open(port);
+            if (port != 0 || Port < Blocked) return;
+            // The system picked a port in the blocked range, so pick one ourselves.
+            for (int p = 47800; p < 47900; p++)
+                try { var other = Open(p); sock.Close(); sock = other; return; } catch (SocketException) { }
+        }
+        static Socket Open(int port)
+        {
+            var s = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp) { Blocking = false, EnableBroadcast = true };
+            try { s.ReceiveBufferSize = 1 << 20; s.SendBufferSize = 1 << 19; } catch (SocketException) { }   // ride out a loading hitch without losing packets
+            try { s.Bind(new IPEndPoint(IPAddress.Any, port)); } catch { s.Close(); throw; }
+            return s;
+        }
+        public void Send(byte[] d, IPEndPoint to) { try { sock.SendTo(d, to); } catch (SocketException) { } }
+        public int Receive(byte[] into, out IPEndPoint from)
+        {
+            from = null;
+            // A peer that has gone shows up here as an error (Windows does that for UDP). Skip a few, never spin on a dead socket.
+            for (int errors = 0; errors < 8; errors++)
+                try { if (sock.Available == 0) return -1; EndPoint e = new IPEndPoint(IPAddress.Any, 0); int n = sock.ReceiveFrom(into, ref e); from = (IPEndPoint)e; return n; }
+                catch (SocketException) { }
+            return -1;
+        }
+        public void Dispose() => sock.Close();
+    }
+
     /// <summary>Small UDP layer: one player hosts, up to three join. Reliable messages arrive in order; "latest" messages drop anything older than what already came; voice is fire and forget.</summary>
     public class Net : IDisposable
     {
-        public const int Port = 47777, MaxPlayers = 4, Version = 4, MaxReliable = 60000, Channels = 4, MaxName = 16; const uint Magic = 0x50534D31; const double Silence = 10, Resend = .15;
+        public const int Port = 47777, MaxPlayers = 4, Version = 5, MaxReliable = 60000, Channels = 4, MaxName = 16; const uint Magic = 0x50534D31; const double Silence = 10, Resend = .15;
         // Everything after the handshake carries the session number, so leftovers from an earlier connection can't touch the new one.
         enum K : byte { Find, Found, Join, Welcome, Refuse, Raw, Rel, Ack, Bye, Ping, Latest }
         enum Why : byte { Full, Closed, Version }
@@ -21,26 +65,28 @@ namespace Phasmo.Core
         }
         public class Game { public IPEndPoint At; public string Host; public int Players; public double Seen; }
 
-        readonly Socket sock; readonly List<Peer> peers = new List<Peer>(); readonly System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew(); readonly byte[] buf = new byte[65536]; double lastPing, lastJoin; IPEndPoint target; uint session; bool closed;
+        readonly ILink link; readonly List<Peer> peers = new List<Peer>(); readonly Func<double> clock; readonly Queue<(IPEndPoint, uint)> departed = new Queue<(IPEndPoint, uint)>(); readonly byte[] buf = new byte[65536]; double lastPing, lastJoin; IPEndPoint target; uint session; bool closed;
         public bool Hosting { get; private set; } public int Me { get; private set; } = -1; public string Name; public bool Open = true, WasFull; public bool Connected => Me >= 0; public readonly List<Game> Games = new List<Game>();
         /// <summary>Why the host turned us away, ready to show.</summary>
         public string Refused { get; private set; } = "";
-        /// <summary>True when the last player to go was never heard from again, rather than saying goodbye.</summary>
+        /// <summary>True when the last connection was lost rather than ended with a goodbye.</summary>
         public bool TimedOut { get; private set; }
         public event Action<int, byte[]> Got; public event Action<int, string> Joined; public event Action<int> Left;
         /// <summary>A bad packet, or a handler that threw on one. Polling carries on.</summary>
         public event Action<Exception> Error;
-        double Now => sw.Elapsed.TotalSeconds;
-        public int ListenPort => ((IPEndPoint)sock.LocalEndPoint).Port;
+        double Now => clock();
+        public int ListenPort => link.Port;
 
-        Net(int port)
+        Net(ILink link, Func<double> clock)
         {
-            sock = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp) { Blocking = false, EnableBroadcast = true };
-            try { sock.ReceiveBufferSize = 1 << 20; sock.SendBufferSize = 1 << 19; } catch (SocketException) { }   // ride out a loading hitch without losing packets
-            try { sock.Bind(new IPEndPoint(IPAddress.Any, port)); } catch { sock.Close(); throw; }
+            this.link = link;
+            if (clock == null) { var sw = System.Diagnostics.Stopwatch.StartNew(); clock = () => sw.Elapsed.TotalSeconds; }
+            this.clock = clock;
         }
-        public static Net Host(string name, int port = Port) => new Net(port) { Hosting = true, Me = 0, Name = Tidy(name) };
-        public static Net Client(string name) => new Net(0) { Name = Tidy(name) };
+        public static Net Host(string name, int port = Port) => Host(name, new UdpLink(port));
+        public static Net Host(string name, ILink link, Func<double> clock = null) => new Net(link, clock) { Hosting = true, Me = 0, Name = Tidy(name) };
+        public static Net Client(string name) => Client(name, new UdpLink(0));
+        public static Net Client(string name, ILink link, Func<double> clock = null) => new Net(link, clock) { Name = Tidy(name) };
 
         /// <summary>A name that is safe to put in lists and on screen.</summary>
         public static string Tidy(string name)
@@ -76,7 +122,7 @@ namespace Phasmo.Core
 
         static byte[] W(K k, Action<BinaryWriter> f = null) { using (var m = new MemoryStream()) using (var w = new BinaryWriter(m)) { w.Write(Magic); w.Write((byte)k); f?.Invoke(w); w.Flush(); return m.ToArray(); } }
         static byte[] S(K k, uint ses, Action<BinaryWriter> f = null) => W(k, w => { w.Write(ses); f?.Invoke(w); });
-        void Blast(IPEndPoint to, byte[] d) { if (closed) return; try { sock.SendTo(d, to); } catch (SocketException) { } }
+        void Blast(IPEndPoint to, byte[] d) { if (!closed) link.Send(d, to); }
         void SendTo(Peer p, byte[] d, bool reliable)
         {
             if (!reliable) { Blast(p.At, S(K.Raw, p.Session, w => w.Write(d))); return; }
@@ -95,9 +141,9 @@ namespace Phasmo.Core
         {
             for (int guard = 0; guard < 600 && !closed; guard++)
             {
-                EndPoint from = new IPEndPoint(IPAddress.Any, 0); int n; try { if (sock.Available == 0) break; n = sock.ReceiveFrom(buf, ref from); } catch (SocketException) { continue; }
+                int n = link.Receive(buf, out var from); if (n < 0) break;
                 if (n < 5 || BitConverter.ToUInt32(buf, 0) != Magic) continue;
-                try { Take((K)buf[4], new BinaryReader(new MemoryStream(buf, 5, n - 5, false)), n - 5, (IPEndPoint)from); } catch (Exception e) { Error?.Invoke(e); }
+                try { Take((K)buf[4], new BinaryReader(new MemoryStream(buf, 5, n - 5, false)), n - 5, from); } catch (Exception e) { Error?.Invoke(e); }
             }
             if (closed) return;
             if (!Hosting && target != null && Me < 0 && Now - lastJoin > .5) { lastJoin = Now; Blast(target, W(K.Join, w => { w.Write(Version); w.Write(Name); w.Write(session); })); }
@@ -109,7 +155,9 @@ namespace Phasmo.Core
             if (Now - lastPing > 1) { lastPing = Now; foreach (var p in peers) Blast(p.At, S(K.Ping, p.Session)); }
             Games.RemoveAll(g => Now - g.Seen > 5);
         }
-        void Drop(Peer p, bool silent) { if (!peers.Remove(p)) return; TimedOut = silent; if (!Hosting) { Me = -1; target = null; } Left?.Invoke(p.Id); }
+        void Drop(Peer p, bool silent) { if (!peers.Remove(p)) return; TimedOut = silent; if (Hosting) Departed(p.At, p.Session); else { Me = -1; target = null; } Left?.Invoke(p.Id); }
+        // A join that was delayed on the way must not bring back someone who has already gone.
+        void Departed(IPEndPoint at, uint ses) { departed.Enqueue((at, ses)); if (departed.Count > 32) departed.Dequeue(); }
         Peer Of(IPEndPoint e) => peers.FirstOrDefault(p => p.At.Equals(e));
         void Deliver(Peer p, byte[] d) { try { Got?.Invoke(p.Id, d); } catch (Exception e) { Error?.Invoke(e); } }
         void Refuse(IPEndPoint to, Why why) => Blast(to, W(K.Refuse, w => w.Write((byte)why)));
@@ -128,6 +176,7 @@ namespace Phasmo.Core
                     if (p != null && p.Session != ses) { Drop(p, false); p = null; if (closed) return; }
                     if (p == null)
                     {
+                        if (departed.Contains((from, ses))) return;
                         // Someone restarting on the same machine before we noticed they were gone.
                         var ghost = peers.FirstOrDefault(x => x.Asked == name && x.At.Address.Equals(from.Address) && Now - x.Seen > 2.5); if (ghost != null) { Drop(ghost, true); if (closed) return; }
                         if (!Open) { Refuse(from, Why.Closed); return; }
@@ -147,7 +196,12 @@ namespace Phasmo.Core
             }
             uint s = r.ReadUInt32(); len -= 4;
             // A player we no longer know (we gave up on them, or restarted) is told so at once instead of waiting out the timeout.
-            if (p == null || p.Session != s) { if (Hosting && (k == K.Ping || k == K.Rel)) Blast(from, S(K.Bye, s)); return; }
+            if (p == null || p.Session != s)
+            {
+                if (Hosting && (k == K.Ping || k == K.Rel)) Blast(from, S(K.Bye, s, w => w.Write((byte)1)));      // 1: you were lost, not sent away
+                if (Hosting && p == null && k == K.Bye) Departed(from, s);
+                return;
+            }
             p.Seen = Now;
             switch (k)
             {
@@ -164,10 +218,19 @@ namespace Phasmo.Core
                     break;
                 }
                 case K.Ack: p.Wait.Remove(r.ReadUInt16()); break;
-                case K.Bye: Drop(p, false); break;
+                case K.Bye: Drop(p, !Hosting && len > 0); break;
             }
         }
         // Goodbye goes three times: there is no time to wait for an answer, and one lost packet would leave friends staring at a frozen house.
-        public void Dispose() { if (closed) return; for (int i = 0; i < 3; i++) foreach (var p in peers) Blast(p.At, S(K.Bye, p.Session)); closed = true; peers.Clear(); Me = -1; sock.Close(); }
+        public void Dispose()
+        {
+            if (closed) return;
+            for (int i = 0; i < 3; i++)
+            {
+                foreach (var p in peers) Blast(p.At, S(K.Bye, p.Session));
+                if (!Hosting && Me < 0 && target != null) Blast(target, S(K.Bye, session));      // giving up on a join the host may already have taken
+            }
+            closed = true; peers.Clear(); Me = -1; link.Dispose();
+        }
     }
 }

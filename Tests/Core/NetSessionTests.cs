@@ -101,8 +101,8 @@ static class NetSessionTests
         using var c = Net.Client("P"); bool left = false; c.Left += id => left = true;
         c.Join(at); ok(Spin(2000, () => c.Connected, host.Poll, c.Poll), "joined before the host forgets");
         // The host comes back on the same address with no memory of this player: its goodbye never got out.
-        var sock = typeof(Net).GetField("sock", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-        ((Socket)sock.GetValue(host)).Close();
+        var link = typeof(Net).GetField("link", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        ((ILink)link.GetValue(host)).Dispose();
         using var again = Net.Host("Dev", at.Port);
         ok(Spin(2500, () => left, again.Poll, c.Poll) && !c.Connected, "a forgotten player is told straight away, not after ten seconds");
     }

@@ -8,7 +8,7 @@ namespace Phasmo
     public partial class App
     {
         bool calibrating;
-        static readonly string[] Tabs = { "Controls", "Sticks", "Sound", "Microphone", "Picture", "Accessibility", "Game" }, SubSizes = { "Standard", "Large", "Largest" }, SubBacks = { "None", "Shaded", "Solid" };
+        static readonly string[] Tabs = { "Controls", "Sticks", "Sound", "Microphone", "Picture", "Accessibility", "Game", "Voice chat" }, SubSizes = { "Standard", "Large", "Largest" }, SubBacks = { "None", "Shaded", "Solid" };
         static readonly int[] SubPixels = { 30, 38, 46 };
 
         void BrightnessRow()
@@ -42,7 +42,7 @@ namespace Phasmo
                     Slider("Atmosphere", s.Ambience, 0, 1, .1f, v => s.Ambience = v, Percent(s.Ambience), "Wind, crickets and the sounds of an old house.");
                     Slider("Other players", s.Voices, 0, 1, .1f, v => s.Voices = v, Percent(s.Voices)); break;
                 case 3:
-                    Toggle("Your microphone", s.MicOn, v => { s.MicOn = v; if (!v) VoiceChat.I.Monitor = false; }, "Muted, nobody hears you, and neither does the house. You can still ask questions with X.", "On", "Muted");
+                    Toggle("Use the microphone", s.MicOn, v => { s.MicOn = v; if (!v) VoiceChat.I.Monitor = false; }, "Off, the game ignores your mic: neither the crew nor the ghost hears you. To mute only the crew, use Voice chat.", "On", "Off");
                     MicRow();
                     Choose("Hear myself", VoiceChat.I.Monitor ? "On" : "Off", d => VoiceChat.I.Monitor = s.MicOn && !VoiceChat.I.Monitor, "Plays your mic back so you can check it. Use a headset."); break;
                 case 4:
@@ -61,6 +61,7 @@ namespace Phasmo
                     if (page == Page.Title) Add("Name", () => OpenKeys("Your name", KeyGrid.Name(playerName), Rename)).Value = playerName;
                     bool seen = PlayerPrefs.GetInt("tutorial", 0) != 0;
                     Choose("Tutorial tips", seen ? "Off" : "On next job", d => { if (seen) { PlayerPrefs.SetInt("tutorial", 0); PlayerPrefs.Save(); } else TutorialSeen(); }, "The short instructions shown during a job."); break;
+                case VoiceTab: VoiceRows(); break;
             }
         }
         void ResetTab()
