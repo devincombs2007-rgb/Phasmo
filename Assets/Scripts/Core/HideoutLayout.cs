@@ -41,6 +41,8 @@ namespace Phasmo.Core
         public const float DartScale = 1.6f, DartLine = 3.5f;
         public static readonly H3 Dart = new H3(-6, 1.73f, 5.9f);
 
+        /// <summary>The scoreboard on the hoop's wall; games are started from it.</summary>
+        public static readonly H3 Scoreboard = new H3(HalfX - .05f, 2.3f, 4.15f);
         public static readonly H3 JobBoard = new H3(-1.5f, 1.75f, 5.94f);
         public static readonly H3 GearShelf = new H3(-4.4f, 1.4f, -5.7f);
         public static readonly H3 TrophyWall = new H3(-7.9f, 1.9f, -.4f);
