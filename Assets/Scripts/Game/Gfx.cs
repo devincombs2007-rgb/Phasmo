@@ -29,7 +29,7 @@ namespace Phasmo
         /// <summary>Every room mirrors itself, so shiny things show the wallpaper behind you and not the night sky. Redrawn only when its light changes.</summary>
         public static HDAdditionalReflectionData Mirror(Transform root, Vector3 centre, Vector3 size)
         {
-            var g = new GameObject("room mirror"); g.transform.SetParent(root, false); g.transform.position = centre; g.AddComponent<ReflectionProbe>(); var p = g.AddComponent<HDAdditionalReflectionData>(); p.mode = ProbeSettings.Mode.Realtime; p.realtimeMode = ProbeSettings.RealtimeMode.OnDemand; p.influenceVolume.shape = InfluenceShape.Box; p.influenceVolume.boxSize = size; p.influenceVolume.boxBlendDistancePositive = p.influenceVolume.boxBlendDistanceNegative = Vector3.one * .08f; p.useInfluenceVolumeAsProxyVolume = true; p.RequestRenderNextUpdate(); g.AddComponent<ProbeTextures>().Probe = p; return p;
+            var g = new GameObject("room mirror"); g.transform.SetParent(root, false); g.transform.position = centre; g.AddComponent<ReflectionProbe>(); var p = g.AddComponent<HDAdditionalReflectionData>(); p.mode = ProbeSettings.Mode.Realtime; p.realtimeMode = ProbeSettings.RealtimeMode.OnDemand; p.influenceVolume.shape = InfluenceShape.Box; p.influenceVolume.boxSize = size; p.influenceVolume.boxBlendDistancePositive = p.influenceVolume.boxBlendDistanceNegative = Vector3.one * .08f; p.RequestRenderNextUpdate(); g.AddComponent<ProbeTextures>().Probe = p; return p;
         }
 
         /// <summary>The uneven rings and scratches a cheap flashlight throws on the wall.</summary>
