@@ -23,7 +23,7 @@ namespace Phasmo
         bool ready, dirty, sawStarting, hadPad; AudioSource drone, ui;
 
         /// <summary>True whenever the sticks and buttons belong to a screen and not to the player's body.</summary>
-        public bool Busy => page != Page.Play || note != null || journal || ask || paused || card != null || confirm != null || keys != null || panel != Panel.None || Time.frameCount == freed;
+        public bool Busy => page != Page.Play || note != null || journal || ask || paused || card != null || confirm != null || keys != null || panel != Panel.None || Cutscene.Showing || Time.frameCount == freed;
         /// <summary>A solo game stops completely while paused. With friends it carries on.</summary>
         public bool Frozen { get; private set; }
 
@@ -57,6 +57,7 @@ namespace Phasmo
 
         void CloseAll()
         {
+            Cutscene.Stop(); arrivalDue = false;
             if (panel != Panel.None) ClosePanel();
             card = null; confirm = null; keys = null; journal = ask = paused = calibrating = false; note = null;
         }
@@ -67,8 +68,9 @@ namespace Phasmo
             foreach (var l in World.I.Lights) l.On = false; Player.I.Place(at, yaw);
             CloseAll(); ready = false; dirty = true; dieT = -1; Cursor.lockState = CursorLockMode.Locked; Captions.Log.Clear(); ResetJob(at, yaw); Show(Page.Play);
             card = new Card { Title = match.Terms.Name + ", " + JobSetup.Name(match.Sky).ToLowerInvariant(), Body = match.Case.Briefing, Voice = match.Case.Phone, Tip = match.LoadTip.Length > 0 ? match.LoadTip : Tips[UnityEngine.Random.Range(0, Tips.Length)], Wait = true, Min = 1, Max = 25 };
+            arrivalDue = true;
         }
-        public void Killed() { dieT = 0; journal = ask = false; note = null; }
+        public void Killed() { CutToDeath(); dieT = 0; journal = ask = false; note = null; }
         public void ShowResults(int type)
         {
             CloseAll(); Freeze(false); Pad.Quiet(); toastT = 0; var me = match.Me;
@@ -76,7 +78,7 @@ namespace Phasmo
             resultType = type; bool right = guess == type; died = me != null && !me.Alive; basePay = right ? (int)(120 * match.Terms.RewardMultiplier) : 25;
             lostPay = died ? basePay - basePay / 2 : 0; sidePay = match.GoalPay; earned = basePay - lostPay + sidePay; jobTime = match.Clock;
             xpGained = 0; levelUp = false; storyOpen = false; if (tutorial != null) TutorialSeen(); PlayerPrefs.Save();   // Settle pays it in
-            Captions.Log.Clear(); Show(Page.Results); Art.Play("gong", Vector3.zero, .7f, 9, 1, true);
+            Captions.Log.Clear(); Show(Page.Results); EndingScene.Play(match);
         }
         public void ReadNote(int i) { note = match.Case.Notes[i]; noteFrame = Time.frameCount; notesRead.Add(i); Art.Play("page", Vector3.zero, .7f, 4, 1, true); }
 
@@ -148,7 +150,7 @@ namespace Phasmo
         void Update()
         {
             float dt = Mathf.Min(Time.unscaledDeltaTime, .1f);
-            pageT += dt; if (card == null) toastT -= dt; /* a message waits for the loading card to go */ Captions.Log.Tick(Frozen ? 0 : dt);
+            pageT += dt; if (card == null && !Cutscene.Showing) toastT -= dt; /* a message waits for the loading card to go */ Captions.Log.Tick(Frozen ? 0 : dt);
             if (page == Page.Boot) return;
             Mix.Tick(); drone.volume = Mathf.MoveTowards(drone.volume, page == Page.Play ? 0 : .5f * Prefs.S.Ambience, dt);
             if (page != Page.Play) net?.Poll(); if (dieT >= 0) dieT += Time.deltaTime; SetMood(); WatchPad();
@@ -159,16 +161,17 @@ namespace Phasmo
             else if (keys != null) KeysInput(nav);
             else if (calibrating) CalibrateInput(nav);
             else if (panel != Panel.None) PanelInput(nav);
+            else if (CutsceneInput(nav, dt)) { }
             else if (page == Page.Play) InPlay(nav);
             else if (page != Page.Lobby || !HideoutInput(nav, dt)) Front(nav, dt);
-            HideoutKeep();
+            HideoutKeep(); CutsceneKeep();
             if (page == Page.Play) Track(dt);
             Freeze(page == Page.Play && paused && match && match.Net == null);
             if (page != Page.Play && page != Page.Results && !HideoutOpen) Cam.transform.rotation = Quaternion.Euler(-3 + Mathf.Sin(Time.time * .21f) * .5f, 12 + Mathf.Sin(Time.time * .13f) * 1.4f, 0);
         }
         void SetMood()
         {
-            var me = match ? match.Me : null; bool play = page == Page.Play && me != null; bool dead = play && !me.Alive && !DeathScene.Playing; float mad = play && !dead ? 1 - me.Sanity / 100 : .2f, fear = Haunting.I ? Haunting.I.Fear : 0, beat = Haunting.I ? Haunting.I.Pulse : 0; Gfx.Mood(NightVision, dead, mad, fear, beat);
+            var me = match ? match.Me : null; bool play = page == Page.Play && me != null; bool dead = play && !me.Alive && !DeathScene.Playing; float mad = play && !dead ? 1 - me.Sanity / 100 : .2f, fear = Haunting.I ? Haunting.I.Fear : 0, beat = Haunting.I ? Haunting.I.Pulse : 0; Gfx.Mood(NightVision && !Cutscene.Showing, dead, mad, fear, beat);
         }
         void Freeze(bool on)
         {

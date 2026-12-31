@@ -35,7 +35,7 @@ namespace Harness
         public static void Ready(bool on = true) { foreach (var b in Crew.Skip(1)) { Switch(b); Set(App, "ready", on); } Run(.7f); }
 
         /// <summary>The host starts and everybody goes in. With a seed, the night is chosen; without, the job board's.</summary>
-        public static void Drive(int difficulty, int seed = 0)
+        public static void Drive(int difficulty, int seed = 0, bool watch = false)
         {
             Ready(); Switch(Host); Set(App, "diff", difficulty);
             if (seed == 0) { Call(App, "TryStart"); }
@@ -45,7 +45,14 @@ namespace Harness
             foreach (var b in Crew) { Switch(b); if (Get<object>(App, "card") != null) A(b); }
             Run(.3f);
             foreach (var b in Crew) { Switch(b); Check(Get<object>(App, "card") == null, b.Name + " is stuck on the loading card"); }
+            if (!watch) foreach (var b in Crew) SkipScene(b);
             Switch(Host);
+        }
+        /// <summary>Holds A until whatever scene is up on this console has gone, as a player in a hurry would.</summary>
+        public static void SkipScene(Box b)
+        {
+            Switch(b); if (!Cutscene.Showing) return;
+            Run(.2f); Hold(b, p => p.buttonSouth, .7f); Check(!Cutscene.Showing, b.Name + " couldn't skip a cutscene");
         }
 
         // ---------- does everyone see the same job ----------
