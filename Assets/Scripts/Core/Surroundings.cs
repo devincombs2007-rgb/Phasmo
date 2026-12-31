@@ -49,7 +49,7 @@ namespace Phasmo.Core
     /// </summary>
     public sealed class Nightlife
     {
-        public const float Gap = 5, Hold = 8;
+        public const float Gap = 12, Hold = 10;
 
         public static readonly Hum[] Hums =
         {
@@ -62,27 +62,27 @@ namespace Phasmo.Core
         public static readonly Stir[] Stirs =
         {
             // the house settling
-            new Stir(2, 2.6f, 3, 50, 120, .4f, 9, 9, "amb_settle0", "amb_settle1"),
-            new Stir(7, 2.9f, 6, 45, 110, .4f, 9, 10, "amb_settle0", "amb_settle1"),
-            new Stir(3, 2.75f, 8, 55, 130, .35f, 9, 9, "amb_settle1", "amb_settle0"),
-            new Stir(11, 2.8f, 9, 55, 130, .35f, 9, 9, "amb_settle0", "amb_settle1"),
+            new Stir(2, 2.6f, 3, 95, 228, .4f, 9, 9, "amb_settle0", "amb_settle1"),
+            new Stir(7, 2.9f, 6, 86, 209, .4f, 9, 10, "amb_settle0", "amb_settle1"),
+            new Stir(3, 2.75f, 8, 104, 247, .35f, 9, 9, "amb_settle1", "amb_settle0"),
+            new Stir(11, 2.8f, 9, 104, 247, .35f, 9, 9, "amb_settle0", "amb_settle1"),
             // things living in the walls
-            new Stir(13.2f, .1f, 6.6f, 40, 100, .3f, 6, 7, "amb_rat0", "amb_rat1"),
-            new Stir(.75f, .1f, 8.4f, 50, 120, .3f, 6, 7, "amb_rat1", "amb_rat0"),
-            new Stir(-19, .1f, 9, 35, 90, .35f, 7, 9, "amb_rat0", "amb_rat1"),
+            new Stir(13.2f, .1f, 6.6f, 76, 190, .3f, 6, 7, "amb_rat0", "amb_rat1"),
+            new Stir(.75f, .1f, 8.4f, 95, 228, .3f, 6, 7, "amb_rat1", "amb_rat0"),
+            new Stir(-19, .1f, 9, 66, 171, .35f, 7, 9, "amb_rat0", "amb_rat1"),
             // the barn
-            new Stir(-14, 3.6f, 6, 30, 85, .3f, 8, 12, "amb_bat0", "amb_bat1"),
-            new Stir(-16, 3, 1, 18, 55, .45f, 10, 14, "amb_creak0", "amb_creak1"),
-            new Stir(-13.9f, 1.5f, -3.1f, 14, 40, .4f, 12, 18, "amb_rattle0", "amb_rattle1", "amb_creak1"),
-            new Stir(-18.6f, 2.2f, -.5f, 22, 60, .3f, 7, 10, "amb_chain0", "amb_chain1"),
+            new Stir(-14, 3.6f, 6, 57, 162, .3f, 8, 12, "amb_bat0", "amb_bat1"),
+            new Stir(-16, 3, 1, 34, 104, .45f, 10, 14, "amb_creak0", "amb_creak1"),
+            new Stir(-13.9f, 1.5f, -3.1f, 27, 76, .4f, 12, 18, "amb_rattle0", "amb_rattle1", "amb_creak1"),
+            new Stir(-18.6f, 2.2f, -.5f, 42, 114, .3f, 7, 10, "amb_chain0", "amb_chain1"),
             // outside
-            new Stir(-4, 4, -18, 35, 95, .55f, 24, 40, "amb_crow", "amb_crow", "amb_crows"),
-            new Stir(20, 5, 14, 60, 150, .45f, 24, 40, "amb_crows", "amb_crow"),
-            new Stir(48, 1, -40, 70, 200, .8f, 60, 100, "amb_dog"),
-            new Stir(-7.4f, 5, 14.6f, 9, 24, .5f, 14, 26, "amb_rattle0", "amb_rattle1", "amb_chain1"),     // wind pump
-            new Stir(-2.6f, 2.6f, -8.25f, 12, 30, .3f, 8, 12, "amb_creak0", "amb_creak1"),                  // tyre swing
-            new Stir(9.3f, 1.4f, -1.2f, 10, 28, .25f, 7, 10, "amb_creak1", "amb_creak0"),                   // porch swing
-            new Stir(18.4f, 1.2f, -2.3f, 30, 90, .3f, 7, 11, "amb_chain0", "amb_rattle1"),                   // well
+            new Stir(-4, 4, -18, 66, 180, .55f, 24, 40, "amb_crow", "amb_crow", "amb_crows"),
+            new Stir(20, 5, 14, 114, 285, .45f, 24, 40, "amb_crows", "amb_crow"),
+            new Stir(48, 1, -40, 133, 380, .8f, 60, 100, "amb_dog"),
+            new Stir(-7.4f, 5, 14.6f, 17, 46, .5f, 14, 26, "amb_rattle0", "amb_rattle1", "amb_chain1"),     // wind pump
+            new Stir(-2.6f, 2.6f, -8.25f, 23, 57, .3f, 8, 12, "amb_creak0", "amb_creak1"),                  // tyre swing
+            new Stir(9.3f, 1.4f, -1.2f, 19, 53, .25f, 7, 10, "amb_creak1", "amb_creak0"),                   // porch swing
+            new Stir(18.4f, 1.2f, -2.3f, 57, 171, .3f, 7, 11, "amb_chain0", "amb_rattle1"),                   // well
         };
 
         readonly Random rng; readonly float[] due; float gap;
