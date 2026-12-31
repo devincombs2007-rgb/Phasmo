@@ -9,6 +9,8 @@ namespace Phasmo.Core
     {
         public string Name, Lore, Strength, Weakness; public Evidence[] Clues;
         public float HuntAt = 50, Speed = 1.55f, SightSpeed = 1.95f, Hear = 7, Activity = 1, Drain = 1;
+        /// <summary>Seconds to beat open a closed door, how readily it opens hiding places, how often it stops to listen.</summary>
+        public float DoorTime = 1.6f, Search = .35f, Listens = 1;
     }
 
     public static class GhostBook
@@ -21,17 +23,17 @@ namespace Phasmo.Core
         {
             const Evidence S = Evidence.Surge, K = Evidence.KillingCold, V = Evidence.SpiritVoice, G = Evidence.GraveScript, H = Evidence.Handprints, L = Evidence.DriftingLights;
             var l = new List<GhostType> {
-                T("Haint", S, V, G, "The common dead. Folks painted porch ceilings blue to keep these out.", "No special tricks, so it is hard to pick out.", "Salt stops it cold and ends a hunt sooner."),
-                T("Wailer", V, K, H, "You hear her down the holler before somebody dies.", "Her cry drains your sanity twice as fast.", "She gives herself away. She cries far more than the others."),
-                T("Coal Man", K, G, L, "He went down in the mine and never came up. He likes it dark.", "Fast when the power is off, and he goes for the fuse box.", "Slow and careful while the power is on."),
-                T("Drowned", K, H, L, "It leaves wet floors in dry rooms.", "Very fast near running water.", "It keeps turning on taps, which points right to it."),
-                T("Mourner", S, K, G, "It only wants to be left alone with its grief.", "Say its name and it can hunt at any time.", "Leave it be and it hardly ever hunts."),
-                T("Crooked Man", S, H, L, "Too tall for the doorways. It walks bent.", "Terribly fast once it can see you.", "Painfully slow when it can't."),
-                T("Listener", V, G, L, "It learned your voice before you came inside.", "Hears your mic from anywhere in the house while it hunts.", "It is nearly blind. Stay silent and it will pass you."),
-                T("Hollow Child", V, H, L, "It thinks this is hide and seek.", "Hunts early, and it checks hiding places.", "It hums before every hunt."),
-                T("Burned", S, K, V, "It still smells like the fire that took it.", "Every candle it blows out brings a hunt closer.", "It won't hunt near a lit candle."),
-                T("Visitor", S, V, H, "It was never a person.", "It switches rooms and can lie to you.", "It can't stand being asked questions, so it shows itself more."),
-                T("Borrower", V, G, H, "If you hear your friend call you from a dark room, look behind you first. They may be standing there.", "Steals your team's real voices and uses them to lure whoever is alone.", "It can only repeat. Ask it a question only your friend could answer.") };
+                T("Haint", S, V, G, "The common dead. Folks painted porch ceilings blue to keep these out.", "Knocks three times, like a neighbour. No other tricks.", "Salt stops it cold and ends a hunt sooner."),
+                T("Wailer", V, K, H, "You hear her down the holler before somebody dies.", "Her cry drains your sanity, and she shrieks as she hunts.", "All that noise tells you exactly where she is."),
+                T("Coal Man", K, G, L, "He went down in the mine and never came up. He likes it dark.", "Puts lights out and goes for the fuse box. Fast in the dark.", "Slow while the power is on. He never turns a light on."),
+                T("Drowned", K, H, L, "It leaves wet floors in dry rooms.", "Very fast where it has run the water.", "Wet footprints follow it everywhere."),
+                T("Mourner", S, K, G, "It only wants to be left alone with its grief.", "Say its name and every door slams. It can then hunt any time.", "Leave it be and it hardly ever hunts."),
+                T("Crooked Man", S, H, L, "Too tall for the doorways. It walks bent.", "Terribly fast once it sees you. Claws the walls up high.", "Slow when it can't, and doorways hold it up. Shut them."),
+                T("Listener", V, G, L, "It learned your voice before you came inside.", "Hears your mic anywhere. When its steps stop, it is listening.", "It is nearly blind. Stay silent and it will pass you."),
+                T("Hollow Child", V, H, L, "It thinks this is hide and seek.", "Hunts early and remembers where you hid. Never hide twice.", "It hums before every hunt."),
+                T("Burned", S, K, V, "It still smells like the fire that took it.", "Every candle it blows out brings a hunt closer. Scorches walls.", "It won't start a hunt near a lit candle."),
+                T("Visitor", S, V, H, "It was never a person.", "Switches rooms, lies, and is suddenly elsewhere mid-hunt.", "It can't stand questions, so it shows itself more."),
+                T("Borrower", V, G, H, "If you hear your friend call you from a dark room, look behind you first. They may be standing there.", "Calls you in your friends' own voices, even while it hunts.", "It can only repeat. Never answer a voice you can't see.") };
             GhostType N(string n) => l.First(g => g.Name == n);
             N("Wailer").Drain = 2; N("Wailer").Activity = 1.25f;
             N("Coal Man").Speed = 1.35f; N("Coal Man").SightSpeed = 1.75f;
@@ -39,6 +41,8 @@ namespace Phasmo.Core
             N("Crooked Man").Speed = .8f; N("Crooked Man").SightSpeed = 2.75f;
             N("Listener").Hear = 40; N("Listener").HuntAt = 55;
             N("Hollow Child").HuntAt = 65; N("Hollow Child").Speed = 1.6f; N("Visitor").Activity = 1.3f;
+            N("Coal Man").DoorTime = 2.2f; N("Coal Man").Search = .55f; N("Mourner").DoorTime = 2; N("Crooked Man").DoorTime = 2.9f; N("Listener").Listens = 2.6f; N("Listener").Search = .25f;
+            N("Hollow Child").Search = .85f; N("Hollow Child").DoorTime = 1.4f; N("Visitor").DoorTime = .7f; N("Drowned").DoorTime = 1.8f;
             return l.ToArray();
         }
         /// <summary>Which ghosts are still possible given what was found and ruled out.</summary>
