@@ -34,9 +34,9 @@ namespace Phasmo
             var red = S.Tint("red_plastic", new Color(.85f, .08f, .05f));
             for (int i = 0; i < 3; i++)
             {
-                var at = new Vector3((i - 1) * .98f, -.04f, -.035f); S.Box(board, at, new Vector3(.86f, 1.34f, .012f), "paper");
+                var at = new Vector3((i - 1) * .98f, -.04f, -.035f); S.Box(board, at, new Vector3(.86f, 1.34f, .012f), S.Tint("paper", new Color(1.35f, 1.35f, 1.28f)), 5);
                 S.Sphere(board, at + new Vector3(0, .62f, -.02f), .028f, red);
-                Sheets[i] = S.Words(board, at + new Vector3(-.39f, .54f, -.012f), 0, "", .056f, Ink, hand, TextAnchor.UpperLeft);
+                Sheets[i] = S.Words(board, at + new Vector3(-.40f, .55f, -.012f), 0, "", .066f, Ink, hand, TextAnchor.UpperLeft);
             }
             Picked = S.Empty(board, "picked").transform;
             foreach (var side in new[] { -1, 1 }) { S.Box(Picked, new Vector3(0, -.04f + side * .70f, -.05f), new Vector3(.94f, .03f, .012f), red); S.Box(Picked, new Vector3(side * .46f, -.04f, -.05f), new Vector3(.03f, 1.4f, .012f), red); }
