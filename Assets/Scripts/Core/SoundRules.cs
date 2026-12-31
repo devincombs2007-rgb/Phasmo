@@ -1,0 +1,96 @@
+using System;
+
+namespace Phasmo.Core
+{
+    /// <summary>Mix categories for the farmhouse, investigators and ghost.</summary>
+    public enum Cue
+    {
+        Ambience, Music, OwnSteps, House, Tool, GhostNear, GhostSteps, HuntWarning,
+        Voice, Radio, Evidence, PrivateScare
+    }
+
+    /// <summary>Prioritizes warning sounds, communication and clues over the background.</summary>
+    public sealed class SoundRules
+    {
+        const int Count = (int)Cue.PrivateScare + 1;
+        const float Duck = .24f;
+        readonly float[] gains = new float[Count];
+        float speech, clue, scare, quiet;
+        bool hunt;
+
+        public SoundRules()
+        {
+            for (int i = 0; i < Count; i++) gains[i] = 1;
+        }
+
+        static bool Protected(Cue cue) => cue == Cue.GhostSteps || cue == Cue.HuntWarning ||
+            cue == Cue.Voice || cue == Cue.Evidence;
+
+        // Refresh these holds while a clip or voice is still playing.
+        public void Heard(Cue cue, float loudness)
+        {
+            if (!(loudness > 0) || float.IsInfinity(loudness)) return;
+            switch (cue)
+            {
+                case Cue.Evidence: clue = 1.25f; break;
+                case Cue.Voice:
+                case Cue.Radio: speech = .4f; break;
+                case Cue.PrivateScare:
+                    if (loudness >= .7f && !hunt && clue <= 0 && speech <= 0 && (scare > 0 || quiet <= 0))
+                    {
+                        scare = .15f;
+                        quiet = 2.15f;
+                    }
+                    break;
+            }
+        }
+
+        public bool Allow(Cue cue)
+        {
+            if ((uint)cue >= Count) return false;
+            if (Protected(cue)) return true;
+            if (cue == Cue.PrivateScare) return !hunt && clue <= 0 && speech <= 0 && quiet <= 0;
+            if (cue == Cue.Radio) return true;
+            return quiet <= 0 && (clue <= 0 || cue == Cue.Tool);
+        }
+
+        public float Gain(Cue cue) => (uint)cue < Count ? gains[(int)cue] : 0;
+
+        public void Tick(float dt, bool hunting, bool hiding, float ghostDistance)
+        {
+            if (!(dt >= 0) || float.IsInfinity(dt)) dt = 0;
+            hunt = hunting;
+            speech = Math.Max(0, speech - dt);
+            clue = Math.Max(0, clue - dt);
+            scare = Math.Max(0, scare - dt);
+            quiet = Math.Max(0, quiet - dt);
+            bool close = ghostDistance >= 0 && ghostDistance < 4;
+            float down = (float)(1 - Math.Exp(-dt / .025));
+            float up = (float)(1 - Math.Exp(-dt / .32));
+            for (int i = 0; i < Count; i++)
+            {
+                var cue = (Cue)i;
+                if (Protected(cue)) continue;
+                float goal = 1;
+                if (cue == Cue.PrivateScare)
+                {
+                    if (hunt || speech > 0 || clue > 0 || (quiet > 0 && scare <= 0)) goal = 0;
+                }
+                else if (cue != Cue.Radio)
+                {
+                    if (quiet > 0) goal = 0;
+                    else if (clue > 0) goal = .1f;
+                    else if (speech > 0) goal = .35f;
+                    else if (hiding || close) goal = .55f;
+                }
+                else if (clue > 0) goal = .35f;
+
+                if (hunt) goal = Math.Min(goal, Duck);
+                float value = gains[i] + (goal - gains[i]) * (goal < gains[i] ? down : up);
+                // The hunt ceiling applies even on its first tick, before the release ramp.
+                if (hunt) value = Math.Min(value, Duck);
+                gains[i] = value < .0001f ? 0 : value;
+            }
+        }
+    }
+}
