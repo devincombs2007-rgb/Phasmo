@@ -243,7 +243,7 @@ p = new Vector3(.16f, -.14f, .42f); r = Quaternion.identity; switch (it.Kind) { 
     }
 
     /// <summary>A teammate you can see.</summary>
-    public class MateView : MonoBehaviour
+    public partial class MateView : MonoBehaviour
     {
         Mate m; Puppet pup; Light torch; public Transform Hand => pup.Hand; Vector3 vel, last; float step;
         public static MateView Create(Mate m) { var p = Art.MakePuppet("hunter"); var v = p.gameObject.AddComponent<MateView>(); v.useGUILayout = false; v.m = m; v.pup = p; p.transform.position = v.last = m.Pos; var t = new GameObject("torch"); t.transform.SetParent(p.transform, false); v.torch = Gfx.Torch(t, 26); var c = p.gameObject.AddComponent<CapsuleCollider>(); c.isTrigger = true; c.height = 1.75f; c.center = Vector3.up * .9f; c.radius = .25f; return v; }
@@ -255,11 +255,5 @@ p = new Vector3(.16f, -.14f, .42f); r = Quaternion.identity; switch (it.Kind) { 
             tag.normal.textColor = new Color(0, 0, 0, a * .8f); GUI.Label(new Rect(r.x + 2 * k, r.y + 2 * k, r.width, r.height), m.Name, tag); tag.normal.textColor = VoiceChat.I.Talking(m.Id) ? new Color(.62f, 1, .66f, a) : new Color(1, 1, 1, a); GUI.Label(r, m.Name, tag);
         }
         new GUIStyle tag;
-        void Update()
-        {
-            float dt = Time.deltaTime; if (!m.Alive) { pup.Play("dead", .5f); pup.Look = Vector2.zero; torch.enabled = false; return; } transform.position = Vector3.Lerp(transform.position, m.Pos, 1 - Mathf.Exp(-dt * 14)); transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.Euler(0, m.Yaw, 0), 1 - Mathf.Exp(-dt * 14)); vel = Vector3.Lerp(vel, (transform.position - last) / Mathf.Max(dt, .001f), dt * 8); last = transform.position; float s = new Vector2(vel.x, vel.z).magnitude;
-            pup.Play(m.Crouch ? "crouch" : s > 2.4f ? "run" : s > .25f ? "walk" : "idle"); pup.Speed = s > 2.4f ? s / 2.9f : s > .25f && !m.Crouch ? s / 1.35f : 1; pup.Look = new Vector2(0, m.Pitch * .6f); pup.Skin.enabled = !m.Hidden; torch.enabled = m.Torch && !m.Hidden; torch.transform.position = pup.Head.position + transform.forward * .16f; torch.transform.rotation = Quaternion.Euler(m.Pitch, transform.eulerAngles.y, 0);
-            step += s * dt; if (step > (s > 2.4f ? 1.15f : .8f)) { step = 0; Art.Play(Homestead.Step(transform.position), transform.position, m.Crouch ? .08f : s > 2.4f ? .6f : .32f, 9, Random.Range(.9f, 1.1f)); }
-        }
     }
 }

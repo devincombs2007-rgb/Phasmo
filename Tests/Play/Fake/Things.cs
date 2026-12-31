@@ -49,6 +49,7 @@ namespace UnityEngine
     public enum QueryTriggerInteraction { UseGlobal, Ignore, Collide }
     public static class Physics
     {
+        public static bool Raycast(Vector3 o, Vector3 d, float max, int mask) => Raycast(o, d, out _, max, mask);
         public static bool Raycast(Vector3 o, Vector3 d, out RaycastHit hit, float max = 0, int mask = 0, QueryTriggerInteraction q = 0)
         {
             hit = default; float best = max <= 0 ? float.MaxValue : max; if (mask == 0) mask = ~(1 << 2); d = d.normalized; bool found = false;

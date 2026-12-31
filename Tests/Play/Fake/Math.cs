@@ -88,5 +88,7 @@ namespace UnityEngine
         public static float Round(float a) => (float)Math.Round(a); public static int RoundToInt(float a) => (int)Math.Round(a);
         public static bool Approximately(float a, float b) => Abs(b - a) < Max(1e-6f * Max(Abs(a), Abs(b)), 1e-5f);
         public static float Sign(float a) => a >= 0 ? 1 : -1;
+        public static float LerpAngle(float a, float b, float t) => a + DeltaAngle(a, b) * Clamp01(t);
+        public static float MoveTowardsAngle(float current, float target, float maxDelta) { float d = DeltaAngle(current, target); return -maxDelta < d && d < maxDelta ? target : MoveTowards(current, current + d, maxDelta); }
     }
 }
