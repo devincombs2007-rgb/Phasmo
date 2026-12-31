@@ -1,5 +1,7 @@
 
 === Models, surfaces, night sky: Poly Haven (polyhaven.com), CC0 1.0 ===
+=== Stains, leaks, footprints, scorching and dead leaves: ambientCG (ambientcg.com) Leaking001/003/004/006/007/008/009 and LeafSet030, CC0 1.0 ===
+Cut and tinted by Tools/blender/decals.py, which also takes cracks, lath, brick and broken plaster from Poly Haven scans (CC0).
 === Sounds: OpenGameArt.org, CC0 1.0, listed one by one in Audio/SOURCES.txt ===
 Court sounds (ball, rim, backboard, net): Kenney (kenney.nl) "Impact Sounds" and "RPG Audio", CC0 1.0, via npm game-sound-effects 0.2.6; cut by Tools/court_sounds.py
 === Bodies, faces, hair and motion capture: Microsoft Rocketbox Avatar Library ===

@@ -8,7 +8,12 @@ class Done:
 A=load; M=lambda n,*t:Done(merge(n,*t))
 def sofa(): return M("sofa",A("Sofa_01",scale=(1.25,1.15,1.12),size=2048,tint=("green",(.50,.56,.44))),A("throw_pillows_01",parts=["pillow01"],scale=.85,loc=(-.55,.0,.47),rot=15,tint=("old",(.6,.5,.45))))
 def armchair(): return M("armchair",A("ArmChair_01",scale=.95,size=2048,tint=("red",(.52,.30,.27))))
-def coffee_table(): return M("coffee_table",A("CoffeeTable_01",scale=(.74,.66,.84),size=2048,tint=("old",(.55,.5,.46))),A("chess_set",scale=.62,loc=(-.22,0,.437),rot=12,tris=9000),A("wine_bottles_01",parts=["bordeaux"],loc=(.34,.08,.437),tris=2500))
+def stripped(tex):
+    """The scan is painted bright turquoise. Farmhouse furniture isn't: the paint becomes dark varnished wood, keeping its wear and carving."""
+    from PIL import Image; f=f"{TEX}/{tex}.jpg"; a=np.asarray(Image.open(f).convert("RGB"),float); r,g,b=a[...,0],a[...,1],a[...,2]; teal=np.clip((np.minimum(g,b)-r-12)/30,0,1)[...,None]
+    if teal.mean()<.02: return
+    lum=(a@np.array([.3,.55,.15]))/150; wood=np.array([128,82,52.])*np.clip(lum,0,1.3)[...,None]; Image.fromarray(np.clip(a*(1-teal)+wood*teal,0,255).astype("uint8")).save(f,quality=90)
+def coffee_table(): t=A("CoffeeTable_01",scale=(.74,.66,.84),size=2048,tint=("old",(.55,.5,.46))); stripped("ph_coffeetable_01"); return M("coffee_table",t,A("chess_set",scale=.62,loc=(-.22,0,.437),rot=12,tris=9000),A("wine_bottles_01",parts=["bordeaux"],loc=(.34,.08,.437),tris=2500))
 def tv(): return M("tv",A("small_wooden_table_01",scale=(.9,1.1,.95)),A("Television_01",loc=(0,0,.50),size=2048))
 def bookshelf():
     t=[A("wooden_bookshelf_worn",scale=(.95,.68,.97),size=2048)]
@@ -20,7 +25,7 @@ def counter():
     return M("counter",*[A("painted_wooden_cabinet",loc=(s*.56,0,0),scale=(.935,1.0,.77),size=2048) for s in(-1,1)],p,A("vintage_microwave",loc=(-.72,-.04,.94),scale=.52),A("jug_01",loc=(.88,.05,.94)),A("russian_food_cans_01",loc=(-.2,-.12,.94)),A("bleach_bottle",loc=(.72,-.2,.94),tris=1500))
 def stove(): return M("stove",A("electric_stove",scale=(1.24,1.0,1.06),size=2048),A("pot_enamel_01",loc=(.13,-.1,.92),tris=5000))
 def table(): return M("table",A("WoodenTable_01",scale=(.89,1.38,1.36),size=2048),A("tea_set_01",loc=(.3,.05,.748),scale=.55,tris=9000),A("brass_candleholders",parts=["holder_01"],loc=(-.25,0,.748),scale=.7,tris=6000),A("wooden_bowl_01",loc=(-.58,.1,.748),tris=2500))
-def chair(): return M("chair",A("painted_wooden_chair_01",size=2048,tint=("old",(.70,.64,.54))))
+def chair(): return M("chair",A("painted_wooden_chair_01",size=2048,tint=("old",(.50,.45,.37))))
 def bed(): return M("bed",A("GothicBed_01",scale=(1.08,1.0,1.0),size=2048,tint=("old",(.74,.66,.56))))
 def nightstand(): return M("nightstand",A("ClassicNightstand_01",scale=(.86,1,.9)),A("vintage_oil_lamp",loc=(-.08,-.05,.63),scale=.62,tris=5000,drop=["flame"]),A("alarm_clock_01",loc=(.13,.06,.63),tris=3500))
 def dresser():

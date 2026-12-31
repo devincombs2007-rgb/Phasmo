@@ -23,8 +23,21 @@ def silo(p,x,y,r=1.75,h=9):
     z=hg(x,y)-.3; p.cyl("silo_metal",(x,y,z+h/2),r,h,n=36,bevel=0); p.lathe("silo_metal",(x,y,z+h),[(r+.05,0),(r*.92,.55),(r*.62,1.15),(r*.2,1.5),(0,1.55)],36); [p.lathe("black_metal",(x,y,z+.9*i+.4),[(r+.005,0),(r+.03,.02),(r+.03,.06),(r+.005,.08)],36) for i in range(9)]
     for s in(-1,1): p.tube("black_metal",[(x+s*.2,y-r-.12,z),(x+s*.2,y-r-.12,z+h)],.018,5)
     [p.tube("black_metal",[(x-.2,y-r-.12,z+.3*i),(x+.2,y-r-.12,z+.3*i)],.012,4) for i in range(1,30)]
+def weather(p,cx,cy,sx,sy,w=9,d=13):
+    """Rust weeping down the silo's seams, and damp climbing the foot of the barn."""
+    r=random.Random(63)
+    def card(mat,c,across,wide,tall): c=Vector(c); t=Vector(across)*wide/2; u=Vector((0,0,tall/2)); p.quad(mat,c-t-u,c+t-u,c+t+u,c-t+u,uv=1)
+    zs=hg(sx,sy)-.3
+    for _ in range(22):
+        a=r.uniform(0,6.28); hh=r.uniform(.7,2.6); top=zs+.9*r.randint(3,9)+.42; R=1.75+.045
+        card("dc_rust",(sx+R*math.cos(a),sy+R*math.sin(a),top-hh/2),(-math.sin(a),math.cos(a),0),hh*.13,hh)
+    zb=hg(cx,cy)-.3; x0,x1,y0,y1=cx-w/2,cx+w/2,cy-d/2,cy+d/2
+    for a,b,n in(((x0,y0),(cx-1.65,y0),(0,-1)),((cx+1.65,y0),(x1,y0),(0,-1)),((x1,y0),(x1,y1),(1,0)),((x1,y1),(x0,y1),(0,1)),((x0,y1),(x0,y0),(-1,0))):
+        a,b,o=Vector((*a,0)),Vector((*b,0)),Vector((*n,0))*.068; L=(b-a).length; k=max(1,round(L/1.7)); t=(b-a)/L
+        for i in range(k):
+            m=a+(b-a)*((i+.5)/k)+o; g=hg(m.x,m.y); card(r.choice(("dc_grime","dc_grime2","dc_grime3")),(m.x,m.y,g+.45),t,L/k,.95)
 def farm():
-    p=Part("farm"); r=random.Random(77); barn(p,-15.5,3.5); silo(p,-14.4,13.4)
+    p=Part("farm"); r=random.Random(77); barn(p,-15.5,3.5); silo(p,-14.4,13.4); weather(p,-15.5,3.5,-14.4,13.4)
     # far fields and the road out
     for x0,y0,x1,y1,m in((-90,-90,104,-26,"field"),(-90,30,104,100,"field"),(-90,-26,-22,30,"field"),(36,-26,104,30,"field")): z=G+(.1 if m=="field" else 0); p.quad(m,(x0,y0,z),(x1,y0,z),(x1,y1,z),(x0,y1,z))
     p.quad("gravel",(-90,-31.5,G+.14),(104,-31.5,G+.14),(104,-27.2,G+.14),(-90,-27.2,G+.14))

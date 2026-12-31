@@ -13,3 +13,14 @@ Assets/Resources/Textures/*.png
 !Assets/Resources/Textures/fx_*.png
 !Assets/Resources/Textures/*_hair.png
 !Assets/Resources/Textures/ph_*.png
+# cut from CC0 scans by Tools/blender/decals.py
+!Assets/Resources/Textures/dc_grime*.png
+!Assets/Resources/Textures/dc_drip*.png
+!Assets/Resources/Textures/dc_damp*.png
+!Assets/Resources/Textures/dc_crack*.png
+!Assets/Resources/Textures/dc_hole*.png
+!Assets/Resources/Textures/dc_bare*.png
+!Assets/Resources/Textures/dc_wet*.png
+!Assets/Resources/Textures/dc_scorch*.png
+!Assets/Resources/Textures/dc_leaf*.png
+!Assets/Resources/Textures/dc_rust*.png

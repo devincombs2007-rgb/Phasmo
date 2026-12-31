@@ -99,7 +99,7 @@ namespace Phasmo
         void PorchLight(Transform lantern)
         {
             // A wide cone aimed out and down, so nothing leaks back through the wall into the hall.
-            var glow = Kindle(lantern, new Vector3(0, -.07f, -.22f), LightType.Spot, new Color(1, .7f, .4f), 3.4f, 9, true, .12f, 0, .7f, true);
+            var glow = Kindle(lantern, new Vector3(0, -.07f, -.22f), LightType.Spot, new Color(1, .7f, .4f), 2.7f, 9, true, .12f, 0, .7f, true);
             glow.L.transform.localRotation = Quaternion.Euler(32, 180, 0); glow.L.spotAngle = 150; glow.L.innerSpotAngle = 60;
         }
 

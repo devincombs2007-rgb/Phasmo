@@ -75,12 +75,8 @@ from PIL import ImageDraw
 M=1024; my,mx=np.mgrid[0:M,0:M]/M; q=lambda a:np.asarray(Image.fromarray(a.astype('f4')).resize((M,M),Image.BILINEAR)); nb,nm,nf=q(big),q(mid),q(fine)
 def layer(name,rgb,al,smooth=.1,**k): Image.fromarray((np.dstack([np.clip(rgb,0,1)*np.ones((M,M,3)),np.clip(al,0,1)])*255).astype('uint8'),'RGBA').save(f"{OUT}/{name}.png"); mats[name]=dict(tex=name,meters=1,metal=0,color=[1,1,1],smooth=smooth,cut="clip" if name in("dc_leaf","dc_hole") else "solid" if name[:8] in("dc_photo","dc_drawi","dc_paper") else "blend",**k)
 C=lambda *c:np.array(c,float)[None,None,:]
-R0=np.hypot(mx-.5,my-.5); up=1-my   # up: 0 at the bottom of the picture
-layer("dc_grime",C(.035,.026,.018),np.clip((1-up*1.0)**2.6*(1.05+.30*nm)+st(.55,1.8,nb+.5*nm)*(1-up)*.55,0,.93)*st(1.0,.72,up),.12)
-layer("dc_damp",C(.075,.052,.026)*(1+.15*nm[...,None]),np.clip(st(.47,.36,R0+.045*nb+.018*nm)*.52+np.exp(-((R0+.045*nb+.018*nm-.40)/.016)**2)*.62,0,.85)*(.85+.15*nm),.22)
-vl=q(noise(1.5,1,90,.10,1,seed=131)); layer("dc_drip",C(.045,.030,.014),np.clip(st(.35,1.7,vl)*st(0,.5,up)*st(1,.93,up)*st(0,.12,mx)*st(1,.88,mx),0,.85),.3)
-cr2=np.abs(q(noise(2.0,2,90,seed=141))); layer("dc_crack",C(.018,.014,.011),np.clip(st(.034,.004,cr2)*st(.5,.30,R0+.03*nb)+st(.012,.0,np.abs(q(noise(1.8,5,140,seed=142))))*st(.36,.12,R0)*.8,0,.95),.05)
-ho=R0+.055*nb+.022*nm; lath=((my*13)%1); lt=C(.17,.115,.066)*(.8+.35*q(noise(1.3,2,300,9,.8,seed=151))[...,None]*.3+.2)*(st(.0,.1,lath)*st(.82,.72,lath))[...,None]; edge=np.exp(-((ho-.335)/.012)**2); layer("dc_hole",mix(lt*(.35+.65*st(.34,.1,ho))[...,None],C(.62,.58,.50)*np.ones((M,M,3)),edge),st(.350,.338,ho),.06)
+R0=np.hypot(mx-.5,my-.5)
+# Damp, drips, cracks, holes, footprints, scorching and leaves are cut from real scans: see decals.py.
 bx=np.abs(mx-.5-.03*np.sin(my*9)-.018*nb); sm=st(.17,.08,bx+.03*nm); layer("dc_drag",C(.105,.010,.007)*(1-.35*st(-.5,1,nm))[...,None],np.clip(sm*(.42+.35*st(-.4,.9,q(noise(1.2,2,300,.7,14,seed=161)))+.25*nm)*st(0,.05,my)*st(1,.72,my)+st(.10,.04,np.hypot(mx-.5,(my-.12)*1.2)+.018*nm),0,.93),.55)
 sp=Image.new("L",(M,M)); dd=ImageDraw.Draw(sp); rr=np.random.default_rng(171)
 for _ in range(260):
@@ -141,11 +137,11 @@ def news(d):
         for i in range(44): y=235+i*16; d.line((95+c*290,y,95+c*290+r.uniform(180,255),y),fill=140,width=6)
     d.rectangle((388,240,640,470),fill=120)
 layer("dc_paper",(C(.60,.54,.41)*(1-.35*st(0,1.6,nb+.4*nm))[...,None])*(1-.75*ink(news,1.2))[...,None],np.ones((M,M)),.1)
-lf=R0*0+1; a=np.arctan2(my-.5,mx-.5); lr=.40*(.55+.45*np.abs(np.cos(a*2.5)))*(1-.25*np.abs(np.sin(a*11))); layer("dc_leaf",(C(.17,.085,.028)*(1+.35*nm)[...,None])*(1-.45*np.exp(-((my-.5)/.012)**2)*(mx<.92))[...,None],st(lr+.004,lr-.004,R0),.2)
 g=OUT+"/ghost_skin.png"
 if os.path.exists(g):   # skin: wetter where it is dark (eyes, mouth, fingers)
     a=np.asarray(Image.open(g).convert("RGB"),float)/255; l=a.mean(2); wet=np.clip(.72-1.25*l,0,.5); z=np.zeros_like(l); Image.fromarray((np.dstack([z,np.clip(.55+l,0,1),z,np.clip(.36+wet,0,.86)])*255).astype("uint8"),"RGBA").save(OUT+"/ghost_skin_m.png")
-_p=f"{OUT}/../materials.json"; _own={k:v for k,v in (json.load(open(_p)) if os.path.exists(_p) else {}).items() if v.get("own")}; mats.update(_own); json.dump(mats,open(_p,"w"),separators=(",",":")); print(len(mats),"materials")
+# Keep what other model scripts added to the list (the pill bottle's amber and so on).
+_p=f"{OUT}/../materials.json"; _old=json.load(open(_p)) if os.path.exists(_p) else {}; _own={k:v for k,v in _old.items() if v.get("own")}; mats.update({k:v for k,v in _old.items() if k not in mats}); mats.update(_own); json.dump(mats,open(_p,"w"),separators=(",",":")); print(len(mats),"materials")
 if len(sys.argv)>1:
     suf=sys.argv[2] if len(sys.argv)>2 else ""
     names=[m for m in mats if mats[m]["tex"] and m!="ghost_skin" and (suf=="" or not mats[m].get("cut"))]; S=170; im=Image.new("RGB",(S*9,S*((len(names)+8)//9)))
