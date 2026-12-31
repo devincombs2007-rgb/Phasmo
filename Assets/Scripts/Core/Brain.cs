@@ -43,7 +43,7 @@ namespace Phasmo.Core
             house = h; Nav = nav; Rules = rules; rng = new Random(seed); Type = type ?? GhostBook.All[rng.Next(GhostBook.All.Length)]; Who = new GhostIdentity(rng); Lair = PickRoom(null); Pos = InRoom(Lair); spots = HideSpots(h); StartPacing();
         }
         bool Is(string n) => Type.Name == n;
-        public bool Has(Evidence e) => Type.Clues.Contains(e);
+        public bool Has(Evidence e) => Type.Clues.Contains(e) && !withheld.Contains(e);
         /// <summary>The ghost changed rooms (the host says so).</summary>
         public void MoveLair(Room r) => Lair = r;
         Room PickRoom(Room not) { Room r; do r = house.rooms[rng.Next(house.rooms.Length)]; while (r == not || r.name == "Hallway"); return r; }
@@ -55,13 +55,13 @@ namespace Phasmo.Core
         /// <summary>Degrees C at a spot. Only a ghost with Killing Cold takes its room below zero.</summary>
         public float Temperature(P p, bool power)
         {
-            var r = house.RoomAt(p.x, p.z); if (r == null) return 3; float warm = power ? 17 : 9; if (r != Lair) return warm - (P.Dist(p, Pos) < 2 ? 3 : 0);
+            var r = house.RoomAt(p.x, p.z); if (r == null) return OutdoorC; float warm = Warmth(power); if (r != Lair) return warm - (P.Dist(p, Pos) < 2 ? 3 : 0);
             return warm + ((Has(Evidence.KillingCold) ? -6f : 3f) - warm) * Math.Min(1, Clock / 70);
         }
         /// <summary>EMF 0..5. Five only ever shows for a ghost with Magnetic Surge.</summary>
         public int Emf(P p)
         {
-            if (surge > 0) { float d = P.Dist(p, surgeAt); if (d <= 3.2f) return Math.Min(surgeLevel, Math.Max(1, (int)(surgeLevel * (1.25f - d / 3.2f)))); }
+            if (surge > 0) { float d = P.Dist(p, surgeAt), range = Reach(CareerTool.Emf); if (d <= range) return Math.Min(surgeLevel, Math.Max(1, (int)(surgeLevel * (1.25f - d / range)))); }
             return P.Dist(p, Pos) < 1.3f ? 1 : 0;
         }
         void Wet() { Disturb(Pos); var r = house.RoomAt(Pos.x, Pos.z); if (r != null) wet.Add(r.name); }
@@ -71,7 +71,7 @@ namespace Phasmo.Core
         /// <summary>A player spoke. Returns the radio's answer, or null.</summary>
         public string Hear(Heard h, int speaker, Senses s)
         {
-            var me = s.Souls.FirstOrDefault(q => q.Id == speaker); if (h.Intent == Intent.None || me == null || !me.Alive || !me.Inside) return null;
+            var me = s.Souls.FirstOrDefault(q => q.Id == speaker); if (h.Intent == Intent.None || me == null || !me.Alive || !me.Inside || Hushed) return null;
             float d = P.Dist(me.At, Pos); if (d > 9 && !Is("Listener")) return null;
             Anger = Math.Max(0, Math.Min(100, Anger + h.Anger * (Is("Listener") ? 1.5f : 1) + (Is("Visitor") ? 2 : 0))); if (h.Named) Named = true;
             if (Mood == Mood.Haunting) switch (h.Intent)
@@ -80,7 +80,7 @@ namespace Phasmo.Core
                 case Intent.GiveSign: if (Chance(65)) Interact(s); break;
                 case Intent.Lights: if (Chance(55)) { Disturb(Pos); Emit(Act.LightFlip, Pos); } break;
                 case Intent.Door: if (Chance(55)) TouchDoor(); break;
-                case Intent.Write: if (s.BookNear && P.Dist(s.Book, Pos) < 4 && Has(Evidence.GraveScript) && Chance(60)) { Disturb(s.Book); Emit(Act.Writing, s.Book, null, true); } break;
+                case Intent.Write: if (s.BookNear && P.Dist(s.Book, Pos) < Reach(CareerTool.Book) + .5f && Has(Evidence.GraveScript) && Chance(60)) { Disturb(s.Book); Emit(Act.Writing, s.Book, null, true); } break;
                 case Intent.ShowYourself: if (Chance(Is("Visitor") ? 60 : 30)) Show(); break;
             }
             if (Mood == Mood.Haunting) Answer(h, me, s);
@@ -102,7 +102,7 @@ namespace Phasmo.Core
             if (Is("Drowned") && Chance(35)) { Wet(); Emit(Act.TapOn, Pos); Emit(Act.WetStep, Pos); return; }
             var c = s.Candles.Where(q => P.Dist(q, Pos) < 3).ToList();
             if (c.Count > 0 && Chance(45)) { Emit(Act.CandleOut, c[0]); if (Is("Burned")) Anger = Math.Min(100, Anger + 18); return; }
-            if (s.BookNear && P.Dist(s.Book, Pos) < 3.5f && Has(Evidence.GraveScript) && Chance(45)) { Disturb(s.Book); Emit(Act.Writing, s.Book, null, true); return; }
+            if (s.BookNear && P.Dist(s.Book, Pos) < Reach(CareerTool.Book) && Has(Evidence.GraveScript) && Chance(45)) { Disturb(s.Book); Emit(Act.Writing, s.Book, null, true); return; }
             if (Tell(s)) return;
             int roll = rng.Next(100);
             if (roll < 25) TouchDoor(); else if (roll < 42) { Disturb(Pos); Emit(Act.LightFlip, Pos); } else if (roll < 60) { Disturb(Pos); Emit(Act.Throw, Pos); }
@@ -129,16 +129,16 @@ namespace Phasmo.Core
         void Cried(Senses s) { foreach (var q in s.Living) if (q.Inside && P.Dist(q.At, Pos) < CryReach) shaken[q.Id] = Clock + CryLasts; }
 
         /// <summary>Smoke from the bundle: blinds a hunting ghost, or keeps a calm one quiet for 90 seconds.</summary>
-        public bool Repel(P at) { if (P.Dist(at, Pos) > 6) return false; if (Mood == Mood.Hunting) Blind(6); else cooldown = Math.Max(cooldown, 90); Anger = Math.Max(0, Anger - 15); Emit(Act.Repelled, Pos); return true; }
+        public bool Repel(P at) { if (P.Dist(at, Pos) > 6) return false; if (Mood == Mood.Hunting) Blind(Reach(CareerTool.Smoke)); else cooldown = Math.Max(cooldown, 90); Anger = Math.Max(0, Anger - 15); Emit(Act.Repelled, Pos); return true; }
         public float HuntThreshold => Named && Is("Mourner") ? 100 : Math.Min(90, Type.HuntAt + Anger * .25f);
         public static float TeamSanity(Senses s) { var l = s.Living.ToList(); return l.Count == 0 ? 0 : l.Average(q => q.Sanity); }
 
         public void Tick(float dt, Senses s)
         {
-            Clock += dt; surge -= dt; cooldown -= dt; Anger = Math.Max(0, Anger - dt * .06f); Moving = 0; if (!s.Living.Any()) return;
+            Clock += dt; surge -= dt; cooldown -= dt; CurseTick(dt); Anger = Math.Max(0, Anger - dt * .06f); Moving = 0; if (!s.Living.Any()) return;
             foreach (var q in s.Living) if (q.Inside)
             {
-                float rate = (q.RoomLit ? .02f : .11f) * Rules.DrainRate; if (s.Candles.Any(c => P.Dist(c, q.At) < 2.5f)) rate *= .4f;
+                float rate = (q.RoomLit ? .02f : .11f) * Rules.DrainRate * DrainFactor; if (s.Candles.Any(c => P.Dist(c, q.At) < Reach(CareerTool.Candle))) rate *= .4f;
                 if (Mood == Mood.Showing && P.Dist(q.At, Pos) < 7) rate += 1.6f * Type.Drain; if (Mood == Mood.Hunting) rate += .3f; if (shaken.TryGetValue(q.Id, out var until) && Clock < until) rate *= 2; q.Sanity = Math.Max(0, q.Sanity - rate * dt);
             }
             Later(dt);
@@ -157,6 +157,7 @@ namespace Phasmo.Core
         void Haunt(float dt, Senses s)
         {
             nextWander -= dt; var team = TeamSanity(s); bool anyIn = s.Living.Any(q => q.Inside);
+            if (Bidden(dt, s)) return;
             if (Is("Borrower") && Lure(dt, s)) return;
             if (nextWander <= 0)
             {
@@ -166,13 +167,13 @@ namespace Phasmo.Core
             var was = Pos; Follow(dt, .7f); if (Is("Drowned")) Trail(P.Dist(was, Pos), 1.6f);
             SaltWhileCalm(s);
             Pace(dt, s, team); if (Mood != Mood.Haunting) return;
-            if (humAt > 0) { humAt -= dt; if (humAt <= 0) Warn(4, s); return; }
+            if (humAt > 0) { humAt -= dt; if (humAt <= 0) Warn(WarnSeconds, s); return; }
             if (!anyIn || Clock < Rules.Grace || cooldown > 0 || team > HuntThreshold) return;
             if (rng.NextDouble() > dt / (Pacing == Beat.Quiet ? 40 : 14)) return;   // rarely out of a quiet stretch, often as the tension peaks
             if (Is("Burned") && s.Candles.Any(c => P.Dist(c, Pos) < 4)) { cooldown = 10; return; }
-            foreach (var w in s.Wards) if (P.Dist(w, Pos) < 3.2f && usedWards.Add(w)) { cooldown = 25; Emit(Act.Repelled, w, "ward"); return; }
+            foreach (var w in s.Wards) if (P.Dist(w, Pos) < Reach(CareerTool.Ward) && usedWards.Add(w)) { cooldown = 25; Emit(Act.Repelled, w, "ward"); return; }
             if (Is("Hollow Child")) { humAt = 6; Emit(Act.Hum, Pos); return; }
-            Warn(4, s);
+            Warn(WarnSeconds, s);
         }
 
         /// <summary>The Borrower waits in a dark room and calls out with a teammate's stolen voice, again and again. Walk up to it alone and it strikes.</summary>
@@ -182,7 +183,7 @@ namespace Phasmo.Core
             if (lureLife > 0)
             {
                 lureLife -= dt; recall -= dt; Follow(dt, 1.6f); var v = s.Souls.FirstOrDefault(q => q.Id == lureFor); if (v == null || !v.Alive || !v.Inside) { lureLife = 0; return false; }
-                if (Clock > Rules.Grace && cooldown <= 0 && P.Dist(v.At, lureAt) < 2.4f && Alone(s, v) > 3.5f) { lureLife = 0; Pos = Nav.Nearest(lureAt); Emit(Act.Lure, Pos, "trap", false, v.Id, -1); Warn(1.3f, s); }
+                if (Clock > Rules.Grace && cooldown <= 0 && P.Dist(v.At, lureAt) < 2.4f && Alone(s, v) > 3.5f) { lureLife = 0; Pos = Nav.Nearest(lureAt); Emit(Act.Lure, Pos, "trap", false, v.Id, -1); Warn(Math.Min(1.3f, WarnSeconds), s); }
                 else if (recall <= 0 && lureLife > 3) { recall = Rnd(6, 9); Emit(Act.Lure, lureAt, null, false, lureFor, lureVoice); }
                 return true;
             }

@@ -59,7 +59,7 @@ namespace Phasmo.Core
             if (Stalking == Stalk.Rising) { var n = Closest(s, Pos); if (n != null) Face(n.At); if (stateT <= 0) Stalking = lostFor < 3.5f ? Stalk.Chasing : Stalk.Searching; return; }
 
             bool view = false, heard = false; var prey = repel <= 0 ? Perceive(dt, s, out view, out heard) : null;
-            if (repel <= 0) WatchHiding(s);
+            if (repel <= 0) { WatchHiding(s); CarryToHiding(prey); }
             if (prey != null) { Chasing = prey.Id; lastSeen = prey.At; lostFor = 0; } else { lostFor += dt; if (lostFor > 3.5f) Chasing = -1; }
             seenFor = view ? Math.Min(13, seenFor + dt) : Math.Max(0, seenFor - dt * 2);
             Habits(dt, s, view);
@@ -103,7 +103,7 @@ namespace Phasmo.Core
             float sp = view ? Type.SightSpeed + (Is("Crooked Man") ? 0 : seenFor * .05f) : Type.Speed; if (Is("Coal Man") && !s.PowerOn) sp *= 1.4f;
             if (Is("Drowned")) { var r = house.RoomAt(Pos.x, Pos.z)?.name; if (r != null && wet.Contains(r)) sp *= 1.5f; }
             if (Blocked(s)) return;
-            var was = Pos; Follow(dt, sp * (repel > 0 ? .6f : 1)); if (Is("Drowned")) Trail(P.Dist(was, Pos), .7f);
+            var was = Pos; Follow(dt, sp * SpeedScale * (repel > 0 ? .6f : 1)); if (Is("Drowned")) Trail(P.Dist(was, Pos), .7f);
             Salt(s);
             Contact(s, prey, heard);
         }
@@ -118,8 +118,8 @@ namespace Phasmo.Core
                 float eyes = Is("Listener") ? 3 : q.Torch || q.RoomLit ? 20 : q.Low ? 5 : 8;
                 bool clear = d < 20 && Nav.Sees(Pos, q.At, s.Closed);
                 bool v = !q.Hidden && d < eyes && clear;
-                bool h = q.Noise > (hark ? Whisper : Talk) && d < Type.Hear * (.6f + q.Noise) * (clear ? 1 : .7f) || q.Gear && SpotOf(q) < 0 && d < (clear ? 6 : 4) ||   // climbing in puts your gear away: you can't switch it off in there
-                     q.Hidden && Is("Hollow Child") && SpotOf(q) < 0 && d < 2.2f && rng.NextDouble() < dt * .3f;
+                bool h = !Hushed && (q.Noise > (hark ? Whisper : Talk) && d < Type.Hear * (.6f + q.Noise) * (clear ? 1 : .7f) || q.Gear && SpotOf(q) < 0 && d < (clear ? 6 : 4) ||   // climbing in puts your gear away: you can't switch it off in there
+                     q.Hidden && Is("Hollow Child") && SpotOf(q) < 0 && d < 2.2f && rng.NextDouble() < dt * .3f || Carried(q));
                 if (v) seenAt[q.Id] = Clock;
                 if (!v && !h) continue; float score = d + (v ? 0 : 4) + (q.Id == Chasing ? -2 : 0); if (score < best) { best = score; prey = q; view = v; heard = h; }
             }
@@ -150,7 +150,7 @@ namespace Phasmo.Core
                 return true;
             }
             Face(h.At); var q = Inside(s, checking);
-            bool given = q != null && repel <= 0 && (watched == checking || q.Noise > Whisper || Is("Hollow Child") && remembered.Contains(checking));
+            bool given = q != null && repel <= 0 && (watched == checking || Carried(q) || !Hushed && q.Noise > Whisper || Is("Hollow Child") && remembered.Contains(checking));
             if (given) { Rip(); return true; }
             if (stateT > 0) return true;
             // Sometimes it wrenches an empty one open out of spite, so the sound alone tells you nothing.
@@ -196,13 +196,13 @@ namespace Phasmo.Core
 
         void Salt(Senses s)
         {
-            for (int i = 0; i < s.Salt.Count; i++) if (P.Dist(s.Salt[i], Pos) < .5f && salted.Add(i)) { Emit(Act.SaltStep, s.Salt[i], null, Has(Evidence.Handprints)); if (Is("Haint")) { modeTime -= 12; Blind(3); } }
+            for (int i = 0; i < s.Salt.Count; i++) if (P.Dist(s.Salt[i], Pos) < Reach(CareerTool.Salt) && salted.Add(i)) { Emit(Act.SaltStep, s.Salt[i], null, Has(Evidence.Handprints)); if (Is("Haint")) { modeTime -= 12; Blind(3); } }
         }
         /// <summary>Outside a hunt it still walks through salt, now and then.</summary>
         void SaltWhileCalm(Senses s)
         {
             if (Is("Haint") || Clock < saltCalm) return;
-            for (int i = 0; i < s.Salt.Count; i++) if (P.Dist(s.Salt[i], Pos) < .45f) { saltCalm = Clock + 20; Emit(Act.SaltStep, s.Salt[i], null, Has(Evidence.Handprints)); return; }
+            for (int i = 0; i < s.Salt.Count; i++) if (P.Dist(s.Salt[i], Pos) < Reach(CareerTool.Salt) - .05f) { saltCalm = Clock + 20; Emit(Act.SaltStep, s.Salt[i], null, Has(Evidence.Handprints)); return; }
         }
 
         void Contact(Senses s, Soul prey, bool heard)
