@@ -175,11 +175,11 @@ namespace Phasmo
             if (Event.current.type != EventType.Repaint) return; GUI.depth = -10;   // above the name tags
             float k = Mathf.Min(Screen.width / 1920f, Screen.height / 1080f), nudge = Arrive(); GUI.matrix = Matrix4x4.TRS(new Vector3((Screen.width - 1920 * k) / 2 + nudge * k, (Screen.height - 1080 * k) / 2), Quaternion.identity, new Vector3(k, k, 1));
             if (page == Page.Boot) { Ui.Fade = 1; Ui.Black(1); Ui.Centre("PHASMO", 500, 110, Ui.Bone); Ui.Centre("Opening the house...", 640, 30, Ui.Dim); return; }
-            if (calibrating) DrawCalibrate(); else if (panel == Panel.Settings) DrawSettings(); else if (panel == Panel.HowTo) DrawHowTo(); else if (panel == Panel.Credits) DrawCredits(); else if (page == Page.Play) DrawPlay(); else if (page != Page.Lobby || !DrawHideout()) DrawFront();
+            if (calibrating) DrawCalibrate(); else if (panel == Panel.Settings) DrawSettings(); else if (panel == Panel.HowTo) DrawHowTo(); else if (panel == Panel.Credits) DrawCredits(); else if (Cutscene.Showing && !paused) DrawCutscene(); else if (page == Page.Play) DrawPlay(); else if (page != Page.Lobby || !DrawHideout()) DrawFront();
             if (keys != null) DrawKeys();
             if (confirm != null) DrawConfirm();
             if (card != null) DrawCard(); else Reveal();
-            Ui.Fade = 1; if (card == null && toastT > 0 && toast.Length > 0) DrawToast();
+            Ui.Fade = 1; if (card == null && !Cutscene.Showing && toastT > 0 && toast.Length > 0) DrawToast();
         }
         void DrawToast()
         {

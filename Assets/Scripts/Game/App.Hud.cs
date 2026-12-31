@@ -28,7 +28,7 @@ namespace Phasmo
             var me = match ? match.Me : null; var p = Player.I; if (me == null || !match.Running) return;
             if (match.Goals != null) for (int i = 0; i < match.Goals.List.Count && i < goalSeen.Length; i++)
                 if (match.Goals.List[i].Done && !goalSeen[i]) { goalSeen[i] = true; Toast("Side job done: " + match.Goals.List[i].Text); Blip("scribble", .3f); }
-            if (tutorial == null || !me.Alive || card != null || panel != Panel.None || paused) return;
+            if (tutorial == null || !me.Alive || card != null || panel != Panel.None || paused || Cutscene.Showing) return;
             var at = p.transform.position; float moved = Vector3.Distance(at, lastAt); if (moved < 1 && p.Hiding < 0) facts.Walked += moved; lastAt = at;
             if (!Busy) facts.Turned += Mathf.Abs(Mathf.DeltaAngle(lastYaw, p.Yaw)); lastYaw = p.Yaw;
             facts.Holding |= p.Held >= 0; facts.Used |= p.Held >= 0 && !Busy && Pad.Use; facts.Torch |= !Busy && Pad.Torch; facts.Inside |= me.Inside; facts.Journal |= journal;
@@ -37,7 +37,7 @@ namespace Phasmo
         }
 
         // ---------- input ----------
-        void Pause() { if (page != Page.Play || paused) return; paused = true; pick = 0; pageT = 0; journal = ask = false; note = null; }
+        void Pause() { if (page != Page.Play || paused) return; Cutscene.Skip(); paused = true; pick = 0; pageT = 0; journal = ask = false; note = null; }
         void Resume() { BackSound(); paused = false; freed = Time.frameCount; }
         void PauseRows()
         {
@@ -78,7 +78,7 @@ namespace Phasmo
         void DrawPlay()
         {
             var me = match ? match.Me : null; if (me == null) return; var p = Player.I; var v = VoiceChat.I;
-            if (!me.Alive) { float a = dieT < (match.Terms.DeathCam ? DeathScene.Length : .15f) ? 0 : dieT < 3.2f ? 1 : Mathf.Clamp01(1 - (dieT - 3.2f) / 2.5f); /* its face first, then the dark */ if (a > 0) Ui.Box(-400, -200, 2720, 1480, new Color(.03f, 0, 0, a)); if (dieT > DeathScene.Length + .2f && dieT < 5.4f) Ui.Centre("You're one of them now.", 540, 60, new Color(.72f, .09f, .06f, a)); if (dieT > 5) Ui.Centre("Only the dead can hear you.", 990, 28, Ui.Dim); }
+            if (!me.Alive) { float end = match.Terms.DeathCam ? DeathScene.Length : 1.6f, a = dieT < (match.Terms.DeathCam ? end : .15f) ? 0 : dieT < end + 1.6f ? 1 : Mathf.Clamp01(1 - (dieT - end - 1.6f) / 2.5f); /* its face first, then the dark */ if (a > 0) Ui.Box(-400, -200, 2720, 1480, new Color(.03f, 0, 0, a)); if (dieT > end + .2f && dieT < end + 3.8f) Ui.Centre("You're one of them now.", 540, 60, new Color(.72f, .09f, .06f, a)); if (dieT > end + 3.4f) Ui.Centre("Only the dead can hear you.", 990, 28, Ui.Dim); }
             if (NightVision && !VanStation.Viewing) NightFrame();
             bool clear = !Busy && !VanStation.Viewing;
             if (clear && me.Alive) Aim(p, v);

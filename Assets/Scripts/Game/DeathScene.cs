@@ -1,47 +1,74 @@
+using Phasmo.Core;
 using UnityEngine;
 using Random = UnityEngine.Random;
 namespace Phasmo
 {
     /// <summary>
-    /// The last thing you see: it takes hold of your eyes, holds, then brings its face to yours. Black.
-    /// Then your own heart, slowing, until it doesn't.
+    /// The last thing you see. It takes hold of you, you go down on your back, the lights give out, and it comes down
+    /// the length of you on its hands while you're dragged. Then its face. Black, and your own heart slowing until it
+    /// doesn't. Only the one it happened to sees any of this.
     /// </summary>
-    public class DeathScene : MonoBehaviour
+    public sealed class DeathScene : Cutscene
     {
-        public const float Length = 1.6f, Lunge = .9f;
-        static readonly float[] Beats = { 2.1f, 3.0f, 4.3f };
-        static DeathScene now; public static bool Playing => now && now.t <= Length;
-        Puppet face; Light under; float t, yaw, size; int beat; bool lunged;
+        /// <summary>How long it has your eyes.</summary>
+        public const float Length = 2.6f;
+        const float Down = .7f, Lunge = 2.05f;
+        static readonly float[] Beats = { .5f, 1.4f, 2.7f };
+        Puppet face; Light under; Vector3 feet; float yaw, size, room, after; int beat; bool swapped;
+
+        public static bool Playing => Current is DeathScene;
+        public override bool Bars => false;
 
         public static void Play(Vector3 killer, string model, float size)
         {
-            var p = Player.I; if (p == null) return; if (now) Destroy(now.gameObject);
-            var s = now = new GameObject("death scene").AddComponent<DeathScene>(); var d = killer - p.transform.position; s.yaw = d.x * d.x + d.z * d.z < .001f ? p.Yaw : Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg; s.size = size;
-            s.face = Art.MakePuppet(model); s.face.transform.SetParent(s.transform, false); s.face.transform.localScale = Vector3.one * size; s.face.Play("kill", 0, true); s.face.transform.position = p.transform.position - Vector3.up * 30;
-            var l = new GameObject("under light"); l.transform.SetParent(s.transform, false); s.under = Gfx.Lamp(l, LightType.Point, new Color(.78f, .86f, 1), .16f, 1.5f, false, .05f, 0);
-            if (World.I) { World.I.Hush = 0; World.I.Flicker(p.transform.position, 14, 5); }   // every other sound and light lets go
+            var p = Player.I; var m = Match.I; if (p == null || m == null) return;
+            var s = Begin<DeathScene>(m, Length); s.size = size; s.feet = p.transform.position;
+            var d = killer - s.feet; s.yaw = d.x * d.x + d.z * d.z < .001f ? p.Yaw : Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg;
+            // How far there is to be dragged before a wall is in the way.
+            s.room = .6f; if (Physics.Raycast(s.feet + Vector3.up * .3f, -s.Ahead, out var wall, .9f, 1 << World.SolidLayer)) s.room = Mathf.Max(0, wall.distance - .3f);
+            s.face = s.Figure(model, size); s.face.gameObject.SetActive(true); s.face.Play("kill", 0, true); s.face.transform.position = s.feet - Vector3.up * 30;
+            s.under = s.Glow(LightType.Point, new Color(.78f, .86f, 1), .16f, 2.2f, false, 0); s.under.enabled = true;
+            if (World.I) { World.I.Hush = 0; World.I.Flicker(s.feet, 14, 5); }   // every other sound and light lets go
+            s.reel.At(Down, () => { Loud("thud", Vector3.zero, 1, 9, .72f); Pad.Rumble(.9f, .4f, .25f); })
+                .At(1.05f, () => Loud("breath", Vector3.zero, .7f, 9, .6f))
+                .At(1.5f, () => s.Sound("creak", Vector3.zero, .6f, 9, .45f, true))
+                .At(Lunge, () => { Loud("scream", Vector3.zero, 1, 9, .82f); Pad.Rumble(1, 1, .5f); });
         }
-        void LateUpdate()
+
+        Vector3 Ahead => Quaternion.Euler(0, yaw, 0) * Vector3.forward;
+        protected override bool Fits(Player p) => p.Dead && !m.Over;
+
+        protected override void Frame(Player p, float dt)
         {
-            var p = Player.I; var m = Match.I; t += Time.deltaTime; if (p == null || !p.Dead || m == null || !m.Running || m.Over) { Destroy(gameObject); return; }
-            if (t > Length) { After(p); return; }
-            var cam = p.Cam.transform; float turn = Mathf.SmoothStep(0, 1, t / .16f); cam.rotation = Quaternion.Slerp(cam.rotation, Quaternion.Euler(2, yaw, Mathf.Sin(t * 31) * (t > Lunge ? 3.5f : 1)), turn);
-            var ahead = Quaternion.Euler(0, yaw, 0) * Vector3.forward; var eye = cam.position;
-            // It holds off long enough to be looked at, creeping, then all at once it is against your face.
-            float near = Mathf.Lerp(.95f, .66f, Mathf.Clamp01(t / Lunge)); if (t > Lunge) near = Mathf.Lerp(.66f, .23f, Mathf.Clamp01((t - Lunge) / .11f));
-            if (!lunged && t > Lunge) { lunged = true; Mix.Warning = true; Art.Play("scream", Vector3.zero, 1, 9, .82f, true); Mix.Warning = false; Pad.Rumble(1, 1, .5f); }
-            if (Physics.Raycast(eye, ahead, out var wall, near + .2f, 1 << World.SolidLayer)) near = Mathf.Max(.2f, Vector3.Distance(eye, wall.point) - .2f);   // never behind a wall
-            face.transform.rotation = Quaternion.Euler(0, yaw + 180, Mathf.PerlinNoise(t * 23, 5) * (t > Lunge ? 16 : 4) - (t > Lunge ? 8 : 2)); if (face.Head) face.transform.position += eye + ahead * near - Vector3.up * .07f * size - face.Head.position;
-            float shake = t > Lunge ? .016f : .002f; cam.position = eye + Random.insideUnitSphere * shake;
-            under.transform.position = eye + ahead * (near * .45f) - Vector3.up * .28f; Gfx.Power(under, Mathf.PerlinNoise(t * 19, 1) > (t > Lunge ? .5f : .34f) ? .18f : .008f);
+            float t = reel.Time, fall = Reel.Ramp(t, .08f, Down), over = Reel.Ramp(t, Down, Lunge), lunge = Reel.Ramp(t, Lunge, Lunge + .09f);
+            var ahead = Ahead;
+            // Knocked off your feet, then hauled backwards along the floor.
+            var eye = Vector3.Lerp(feet + Vector3.up * 1.6f, feet + Vector3.up * .28f - ahead * Mathf.Min(.25f, room), fall * fall) - ahead * (Reel.Ease(over) * Mathf.Max(0, room - .25f));
+            float rise = Mathf.Lerp(1, 50, Reel.Ease(fall));
+            float far = t < Down ? Mathf.Lerp(.95f, 1.15f, fall) : t < Lunge ? Mathf.Lerp(1.15f, .62f, Reel.Ease(over)) : Mathf.Lerp(.62f, .26f, lunge);
+            var toward = Quaternion.Euler(-rise, yaw, 0) * Vector3.forward;
+            if (Physics.Raycast(eye, toward, out var wall, far + .2f, 1 << World.SolidLayer)) far = Mathf.Max(.22f, wall.distance - .2f);   // never behind a wall
+            var head = eye + toward * far;
+            // Upright and reaching as it takes hold of you; down on all fours once you're on the floor.
+            if (t > Down * .8f && !swapped) { swapped = true; face.Play("crawl", .25f, true); }
+            face.Speed = t < Down ? 1.3f : t < Lunge ? .45f : 2.2f;
+            float twist = (Mathf.PerlinNoise(t * 23, 5) - .5f) * (t > Lunge ? 18 : 6);
+            face.transform.rotation = Quaternion.Euler(t < Down ? 30 * fall : Mathf.Lerp(30, 52, over), yaw + 180, twist);
+            if (face.Head) face.transform.position += head - Vector3.up * .05f * size - face.Head.position;
+            float roll = 20 * Reel.Ease(fall) + Mathf.Sin(t * 31) * (t > Lunge ? 3.5f : .6f);
+            Place(eye, Quaternion.Euler(-rise + 2, yaw, roll), Mathf.Lerp(Prefs.S.Fov, 66, fall), t > Lunge ? .016f : t > Down && t < Down + .15f ? .03f : .002f);
+            under.transform.position = eye + toward * (far * .45f) - Vector3.up * .18f;
+            Gfx.Power(under, Mathf.PerlinNoise(t * 19, 1) > (t > Lunge ? .5f : .34f) ? .18f : .008f);
         }
+
+        protected override bool Lingers => true;
         /// <summary>In the dark: three beats, further apart and fainter.</summary>
-        void After(Player p)
+        protected override bool Linger(Player p, float dt)
         {
-            if (face) { Destroy(face.gameObject); face = null; Destroy(under.gameObject); }
-            if (beat < Beats.Length && t >= Beats[beat]) { Mix.Warning = true; Art.Play("heart", p.Head, .8f - beat * .22f, 4, .85f - beat * .12f, true); Mix.Warning = false; beat++; }
-            if (beat >= Beats.Length) Destroy(gameObject);
+            after += dt;
+            if (beat < Beats.Length && after >= Beats[beat]) { Mix.Warning = true; Art.Play("heart", p.Head, .8f - beat * .22f, 4, .85f - beat * .12f, true); Mix.Warning = false; beat++; }
+            return beat < Beats.Length;
         }
-        void OnDestroy() { if (now == this) now = null; }
+        protected override void Over(bool skipped) => App.I.DeathOver(skipped);
     }
 }

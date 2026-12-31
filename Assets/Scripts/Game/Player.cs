@@ -250,7 +250,7 @@ p = new Vector3(.16f, -.14f, .42f); r = Quaternion.identity; switch (it.Kind) { 
         /// <summary>The gamertag over a friend's head. Walls hide it, and so do closets and death.</summary>
         void OnGUI()
         {
-            if (Event.current.type != EventType.Repaint || !m.Alive || m.Hidden || Player.I == null || App.I.NightVision || VanStation.Viewing || DeathScene.Playing) return; var cam = Player.I.Cam; var at = pup.Head.position + Vector3.up * .34f; float d = Vector3.Distance(cam.transform.position, at); if (d > 16 || Physics.Linecast(cam.transform.position, at, 1 << World.SolidLayer, QueryTriggerInteraction.Ignore)) return;
+            if (Event.current.type != EventType.Repaint || !m.Alive || m.Hidden || Player.I == null || App.I.NightVision || VanStation.Viewing || Cutscene.Showing) return; var cam = Player.I.Cam; var at = pup.Head.position + Vector3.up * .34f; float d = Vector3.Distance(cam.transform.position, at); if (d > 16 || Physics.Linecast(cam.transform.position, at, 1 << World.SolidLayer, QueryTriggerInteraction.Ignore)) return;
             var q = cam.WorldToScreenPoint(at); if (q.z < .2f) return; float k = Screen.height / 1080f * Mathf.Lerp(1.15f, .7f, d / 16); if (tag == null) tag = new GUIStyle { alignment = TextAnchor.MiddleCenter, font = App.I.Type }; tag.fontSize = Mathf.RoundToInt(26 * k); float a = Mathf.Clamp01((16 - d) / 4) * .9f; var r = new Rect(q.x - 250, Screen.height - q.y - 20, 500, 40);
             tag.normal.textColor = new Color(0, 0, 0, a * .8f); GUI.Label(new Rect(r.x + 2 * k, r.y + 2 * k, r.width, r.height), m.Name, tag); tag.normal.textColor = VoiceChat.I.Talking(m.Id) ? new Color(.62f, 1, .66f, a) : new Color(1, 1, 1, a); GUI.Label(r, m.Name, tag);
         }

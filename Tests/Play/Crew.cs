@@ -45,7 +45,14 @@ namespace Harness
             foreach (var b in Crew) { Switch(b); if (Get<object>(App, "card") != null) A(b); }
             Run(.3f);
             foreach (var b in Crew) { Switch(b); Check(Get<object>(App, "card") == null, b.Name + " is stuck on the loading card"); }
+            foreach (var b in Crew) SkipScene(b);
             Switch(Host);
+        }
+        /// <summary>Holds A until whatever scene is up on this console has gone, as a player in a hurry would.</summary>
+        public static void SkipScene(Box b)
+        {
+            Switch(b); if (!Cutscene.Showing) return;
+            Run(.2f); Hold(b, p => p.buttonSouth, .7f); Check(!Cutscene.Showing, b.Name + " couldn't skip a cutscene");
         }
 
         // ---------- does everyone see the same job ----------

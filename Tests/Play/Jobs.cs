@@ -9,7 +9,7 @@ namespace Harness
         /// <summary>Picks a row of whatever menu is up, by its words.</summary>
         static bool Menu(Box b, string label)
         {
-            Switch(b); Run(1.4f); Switch(b); Call(App, "Fill"); var rows = Get<System.Collections.IList>(App, "rows"); int k = 0;
+            SkipScene(b); Run(1.4f); Switch(b); Call(App, "Fill"); var rows = Get<System.Collections.IList>(App, "rows"); int k = 0;
             for (; k < rows.Count; k++) if ((string)Get<object>(rows[k], "Label") == label) break;
             if (k == rows.Count) { Fail(b.Name + " has no '" + label + "' on " + Page(b) + ": " + string.Join(", ", rows.Cast<object>().Select(r => (string)Get<object>(r, "Label")))); return false; }
             Set(App, "pick", k); Call(App, "LetGo"); Run(.4f); A(b); Run(.3f); Switch(b); return true;
@@ -194,7 +194,7 @@ namespace Harness
             Switch(b); Run(1f); Call(App, "Browse"); b.Link = Net.Open("10.0.0." + (b.Number + 1), 5000 + b.Number + 20 * ++rejoins);
             Get<NetLink>(App, "net")?.Dispose(); Set(App, "net", NetLink.Client(b.Name, b.Link, () => Net.Now));
             Call(App, "Connect", new System.Net.IPEndPoint(Boxes[Crew[0].Number].Link.At.Address, 47777)); Crew.Add(b);
-            Until(() => Page(b) == "Play", 15, b.Name + " to get back into the job", b); Run(1.5f); Switch(b); if (Get<object>(App, "card") != null) A(b); Run(.5f);
+            Until(() => Page(b) == "Play", 15, b.Name + " to get back into the job", b); Run(1.5f); Switch(b); if (Get<object>(App, "card") != null) A(b); Run(.5f); SkipScene(b);
         }
         static int rejoins;
 
@@ -218,7 +218,7 @@ namespace Harness
             foreach (var diff in new[] { 0, 1, 2, 3 })
             {
                 Switch(b); Set(App, "diff", diff); Call(App, "TryStart");
-                Until(() => M != null && M.Running && Page(b) == "Play", 12, "a solo job to start", b); Run(1.3f); Switch(b); if (Get<object>(App, "card") != null) A(b); Run(.5f);
+                Until(() => M != null && M.Running && Page(b) == "Play", 12, "a solo job to start", b); Run(1.3f); Switch(b); if (Get<object>(App, "card") != null) A(b); Run(.5f); SkipScene(b);
                 Start(b); Run(.3f); Switch(b); var clock = M.Clock; var at = M.Brain.Pos; Run(3f); Switch(b); Check(Math.Abs(M.Clock - clock) < .05f && M.Brain.Pos.x == at.x, "solo pause doesn't pause"); Bk(b); Run(1f); Switch(b); Check(M.Clock > clock + .3f, "stayed frozen after pause");
                 Run(20f); StartHunt(.5f); Run(8f); EndHunt();
                 if (diff % 2 == 0) { Catch(b); Until(() => Page(b) == "Results", 25, "solo death results", b); }
