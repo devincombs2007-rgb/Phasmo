@@ -33,7 +33,9 @@ namespace Phasmo
             p.Cam = App.I.Cam; p.Cam.transform.SetParent(p.transform, false); p.hand = new GameObject("hand").transform; p.hand.SetParent(p.Cam.transform, false);
             var t = new GameObject("torch"); t.transform.SetParent(p.Cam.transform, false); t.transform.localPosition = new Vector3(.17f, -.15f, .1f); p.Torch = Gfx.Torch(t, 34); p.glove = Art.Make("fphand", p.Cam.transform); Gfx.InHand(p.glove.GetComponent<Renderer>(), true); p.glove.SetActive(false); var hl = new GameObject("hand light"); hl.transform.SetParent(p.Cam.transform, false); hl.transform.localPosition = new Vector3(-.05f, .16f, .12f); Gfx.HandLight(hl); return p;
         }
-        public void Place(Vector3 at, float yaw) { body.enabled = false; transform.position = at; transform.rotation = Quaternion.Euler(0, yaw, 0); body.enabled = true; pitch = 0; Hiding = -1; Held = wanted = -1; Dead = false; crouch = false; TorchOn = true; }
+        public void Place(Vector3 at, float yaw) { body.enabled = false; transform.position = at; transform.rotation = Quaternion.Euler(0, yaw, 0); body.enabled = true; pitch = 0; Hiding = -1; Held = wanted = -1; Dead = false; crouch = false; TorchOn = true; stamina = 5; Shake = 0; go = Vector3.zero; running = false; }
+        /// <summary>Out of the job: nothing in your hand and no beam over the menus.</summary>
+        public void PutAway() { Torch.enabled = false; glove.SetActive(false); Dead = false; Held = wanted = -1; Shake = 0; }
 
         void Update()
         {
@@ -56,7 +58,8 @@ namespace Phasmo
             {
                 case Gear.Camcorder: bool aim = Vector3.Angle(Cam.transform.forward, g - Head) < 26 && Vector3.Distance(g, Head) < m.Reach(CareerTool.Camcorder) && !Physics.Linecast(Head, g, 1 << World.SolidLayer, QueryTriggerInteraction.Ignore); if (aim && m.Ghost.Seen) m.Did("film"); if (m.Ghost.OrbSeen(Head, Cam.transform.forward)) m.Did("lights"); break;
                 case Gear.Emf: if (!wild && i.View.EmfNow == 5) m.Did("emf5"); break; case Gear.Thermometer: if (i.View.TempNow < 0 && m.Me.Inside) m.Did("freezing"); break;
-                case Gear.Uv: foreach (var k in m.Prints) if (k.Value > Time.time && k.Key >= 0 && World.I.Doors[k.Key].Pivot && Vector3.Distance(World.I.Doors[k.Key].Pivot.position + Vector3.up, Head) < m.Reach(CareerTool.Uv) && Vector3.Angle(Cam.transform.forward, World.I.Doors[k.Key].Pivot.position + Vector3.up - Head) < 45) m.Did("uv"); break;
+                case Gear.Uv: foreach (var k in m.Prints) if (k.Value > Time.time && k.Key >= 0 && World.I.Doors[k.Key].Pivot && Vector3.Distance(World.I.Doors[k.Key].Pivot.position + Vector3.up, Head) < m.Reach(CareerTool.Uv) && Vector3.Angle(Cam.transform.forward, World.I.Doors[k.Key].Pivot.position + Vector3.up - Head) < 45) m.Did("uv");
+                    foreach (var print in m.Ghost.LitPrints()) if (print.foot && Vector3.Distance(print.at, Head) < m.Reach(CareerTool.Uv) && Vector3.Angle(Cam.transform.forward, print.at - Head) < 45) m.Did("uv"); break;
             }
         }
 
@@ -247,7 +250,7 @@ p = new Vector3(.16f, -.14f, .42f); r = Quaternion.identity; switch (it.Kind) { 
         /// <summary>The gamertag over a friend's head. Walls hide it, and so do closets and death.</summary>
         void OnGUI()
         {
-            if (Event.current.type != EventType.Repaint || !m.Alive || m.Hidden || Player.I == null || App.I.NightVision) return; var cam = Player.I.Cam; var at = pup.Head.position + Vector3.up * .34f; float d = Vector3.Distance(cam.transform.position, at); if (d > 16 || Physics.Linecast(cam.transform.position, at, 1 << World.SolidLayer, QueryTriggerInteraction.Ignore)) return;
+            if (Event.current.type != EventType.Repaint || !m.Alive || m.Hidden || Player.I == null || App.I.NightVision || VanStation.Viewing || DeathScene.Playing) return; var cam = Player.I.Cam; var at = pup.Head.position + Vector3.up * .34f; float d = Vector3.Distance(cam.transform.position, at); if (d > 16 || Physics.Linecast(cam.transform.position, at, 1 << World.SolidLayer, QueryTriggerInteraction.Ignore)) return;
             var q = cam.WorldToScreenPoint(at); if (q.z < .2f) return; float k = Screen.height / 1080f * Mathf.Lerp(1.15f, .7f, d / 16); if (tag == null) tag = new GUIStyle { alignment = TextAnchor.MiddleCenter, font = App.I.Type }; tag.fontSize = Mathf.RoundToInt(26 * k); float a = Mathf.Clamp01((16 - d) / 4) * .9f; var r = new Rect(q.x - 250, Screen.height - q.y - 20, 500, 40);
             tag.normal.textColor = new Color(0, 0, 0, a * .8f); GUI.Label(new Rect(r.x + 2 * k, r.y + 2 * k, r.width, r.height), m.Name, tag); tag.normal.textColor = VoiceChat.I.Talking(m.Id) ? new Color(.62f, 1, .66f, a) : new Color(1, 1, 1, a); GUI.Label(r, m.Name, tag);
         }

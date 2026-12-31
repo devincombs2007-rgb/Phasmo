@@ -30,7 +30,7 @@ namespace Phasmo
                 case Act.TapOn: Art.Play("tap", at + up, .5f, 9); break;
                 case Act.Throw: StartCoroutine(Fling(at)); break;
                 case Act.Handprint: Print(w.Doors.FindIndex(d => d.Def.name == e.Word)); break;
-                case Act.SaltStep: Art.Play("ghoststep" + Random.Range(0, 4), at, .8f, 12); if (e.Clue) PrintAt(at + up * .012f, Quaternion.Euler(90, Random.Range(0, 360), 0)); break;
+                case Act.SaltStep: if (level >= 0) Art.Play("ghoststep" + Random.Range(0, 4), at, .8f, 12); if (e.Clue) PrintAt(at + up * .012f, Quaternion.Euler(90, Random.Range(0, 360), 0)); break;
                 case Act.Speak:
                     var c = "say_" + (woman ? "f" : "m") + "_" + e.Word; var src = m.Items.Where(i => i.Kind == Gear.Radio && i.On).OrderBy(i => (i.View.transform.position - at).sqrMagnitude).FirstOrDefault(); Art.Play(c, src != null ? src.View.transform.position : at, 1, 9); if (src != null) src.View.Answer(e.Word.Replace('_', ' ')); if (e.Target == m.MeId) Haunting.I.Jolt(.25f); break;
                 case Act.Show: Appear(at, e); break;
@@ -177,7 +177,8 @@ namespace Phasmo
             bool vis = killT > 0 || shown && (showFor > .35f || Mathf.Repeat(Time.time * 14, 1) > .5f) || hunt && (far < 1.6f || checkT > 0 || listenT > 0 || blink > .16f);
             pup.Skin.enabled = vis; rim.enabled = vis; if (Player.I && Player.I.Dead) pup.Skin.enabled = true; if (DeathScene.Playing) { pup.Skin.enabled = rim.enabled = false; }
             Pace(dt, hunt, far);
-            float dv = hunt && Player.I && !Player.I.Dead && m.Me != null && m.Me.Inside ? Mathf.Clamp01(1.25f - far / 13) * (listenT > 0 || checkT > 0 ? .08f : .42f) * Prefs.S.Effects : 0;   // under its footsteps, never over them drone.volume = Mathf.MoveTowards(drone.volume, dv, dt * (dv < drone.volume ? 2.2f : .7f)); if (!hunt && drone.volume <= 0 && drone.isPlaying) drone.Stop();
+            float dv = hunt && Player.I && !Player.I.Dead && m.Me != null && m.Me.Inside ? Mathf.Clamp01(1.25f - far / 13) * (listenT > 0 || checkT > 0 ? .08f : .42f) * Prefs.S.Effects : 0;   // under its footsteps, never over them
+            drone.volume = Mathf.MoveTowards(drone.volume, dv, dt * (dv < drone.volume ? 2.2f : .7f)); if (!hunt && drone.volume <= 0 && drone.isPlaying) drone.Stop();
             Orbs(); Uv();
         }
         /// <summary>The head turns to you, sweeps while it listens, and now and then jerks in a way a neck shouldn't.</summary>

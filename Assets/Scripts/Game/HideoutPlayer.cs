@@ -9,7 +9,7 @@ namespace Phasmo
 
         public void Stroll(float dt, bool free, Vector3 home, float heading, float lift, bool rooted, bool standing)
         {
-            Dead = false; Hiding = -1; Aim = null; AimItem = null; Pad.Tick();
+            Dead = false; Hiding = -1; Aim = null; AimItem = null;
             var off = transform.position - home;
             if (Mathf.Abs(off.x) > 9 || Mathf.Abs(off.z) > 7 || Mathf.Abs(off.y) > 3) Place(home, heading);      // first frame, or somebody moved us
             if (free) { var l = Pad.Look(1); transform.Rotate(0, l.x * Prefs.S.LookX, 0); pitch = Mathf.Clamp(pitch - l.y * Prefs.S.LookY * (Prefs.S.InvertY ? -1 : 1), -82, 82); }

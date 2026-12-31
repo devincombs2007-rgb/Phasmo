@@ -43,7 +43,7 @@ namespace Phasmo.Core
             ("Find a room below freezing.", 30),
             ("Get an answer on the spirit radio.", 35),
             ("Get the ghost to write in the book.", 30),
-            ("Spot a handprint under UV light.", 30),
+            ("Spot a hand or foot print under UV light.", 30),
             ("See drifting lights through night vision.", 35)
         };
 

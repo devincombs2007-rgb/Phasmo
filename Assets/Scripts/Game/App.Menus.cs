@@ -179,7 +179,7 @@ namespace Phasmo
             if (keys != null) DrawKeys();
             if (confirm != null) DrawConfirm();
             if (card != null) DrawCard(); else Reveal();
-            Ui.Fade = 1; if (toastT > 0 && toast.Length > 0) DrawToast();
+            Ui.Fade = 1; if (card == null && toastT > 0 && toast.Length > 0) DrawToast();
         }
         void DrawToast()
         {
@@ -261,10 +261,18 @@ namespace Phasmo
                 Ui.Text(!heard ? "" : mic ? "mic on" : "no mic", 1540, y + 42, 110, 24, mic ? Ui.Dim : Ui.Red, null, TextAnchor.MiddleLeft);
                 if (m.Id != 0) Ui.Text(!heard ? "joining" : isReady ? "Ready" : "Not ready", 1660, y + 42, 140, 26, isReady ? Ui.Green : Ui.Dim, null, TextAnchor.MiddleLeft);
             }
-            if (net != null && net.Hosting) Ui.Text("Friends on your network can choose Join. Your address is " + NetLink.LocalAddress() + ".", 920, 590, 880, 28, Ui.Dim);
-            Ui.Text("One kind of ghost records your crew during a job and plays your voices back to you. The clips stay in memory and are wiped when the job ends. Nothing is saved.", 920, 690, 860, 28, Ui.Bone);
+            if (net != null && net.Hosting) Ui.Text(Invite(), 920, 588, 880, 26, Ui.Dim);
+            Ui.Text("One kind of ghost records your crew during a job and plays your voices back to you. The clips stay in memory and are wiped when the job ends. Nothing is saved.", 920, 712, 860, 28, Ui.Bone);
             Meter(920, 850, 420);
             Ui.Hints(130, Ui.HintLine, ("A", "Select"), ("B", HideoutOpen ? "Walk around" : net == null ? "Back" : "Leave"));
+        }
+
+        static bool Online(string ip) => ip.IndexOf('.') > 0 && !ip.StartsWith("127.");
+        /// <summary>Said plainly on the host's screen: what a friend needs in order to get in.</summary>
+        static string Invite()
+        {
+            var ip = NetLink.LocalAddress(); if (!Online(ip)) return "This console isn't on a network, so nobody can join. Check its network settings.";
+            return "Friends on your home network choose Join a game, or type " + ip + ". That address won't work from anywhere else: for that, forward UDP port " + NetLink.Port + " on your router and give them your public address.";
         }
 
         void DrawResults(int at)
@@ -277,8 +285,10 @@ namespace Phasmo
             float y = Ui.Para(match.Truth + " haunted this house.", 130, 262, 720, 30, Ui.Bone) + 18;
             y = Ui.Para(t.Lore, 130, y, 720, 28, Ui.Dim) + 26;
             y = Ui.Para("It left: " + string.Join(", ", t.Clues.Select(c => GhostBook.EvidenceNames[(int)c])) + ".", 130, y, 720, 28, Ui.Bone) + 18;
-            y = Ui.Para(t.Strength, 130, y, 720, 26, Ui.Dim) + 8; y = Ui.Para(t.Weakness, 130, y, 720, 26, Ui.Dim) + 22;
-            if (match.Mates.Values.Any(m => !m.Alive)) Ui.Para(match.Obituary, 130, Mathf.Min(y, 720), 720, 24, Ui.Red);
+            // Somebody's obituary comes first: the ghost's habits give up their room to it (they are in the journal anyway).
+            bool lost = match.Mates.Values.Any(m => !m.Alive); float tail = lost ? Ui.Height(match.Obituary, 720, 24) : 0;
+            if (!lost || y + Ui.Height(t.Strength, 720, 26) + Ui.Height(t.Weakness, 720, 26) + 30 + tail <= 794) { y = Ui.Para(t.Strength, 130, y, 720, 26, Ui.Dim) + 8; y = Ui.Para(t.Weakness, 130, y, 720, 26, Ui.Dim) + 22; }
+            if (lost) Ui.Para(match.Obituary, 130, Mathf.Min(y, 794 - tail), 720, 24, Ui.Red);
 
             Ui.Text("Crew", 980, 80, 500, 30, Ui.Dim); float r = 126;
             foreach (var m in match.Mates.Values.OrderBy(m => m.Id))
@@ -292,17 +302,17 @@ namespace Phasmo
             {
                 Ui.Text(q.Text, 980, r, 660, 24, q.Done ? Ui.Bone : Ui.Dim); Ui.Text(q.Done ? "$" + q.Reward : "missed", 1650, r, 150, 26, q.Done ? Ui.Green : Ui.Dim, null, TextAnchor.UpperRight); r += 54;
             }
-            r = 640;
+            r = 624;
             // With photographs to show, the money column moves in and the best prints sit beside it.
             int photos = match.Album.Total; var van = match.Station; bool prints = van && van.Pictures > 0; float end = prints ? 1380 : 1800;
-            void Line(string what, string amount, Color c, int size = 28) { Ui.Text(what, 980, r, 600, size, c); Ui.Text(amount, end - 300, r, 300, size, c, null, TextAnchor.UpperRight); r += size + 16; }
+            void Line(string what, string amount, Color c, int size = 28) { Ui.Text(what, 980, r, 600, size, c); Ui.Text(amount, end - 300, r, 300, size, c, null, TextAnchor.UpperRight); r += size + 12; }
             Line(right ? "Right answer" : "Call-out fee", "$" + basePay, Ui.Bone);
             if (died) Line("You died, half the fee", "-$" + lostPay, Ui.Red);
-            Line("Side jobs", "$" + (sidePay - photos), Ui.Bone); if (photos > 0) Line("Photographs", "$" + photos, Ui.Bone); if (contractBonus > 0) Line("Contract bonus", "$" + contractBonus, Ui.Bone); Ui.Box(980, r, end - 980, 2, Ui.Faint); r += 16;
+            Line("Side jobs", "$" + (sidePay - photos), Ui.Bone); if (photos > 0) Line("Photographs", "$" + photos, Ui.Bone); if (contractBonus > 0) Line("Contract bonus", "$" + contractBonus, Ui.Bone); Ui.Box(980, r, end - 980, 2, Ui.Faint); r += 12;
             Line("Paid", "$" + earned, Ui.Bone, 36); Line("In the bank", "$" + money, Ui.Dim, 26);
             Line("Time, " + match.Terms.Name, TimeSpan.FromSeconds(jobTime).ToString(@"mm\:ss"), Ui.Dim, 26);
             if (prints) van.Prints(1420, 640);
-            if (xpGained > 0) Ui.Text("Level " + Books.Level + "      +" + xpGained + " experience" + (levelUp ? "      level up" : ""), 130, 802, 740, 28, levelUp ? Ui.Green : Ui.Dim);
+            if (xpGained > 0) Ui.Text("Level " + Books.Level + "      +" + xpGained + " experience" + (levelUp ? "      level up, more on the gear shelf" : ""), 130, 802, 740, 28, levelUp ? Ui.Green : Ui.Dim);
             if (pageT < 1.2f) return;
             DrawRows(130, 862, 58, 36, at); if (!match.Hosting) Ui.Text("Waiting for the host to head back.", 130, 990, 700, 26, Ui.Dim);
             Ui.Hints(980, Ui.HintLine, ("A", "Select"));

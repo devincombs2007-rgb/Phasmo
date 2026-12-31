@@ -49,7 +49,7 @@ namespace Phasmo
             Show(PlayerPrefs.GetInt("welcomed", 0) == 0 ? Page.Welcome : Page.Title);
         }
 
-        void TitleView() { Player.I.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity); Cam.transform.SetPositionAndRotation(new Vector3(4.6f, 1.1f, -9.4f), Quaternion.Euler(-3, 12, 0)); World.I.Power = true; World.I.Lights[1].On = true; World.I.Lights[6].On = true; }
+        void TitleView() { Player.I.PutAway(); Player.I.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity); Cam.transform.SetPositionAndRotation(new Vector3(4.6f, 1.1f, -9.4f), Quaternion.Euler(-3, 12, 0)); World.I.Power = true; World.I.Lights[1].On = true; World.I.Lights[6].On = true; }
         void Show(Page p) { page = p; pick = 0; pageT = 0; LetGo(); }
         public void Toast(string s) { toast = s; toastT = 4.5f; }
         void Blip(string clip, float volume) { var c = Art.Clip(clip); if (c) ui.PlayOneShot(c, volume * Prefs.S.Effects); }
@@ -70,7 +70,7 @@ namespace Phasmo
         public void Killed() { dieT = 0; journal = ask = false; note = null; }
         public void ShowResults(int type)
         {
-            CloseAll(); Freeze(false); Pad.Quiet(); var me = match.Me;
+            CloseAll(); Freeze(false); Pad.Quiet(); toastT = 0; var me = match.Me;
             if (me != null) guess = me.Guess;   // the host's copy, which survives a dropped connection
             resultType = type; bool right = guess == type; died = me != null && !me.Alive; basePay = right ? (int)(120 * match.Terms.RewardMultiplier) : 25;
             lostPay = died ? basePay - basePay / 2 : 0; sidePay = match.GoalPay; earned = basePay - lostPay + sidePay; jobTime = match.Clock;
@@ -147,7 +147,7 @@ namespace Phasmo
         void Update()
         {
             float dt = Mathf.Min(Time.unscaledDeltaTime, .1f);
-            pageT += dt; toastT -= dt; Captions.Log.Tick(Frozen ? 0 : dt);
+            pageT += dt; if (card == null) toastT -= dt; /* a message waits for the loading card to go */ Captions.Log.Tick(Frozen ? 0 : dt);
             if (page == Page.Boot) return;
             Mix.Tick(); drone.volume = Mathf.MoveTowards(drone.volume, page == Page.Play ? 0 : .5f * Prefs.S.Ambience, dt);
             if (page != Page.Play) net?.Poll(); if (dieT >= 0) dieT += Time.deltaTime; SetMood(); WatchPad();

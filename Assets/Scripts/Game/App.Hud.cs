@@ -18,6 +18,8 @@ namespace Phasmo
             guess = -1; Array.Clear(marks, 0, marks.Length); Array.Clear(goalSeen, 0, goalSeen.Length); notesRead.Clear(); jPick = jTab = notePick = askPick = 0;
             VoiceChat.I.LastHeard = ""; facts = default; lastAt = at; lastYaw = yaw; tutorial = PlayerPrefs.GetInt("tutorial", 0) == 0 ? new Tutorial() : null;
         }
+        /// <summary>Back in a job you dropped out of: the host still has the answer you circled.</summary>
+        public void Recall(int answer) { if (answer >= 0 && answer < GhostBook.All.Length) guess = answer; }
         void TutorialSeen() { tutorial = null; PlayerPrefs.SetInt("tutorial", 1); PlayerPrefs.Save(); }
 
         /// <summary>Watches the job: ticks off tutorial steps and announces finished side jobs.</summary>
@@ -82,8 +84,9 @@ namespace Phasmo
             if (clear && me.Alive) Aim(p, v);
             if (!journal && !paused && note == null && (v.Sending || Pad.Walkie || v.Level > .03f))
             {
-                Ui.Text(!Prefs.S.MicOn ? "Mic off" : v.MicMuted ? "Mic (crew can't hear)" : Pad.Walkie ? "Walkie on" : "Mic", 120, 916, 400, 26, Pad.Walkie ? Ui.Bone : Ui.Dim);
-                Ui.Bar(120, 958, 240, 8, v.Level * 2, v.Level > .22f ? Ui.Red : Ui.Bone); Ui.Box(225, 953, 2, 18, Ui.Dim);
+                float mx = VanStation.Viewing ? 1560 : 120, my = VanStation.Viewing ? 944 : 916;   // clear of the van's activity trace and log
+                Ui.Text(!Prefs.S.MicOn ? "Mic off" : v.MicMuted ? "Mic (crew can't hear)" : Pad.Walkie ? "Walkie on" : "Mic", mx, my, 264, 26, Pad.Walkie ? Ui.Bone : Ui.Dim);
+                Ui.Bar(mx, my + 42, 240, 8, v.Level * 2, v.Level > .22f ? Ui.Red : Ui.Bone); Ui.Box(mx + 105, my + 37, 2, 18, Ui.Dim);
             }
             if ((!v.MicOk || !Prefs.S.MicOn) && match.Clock < 25) Ui.Text(Prefs.S.MicOn ? v.Problem : "Your mic is off.", 120, 976, 660, 26, Ui.Red);
             if (clear && me.Alive) Inventory(p);
@@ -92,7 +95,7 @@ namespace Phasmo
             if (ask) AskList(v);
             if (note != null) Paper();
             if (journal) DrawJournal();
-            if (tutorial != null && !paused && note == null && me.Alive && card == null) Lesson();
+            if (tutorial != null && !paused && note == null && me.Alive && card == null && !VanStation.Viewing) Lesson();
             bool lesson = tutorial != null && tutorial.Text != null && me.Alive;
             if (!paused && (!journal || !lesson)) Subtitles(journal ? Ui.Bottom : p != null && p.Hiding >= 0 ? 842 : 872); // below the A prompt, even three large lines
             if (journal && !lesson) Ui.Hints(250, Ui.HintLine, ("B", "Close"));

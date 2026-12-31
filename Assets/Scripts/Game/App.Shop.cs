@@ -9,7 +9,8 @@ namespace Phasmo
     public partial class App
     {
         int xpGained; bool levelUp; string shopSaid = ""; float shopSaidAt;
-        static readonly string[] ToolNames = { "Surge reader", "Thermometer", "Ghost box", "Blacklight", "Camcorder", "Writing book", "Candles", "Salt", "Smoke", "Ward" };
+        /// <summary>The same names the gear has in the van. The shop's slots are in the Gear enum's order.</summary>
+        static string ToolName(int i) => GearBook.Name((Gear)i);
         static readonly (CareerAward award, string name, string how)[] Awards =
         {
             (CareerAward.FirstMatch, "First right call", "Name a ghost correctly"), (CareerAward.TenSafeReturns, "Ten safe returns", "Come home alive ten times"),
@@ -26,19 +27,19 @@ namespace Phasmo
             var c = LoadCareer(); int was = c.Level;
             var (cash, xp) = c.Finish(right, died, match.Goals?.List, photos, match.Terms.RewardMultiplier, match.Album.Total, contractBonus);
             PlayerPrefs.SetString("career", c.Save()); career = c;
-            earned = cash; money = Bank(c); xpGained = xp; levelUp = c.Level > was; if (levelUp) Toast("Level " + c.Level + ". There's more on the gear shelf.");
+            earned = cash; money = Bank(c); xpGained = xp; levelUp = c.Level > was;
         }
 
         /// <summary>The gear shelf. Buys the next tier of the tool that's picked.</summary>
         void ShopInput(Nav nav)
         {
-            if (nav.Up || nav.Down) { gearPick = (gearPick + (nav.Down ? 1 : ToolNames.Length - 1)) % ToolNames.Length; Tick(); }
+            if (nav.Up || nav.Down) { gearPick = (gearPick + (nav.Down ? 1 : JobSetup.Tools - 1)) % JobSetup.Tools; Tick(); }
             if (!nav.Ok || pageT < .25f) return;
             var c = LoadCareer(); var tool = (CareerTool)gearPick; int tier = c.Owned(tool) + 1; var offer = Career.Offer(tool, tier);
             if (offer.Level == 0) Say("That's as good as they make them.");
             else if (c.Level < offer.Level) Say("You need to be level " + offer.Level + " for that one.");
             else if (!c.Buy(tool, tier)) Say("You're $" + (offer.Price - c.Cash) + " short.");
-            else { PlayerPrefs.SetString("career", c.Save()); PlayerPrefs.Save(); career = c; money = Bank(c); Say(ToolNames[gearPick] + " upgraded."); Art.Play("latch", Vector3.zero, .8f, 4, 1, true); return; }
+            else { PlayerPrefs.SetString("career", c.Save()); PlayerPrefs.Save(); career = c; money = Bank(c); Say(ToolName(gearPick) + " upgraded."); Art.Play("latch", Vector3.zero, .8f, 4, 1, true); return; }
             Tick();
         }
         void Say(string what) { shopSaid = what; shopSaidAt = Time.unscaledTime; }
@@ -47,11 +48,11 @@ namespace Phasmo
         {
             Sheet(120, 1680, "Gear shelf"); var c = Books;
             Ui.Text("$" + money + "      level " + c.Level + "      " + c.Xp + " experience      " + c.Contracts + " contracts", 170, 240, 1100, 30, Ui.Bone);
-            for (int i = 0; i < ToolNames.Length; i++)
+            for (int i = 0; i < JobSetup.Tools; i++)
             {
                 var tool = (CareerTool)i; int tier = c.Owned(tool); var now = Career.Offer(tool, tier); var next = Career.Offer(tool, tier + 1); float y = 300 + i * 56;
                 if (i == gearPick) Ui.Box(156, y - 8, 1190, 50, Ui.Faint);
-                Ui.Text(ToolNames[i], 170, y, 260, 30, Ui.Bone); Ui.Text("tier " + tier, 430, y + 3, 90, 26, Ui.Dim);
+                Ui.Text(ToolName(i), 170, y, 260, 30, Ui.Bone); Ui.Text("tier " + tier, 430, y + 3, 90, 26, Ui.Dim);
                 Ui.Text(now.Stat + " " + now.Value.ToString("0.#"), 540, y + 3, 360, 24, Ui.Dim);
                 bool can = next.Level > 0 && c.CanBuy(tool, tier + 1);
                 Ui.Text(next.Level == 0 ? "top tier" : next.Value.ToString("0.#") + " for $" + next.Price + (c.Level < next.Level ? ", level " + next.Level : ""), 940, y + 3, 400, 24, can ? Ui.Green : Ui.Dim);
