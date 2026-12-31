@@ -67,7 +67,7 @@ namespace Phasmo
         {
             foreach (var l in World.I.Lights) l.On = false; Player.I.Place(at, yaw);
             CloseAll(); ready = false; dirty = true; dieT = -1; Cursor.lockState = CursorLockMode.Locked; Captions.Log.Clear(); ResetJob(at, yaw); Show(Page.Play);
-            card = new Card { Title = match.Terms.Name + ", " + JobSetup.Name(match.Sky).ToLowerInvariant(), Body = match.Case.Briefing, Voice = match.Case.Phone, Tip = Tips[UnityEngine.Random.Range(0, Tips.Length)], Wait = true, Min = 1, Max = 25 };
+            card = new Card { Title = match.Terms.Name + ", " + JobSetup.Name(match.Sky).ToLowerInvariant(), Body = match.Case.Briefing, Voice = match.Case.Phone, Tip = match.LoadTip.Length > 0 ? match.LoadTip : Tips[UnityEngine.Random.Range(0, Tips.Length)], Wait = true, Min = 1, Max = 25 };
         }
         public void Killed() { dieT = 0; journal = ask = false; note = null; }
         public void ShowResults(int type)

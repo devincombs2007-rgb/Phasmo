@@ -100,4 +100,4 @@ whisper3: https://opengameart.org/content/i-see-you-voice (i_see_you_voice_0.mp3
 whisper4: https://opengameart.org/content/voices-of-madness (b4-scared.ogg)
 whisper5: https://opengameart.org/content/ghost-breath (ghostbreath.flac)
 wind: https://opengameart.org/content/windy-ambient-noise (windy_ambiance_0.ogg)
-amb_rain, amb_rainroof, amb_thunder0-2: made by Tools/weather_sounds.py from the CC0 recordings salt, amb_drip, tap, hunt, slam and crash listed here
+amb_rain, amb_rainroof, amb_thunder0-2: cut from salt, amb_drip, tap, hunt, slam, crash

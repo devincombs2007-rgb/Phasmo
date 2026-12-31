@@ -13,7 +13,7 @@ namespace Phasmo
         readonly List<Row> rows = new List<Row>();
         int sub, tab, howPage, scroll; bool changed; KeyGrid keys; string keysTitle; Action<string> typed;
         int resultType, basePay, lostPay, sidePay, earned; bool died; float jobTime;
-        static readonly string[] Tabs = { "Controls", "Sound", "Microphone", "Picture", "Game" }, HowTitles = { "The job", "Controls", "Clues", "Staying alive", "Your voice" };
+        static readonly string[] Tabs = { "Controls", "Sound", "Microphone", "Picture", "Game" }, HowTitles = { "The job", "Controls", "Clues", "Staying alive", "Your voice", "The night" };
         static readonly string[] Tips =
         {
             "Switch off whatever you're holding before you hide. It can hear it.",
@@ -320,7 +320,8 @@ namespace Phasmo
             float y = Ui.Para(match.Truth + " haunted this house.", 130, 262, 720, 30, Ui.Bone) + 18;
             y = Ui.Para(t.Lore, 130, y, 720, 28, Ui.Dim) + 26;
             y = Ui.Para("It left: " + string.Join(", ", t.Clues.Select(c => GhostBook.EvidenceNames[(int)c])) + ".", 130, y, 720, 28, Ui.Bone) + 18;
-            y = Ui.Para(t.Strength, 130, y, 720, 26, Ui.Dim) + 8; Ui.Para(t.Weakness, 130, y, 720, 26, Ui.Dim);
+            y = Ui.Para(t.Strength, 130, y, 720, 26, Ui.Dim) + 8; y = Ui.Para(t.Weakness, 130, y, 720, 26, Ui.Dim) + 22;
+            if (match.Mates.Values.Any(m => !m.Alive)) Ui.Para(match.Obituary, 130, Mathf.Min(y, 720), 720, 24, Ui.Red);
 
             Ui.Text("Crew", 980, 80, 500, 30, Ui.Dim); float r = 126;
             foreach (var m in match.Mates.Values.OrderBy(m => m.Id))
@@ -393,6 +394,11 @@ namespace Phasmo
                     Say("The lights stutter first. Get into a closet, or crouch behind big furniture with your flashlight off.");
                     Say("Stay silent and switch off what you're holding. It can hear both.");
                     Say("A ward on the floor near it can stop a hunt from starting. Smoke from a bundle blinds it mid-hunt. The front door stays shut until it's over."); break;
+                case 5:
+                    Say("The host picks how hard the job is. Harder ones pay more, warn you less, leave the power off and hold signs back.");
+                    Say("Weather changes through the night. Rain and wind drown your voice outside, storms can take the power, and a hard freeze makes outdoors colder than any haunted room.");
+                    Say("Two old keepsakes are somewhere in the house. Each can be used once. It costs nerve and might help, might turn on you, or might start a hunt. Try one without enough nerve and it always does.");
+                    Say("Your pay goes into your own career. Buy better tools at the gear shelf in the hideout. The van carries the best one anybody on the crew owns."); break;
                 default:
                     Say("Talk normally. People near you hear you. Hold LT to reach the others over the walkie-talkie.");
                     Say("The ghost hears you too. Ask it questions out loud, or press X and choose one. Its name is in your journal.");

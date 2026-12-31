@@ -235,7 +235,8 @@ namespace Phasmo
         {
             Ink("The call", 310, 128, 500, 34, Ui.Ink);
             float y = Ui.Para(match.Case.Briefing, 310, 184, 600, 25, Ui.Ink, null, false) + 30;
-            Ink("On the machine", 310, y, 500, 24, Ui.Red); Ui.Para(match.Case.Phone, 310, y + 38, 600, 30, Ui.Ink, Hand, false);
+            Ink("On the machine", 310, y, 500, 24, Ui.Red); y = Ui.Para(match.Case.Phone, 310, y + 38, 600, 30, Ui.Ink, Hand, false) + 30;
+            if (match.Dispatch.Length > 0 && y < 860) { Ink("From the office", 310, y, 500, 24, Ui.Red); Ui.Para(match.Dispatch, 310, y + 38, 600, 24, Ui.Ink, null, false); }
             Ink("Side jobs", 1010, 128, 500, 34, Ui.Ink); y = 188;
             if (match.Goals != null) foreach (var q in match.Goals.List)
             {
@@ -262,7 +263,9 @@ namespace Phasmo
                 float y = 200 + i * 76; if (notePick == i) Ui.Box(296, y - 10, 620, 62, Shade);
                 Ink(notesRead.Contains(i) ? NoteNames[i] : "not found yet", 312, y, 580, 30, notesRead.Contains(i) ? Ui.Ink : Struck);
             }
-            if (notesRead.Contains(notePick) && notePick < match.Case.Notes.Count) Ui.Para(match.Case.Notes[notePick], 1010, 180, 600, 38, Ui.Ink, Hand, false);
+            if (!notesRead.Contains(notePick) || notePick >= match.Case.Notes.Count) return;
+            float end = Ui.Para(match.Case.Notes[notePick], 1010, 180, 600, 38, Ui.Ink, Hand, false) + 40; var scrawled = match.Margins[notePick % match.Margins.Length];
+            if (!string.IsNullOrEmpty(scrawled) && end < 840) { Ink("Pencilled in the margin", 1010, end, 600, 22, Ui.Red); Ui.Para(scrawled, 1010, end + 34, 600, 28, Ui.Pencil, Hand, false); }
         }
     }
 }
