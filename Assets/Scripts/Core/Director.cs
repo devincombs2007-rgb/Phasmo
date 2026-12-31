@@ -64,7 +64,7 @@ namespace Phasmo.Core
         }
 
         /// <summary>Puts one set piece on. False if there is no room for it.</summary>
-        public bool Stage(string what, Soul t, Senses s)
+        bool Stage(string what, Soul t, Senses s)
         {
             switch (what)
             {

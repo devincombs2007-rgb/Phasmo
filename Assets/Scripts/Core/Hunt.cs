@@ -130,7 +130,8 @@ namespace Phasmo.Core
             foreach (var q in s.Living)
             {
                 if (!q.Hidden) { wasHidden.Remove(q.Id); continue; }
-                if (!wasHidden.Add(q.Id)) continue; int h = SpotOf(q); if (h < 0 || !seenAt.TryGetValue(q.Id, out var t) || Clock - t > .8f) continue;
+                // Only once they are actually inside: the game calls you hidden a moment before you finish climbing in.
+                int h = SpotOf(q); if (h < 0 || !wasHidden.Add(q.Id) || !seenAt.TryGetValue(q.Id, out var t) || Clock - t > .8f) continue;
                 if (!Nav.Sees(Pos, spots[h].Front, s.Closed) || Stalking == Stalk.Ripping) continue; watched = h; Check(h);
             }
         }

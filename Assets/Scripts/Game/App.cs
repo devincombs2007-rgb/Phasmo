@@ -44,7 +44,7 @@ namespace Phasmo
         }
         void Look()
         {
-            var me = match ? match.Me : null; bool play = page == Page.Play && me != null; bool dead = play && !me.Alive; float mad = play && !dead ? 1 - me.Sanity / 100 : .2f, fear = Haunting.I ? Haunting.I.Fear : 0, beat = Haunting.I ? Haunting.I.Pulse : 0; Gfx.Mood(NightVision, dead, mad, fear, beat);
+            var me = match ? match.Me : null; bool play = page == Page.Play && me != null; bool dead = play && !me.Alive && !DeathScene.Playing; float mad = play && !dead ? 1 - me.Sanity / 100 : .2f, fear = Haunting.I ? Haunting.I.Fear : 0, beat = Haunting.I ? Haunting.I.Pulse : 0; Gfx.Mood(NightVision, dead, mad, fear, beat);
         }
 
         // ---------- menus ----------
@@ -117,7 +117,7 @@ namespace Phasmo
         void DrawPlay()
         {
             var me = match ? match.Me : null; if (me == null) return; var p = Player.I; var v = VoiceChat.I;
-            if (!me.Alive) { float a = dieT < 0 ? 0 : dieT < 2.6f ? 1 : Mathf.Clamp01(1 - (dieT - 2.6f) / 2.5f); if (a > 0) Box(-400, -200, 2720, 1480, new Color(.03f, 0, 0, a)); if (dieT > 1.2f && dieT < 5) Text("You're one of them now.", 460, 540, 1000, 60, new Color(.72f, .09f, .06f, a), null, TextAnchor.MiddleCenter); if (dieT > 5) Text("Only the dead can hear you.", 460, 1010, 1000, 28, Dim, null, TextAnchor.MiddleCenter); }
+            if (!me.Alive) { float a = dieT < DeathScene.Length ? 0 : dieT < 3.2f ? 1 : Mathf.Clamp01(1 - (dieT - 3.2f) / 2.5f); /* its face first, then the dark */ if (a > 0) Box(-400, -200, 2720, 1480, new Color(.03f, 0, 0, a)); if (dieT > DeathScene.Length + .2f && dieT < 5.4f) Text("You're one of them now.", 460, 540, 1000, 60, new Color(.72f, .09f, .06f, a), null, TextAnchor.MiddleCenter); if (dieT > 5) Text("Only the dead can hear you.", 460, 1010, 1000, 28, Dim, null, TextAnchor.MiddleCenter); }
             if (NightVision) { Text("REC", 150, 90, 200, 36, Mathf.Repeat(Time.time, 1) < .5f ? Red : Dim); Text(TimeSpan.FromSeconds(match.Clock).ToString(@"hh\:mm\:ss"), 1540, 90, 300, 36, Bone); foreach (var (x, y, w, h) in new[] { (110, 70, 70, 3), (110, 70, 3, 70), (1740, 70, 70, 3), (1807, 70, 3, 70), (110, 1007, 70, 3), (110, 940, 3, 70), (1740, 1007, 70, 3), (1807, 940, 3, 70) }) Box(x, y, w, h, Dim); }
             if (!Busy && me.Alive) { GUI.color = new Color(1, 1, 1, p.Aim ? .95f : .34f); float s = p.Aim ? 9 : 5; GUI.DrawTexture(new Rect(960 - s / 2, 540 - s / 2, s, s), soft); GUI.color = Color.white; if (p.Aim) Text("A   " + Prompt(p), 660, 616, 600, 32, Bone, null, TextAnchor.MiddleCenter); if (p.Hiding >= 0) Text(v.Level > .22f ? "It can hear you." : "Stay quiet.   A   get out", 460, 880, 1000, 32, v.Level > .22f ? Red : Dim, null, TextAnchor.MiddleCenter); }
             if (v.Sending || Pad.Walkie) { Box(120, 992, 220, 5, new Color(1, 1, 1, .12f)); Box(120, 992, 220 * v.Level, 5, v.Level > .22f && match.Hunting ? Red : Bone); if (Pad.Walkie) Text("Walkie on", 120, 948, 300, 26, Bone); } if (!v.MicOk && match.Clock < 25) Text(v.Problem, 120, 1010, 700, 24, Red);

@@ -166,7 +166,7 @@ namespace Phasmo.Core
             Pace(dt, s, team); if (Mood != Mood.Haunting) return;
             if (humAt > 0) { humAt -= dt; if (humAt <= 0) Warn(4); return; }
             if (!anyIn || Clock < Rules.Grace || cooldown > 0 || team > HuntThreshold) return;
-            if (rng.NextDouble() > dt / 14) return;                                // on average every 14 seconds once it is able
+            if (rng.NextDouble() > dt / (Pacing == Beat.Quiet ? 40 : 14)) return;   // rarely out of a quiet stretch, often as the tension peaks
             if (Is("Burned") && s.Candles.Any(c => P.Dist(c, Pos) < 4)) { cooldown = 10; return; }
             foreach (var w in s.Wards) if (P.Dist(w, Pos) < 3.2f && usedWards.Add(w)) { cooldown = 25; Emit(Act.Repelled, w, "ward"); return; }
             if (Is("Hollow Child")) { humAt = 6; Emit(Act.Hum, Pos); return; }
