@@ -20,6 +20,7 @@ static class EvidenceTests
 
         Wards(ok, house, nav);
 
+        misplaced = flips = 0;
         // Standard terms, then the hardest ones, which may hold a clue back.
         foreach (var terms in new[] { -1, Difficulty.Presets.Count - 1 })
             foreach (var type in GhostBook.All)
@@ -35,6 +36,7 @@ static class EvidenceTests
                 ok(wrong == null, $"{type.Name} is identifiable with the gear ({(terms < 0 ? "standard" : "hardest terms")}): {wrong}");
                 if (terms < 0) ok(slowest < 600, $"{type.Name} gives everything up inside ten minutes ({(slowest > 9000 ? "never" : slowest.ToString("0") + "s")})");
             }
+        ok(flips > 0 && misplaced == 0, $"a flipped light surges at its own switch ({misplaced} of {flips} did not)");
     }
 
     static void Wards(Action<bool, string> ok, House house, NavGrid nav)
@@ -62,6 +64,7 @@ static class EvidenceTests
     }
 
     /// <summary>Returns when the last expected clue was read, and everything the tools ever showed.</summary>
+    static int flips, misplaced;
     static float Investigate(GhostBrain b, House house, NavGrid nav, int seed, HashSet<Evidence> want, out HashSet<Evidence> got)
     {
         const float Dt = .2f, Speed = 2;
@@ -81,6 +84,7 @@ static class EvidenceTests
                 if (e.Act == Act.Speak) found.Add(Evidence.SpiritVoice);
                 if (e.Act == Act.Writing) found.Add(Evidence.GraveScript);
                 if (e.Act == Act.Handprint) prints.Add((e.At, t + 60));
+                if (e.Act == Act.LightFlip) { flips++; if (!house.lights.Any(l => l.room == e.Word && l.sx == e.At.x && l.sz == e.At.z)) misplaced++; }
                 // Go and look at whatever just happened, as a player would.
                 if (e.Act == Act.Handprint || e.Act == Act.DoorMove || e.Act == Act.LightFlip || e.Act == Act.LightOut || e.Act == Act.Throw || e.Act == Act.Writing || e.Act == Act.TapOn || e.Act == Act.Speak) { goal = e.At; goalAge = 0; repath = 0; }
             }

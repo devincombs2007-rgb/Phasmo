@@ -115,7 +115,7 @@ namespace Phasmo.Core
             switch (Type.Name)
             {
                 case "Haint": if (Chance(30)) { Emit(Act.Rap, Pos); return true; } break;                                  // always three knocks
-                case "Coal Man": if (Chance(30)) { Disturb(Pos); Emit(Act.LightOut, Pos); return true; } break;            // lights only ever go out
+                case "Coal Man": if (Chance(30)) { FlipLight(); return true; } break;            // lights only ever go out
                 case "Crooked Man": if (Chance(28)) { Emit(Act.Scratch, Pos, "high"); return true; } break;                // claw marks above head height
                 case "Burned": if (Chance(22)) { Emit(Act.Scratch, Pos, "burn"); return true; } break;
                 case "Hollow Child": if (Chance(30)) { if (Chance(50)) Emit(Act.Footsteps, Pos, "child"); else { Disturb(Pos); Emit(Act.Throw, Pos, "toy"); } return true; } break;

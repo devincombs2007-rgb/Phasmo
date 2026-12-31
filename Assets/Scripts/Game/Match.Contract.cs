@@ -21,6 +21,18 @@ namespace Phasmo
         /// <summary>Host: the best of each tool anyone who is here owns.</summary>
         string CrewKit() => JobSetup.PackKit(JobSetup.Best(kits.Where(k => k.Key != MeId && Mates.ContainsKey(k.Key)).Select(k => k.Value).Append(MyKit())));
 
+        /// <summary>Host: a player walking in halfway may own better tools than anyone who set out. The van gets those too.</summary>
+        void Upgrade(int[] theirs)
+        {
+            var best = JobSetup.Best(new[] { kit, theirs }); if (!best.SequenceEqual(kit)) Emit(new Fx { K = Msg.Kit, S = JobSetup.PackKit(best) });
+        }
+        void TakeKit(string packed) { kit = JobSetup.ReadKit(packed); Known?.Equip(kit); }
+
+        /// <summary>The sheet this job was taken from, the same on every machine. Null if it didn't come off the board.</summary>
+        public Phasmo.Core.Posting Contract;
+        Fx ContractFx() => new Fx { K = Msg.Contract, A = BoardSeed, B = Posting };
+        void TakeContract(int board, int pick) { var sheets = JobSources.Current.For(board); Contract = pick >= 0 && pick < sheets.Count ? sheets[pick] : null; }
+
         GhostBrain Prepare(World w, int seed)
         {
             var rules = Terms.ToRules(); var brain = new GhostBrain(w.House, w.Nav, rules, seed); brain.Agree(Terms, seed); brain.Equip(kit);

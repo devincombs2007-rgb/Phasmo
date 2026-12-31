@@ -8,7 +8,7 @@ using UnityEngine;
 using NetLink = Phasmo.Core.Net;
 namespace Phasmo
 {
-    public enum Msg : byte { Take, Drop, Use, Door, Light, Fuse, Say, Hide, Leave, Guess, /* host only: */ Names, Start, Item, DoorSet, LightSet, Power, Ghost, Dead, Results, Toast, Did, Goals, /* client: */ Ready, Shot, Gadget, /* later additions, host only: */ Sky, Bolt, Curse, Recap }
+    public enum Msg : byte { Take, Drop, Use, Door, Light, Fuse, Say, Hide, Leave, Guess, /* host only: */ Names, Start, Item, DoorSet, LightSet, Power, Ghost, Dead, Results, Toast, Did, Goals, /* client: */ Ready, Shot, Gadget, /* later additions, host only: */ Sky, Bolt, Curse, Recap, Kit, Contract }
     public struct Fx { public Msg K; public int A, B; public float X, Y, Z, W; public string S; }
 
     public class Item { public int Id, Holder = -1; public Gear Kind; public bool On, Spent; public Vector3 Pos; public float Yaw; public ItemView View; }
@@ -142,7 +142,7 @@ namespace Phasmo
             switch (e.Act)
             {
                 case Act.DoorMove: int d = w.Doors.FindIndex(v => v.Def.name == e.Word); if (d >= 0) Emit(new Fx { K = Msg.DoorSet, A = d, X = Mathf.Clamp01(w.Doors[d].Open > .5f ? UnityEngine.Random.Range(0, .4f) : UnityEngine.Random.Range(.3f, 1f)), B = 1 }); break;
-                case Act.LightFlip: var r = w.House.RoomAt(e.At.x, e.At.z); int l = w.Lights.FindIndex(v => v.Room == r); if (l >= 0) Emit(new Fx { K = Msg.LightSet, A = l, B = w.Lights[l].On ? 0 : 1 }); break;
+                case Act.LightFlip: var r = RoomOf(e); int l = w.Lights.FindIndex(v => v.Room == r); if (l >= 0) Emit(new Fx { K = Msg.LightSet, A = l, B = w.Lights[l].On ? 0 : 1 }); break;
                 case Act.PowerCut: Emit(new Fx { K = Msg.Power, A = 0 }); break;
                 case Act.CandleOut: var c = Items.Where(i => i.Kind == Gear.Candle && i.On).OrderBy(i => ((i.Holder >= 0 && Mates.TryGetValue(i.Holder, out var hm) ? hm.Pos : i.Pos) - at).sqrMagnitude).FirstOrDefault(); if (c != null) { c.On = false; SendItem(c); } break;
                 case Act.SaltStep: Trodden(at); break;
@@ -169,13 +169,14 @@ namespace Phasmo
                 case Msg.Goals: if (!Hosting && Goals != null) Goals.Unpack(f.S); break;
                 case Msg.Sky: TakeSky((WeatherKind)f.A, f.X, f.Y, f.Z, f.W); break; case Msg.Bolt: if (skies) skies.Strike(f.W); break;
                 case Msg.Recap: Story = Recap.FromText(f.S); break; case Msg.Curse: ApplyCurse(f); break;
+                case Msg.Kit: TakeKit(f.S); break; case Msg.Contract: TakeContract(f.A, f.B); break; case Msg.Guess: if (!Hosting) App.I.Recall(f.A); break;
                 case Msg.Shot: ApplyShot(f); break; case Msg.Gadget: ApplyGadget(f); break;
                 case Msg.Item: { var i = Items[f.A]; bool was = i.On; int old = i.Holder; i.Holder = (f.B & 63) - 1; i.On = (f.B & 64) != 0; i.Spent = (f.B & 128) != 0; i.Pos = new Vector3(f.X, f.Y, f.Z); i.Yaw = f.W; i.View.Changed(old, was); break; }
                 case Msg.DoorSet: { var d = w.Doors[f.A]; if (d.Pivot == null) break; bool shut = f.X < .1f && d.Open > .1f; d.Open = f.X; if (f.W == 0) Art.Play(f.B == 2 || shut && f.B == 1 ? "slam" : shut ? "latch" : "creak", d.Pivot.position + Vector3.up, f.B == 0 ? .5f : .8f, 14, UnityEngine.Random.Range(.85f, 1.1f)); break; }
                 case Msg.LightSet: { var l = w.Lights[f.A]; l.On = f.B != 0; if (f.W == 0) Art.Play("switch", l.Switch.position, .7f, 8); break; }
                 case Msg.Power: w.Power = f.A != 0; if (f.W == 0) Art.Play("breaker", new Vector3(w.House.fuseX, 1.5f, w.House.fuseZ), 1, 30); break;
                 case Msg.Hide: if (f.A >= 0 && f.A < w.Hides.Count) { w.Hides[f.A].Open = 1; Art.Play("creak", w.Hides[f.A].Inside + Vector3.up, .35f, 8, 1.3f); } break;
-                case Msg.Ghost: { var e = new Happening { Act = (Act)f.A, Target = f.B, At = new P(f.X, f.Z), Word = f.S, Clue = f.W > 0, Voice = -1 }; if (e.Act == Act.WarnHunt || e.Act == Act.StartHunt) Hunting = true; if (e.Act == Act.EndHunt) { Hunting = false; CallBack(); } if (e.Act == Act.Handprint) Prints[w.Doors.FindIndex(d => d.Def.name == e.Word)] = Time.time + 120; Ghost.React(e, Mathf.RoundToInt(f.Y)); OnGhost?.Invoke(e); break; }
+                case Msg.Ghost: { var e = new Happening { Act = (Act)f.A, Target = f.B, At = new P(f.X, f.Z), Word = f.S, Clue = f.W > 0, Voice = -1 }; if (e.Act == Act.WarnHunt || e.Act == Act.StartHunt) Hunting = true; if (e.Act == Act.EndHunt) { Hunting = false; CallBack(); } if (e.Act == Act.Handprint) Prints[w.Doors.FindIndex(d => d.Def.name == e.Word)] = Time.time + 120; Ghost.React(e, Mathf.RoundToInt(f.Y)); if (f.Y >= 0) OnGhost?.Invoke(e); break; }
                 case Msg.Dead: if (Mates.TryGetValue(f.A, out var v)) { v.Alive = false; if (f.A == MeId) Player.I.Die(); else if (f.W > 0) { if (v.View) Destroy(v.View.gameObject); v.View = null; } else { Art.Play("kill", v.Pos + Vector3.up, 1, 30); Toast(v.Name + " stopped answering."); } } break;
                 case Msg.Results: { Over = true; OverAt = Time.time; Hunting = false; Stolen.Wipe(); var q = f.S.Split('\t'); Truth = q[0]; foreach (var g in q[1].Split(',')) { var a = g.Split(':'); if (Mates.TryGetValue(int.Parse(a[0]), out var m)) m.Guess = int.Parse(a[1]); } App.I.ShowResults(f.A); break; }
                 case Msg.Toast: if (f.A == -2) { if (!Hosting) { App.I.FollowToLobby(); } break; } if (f.A < 0 || f.A == MeId) Toast(f.S); break;

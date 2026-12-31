@@ -23,8 +23,12 @@ namespace Phasmo.Core
             int n = Is("Haint") ? 3 : Math.Max(1, asked); if (later.Exists(l => l.e.Act == Act.Knock || l.e.Act == Act.Rap)) return;
             Soon(Rnd(.9f, 2), n == 1 ? Act.Knock : Act.Rap, Pos, n == 1 ? null : n.ToString(CultureInfo.InvariantCulture));
         }
-        /// <summary>The Coal Man never turns a light on.</summary>
-        void FlipLight() { Disturb(Pos); Emit(Is("Coal Man") ? Act.LightOut : Act.LightFlip, Pos); }
+        /// <summary>The switch in the room it's in. The reading spikes at the switch, and Word says which room's light. The Coal Man never turns one on.</summary>
+        void FlipLight()
+        {
+            var r = house.RoomAt(Pos.x, Pos.z); var lamp = r == null ? null : house.lights.FirstOrDefault(l => l.room == r.name);
+            var at = lamp == null ? Pos : new P(lamp.sx, lamp.sz); Disturb(at); Emit(Is("Coal Man") ? Act.LightOut : Act.LightFlip, at, r?.name);
+        }
 
         /// <summary>A light turned on in its room, a door shut in its face, a camera flash: now and then it answers.</summary>
         public void Noticed(Deed deed, P at, string name = null)

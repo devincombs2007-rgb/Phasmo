@@ -13,7 +13,7 @@ namespace Phasmo
     public partial class App
     {
         enum Den { Walk, Board, Gear, Trophies, Crew, Games }
-        Den den; int gearPick, gamePick; Career career; Posting contract; int contractBonus; bool booked;
+        Den den; int gearPick, gamePick; Career career; int contractBonus; bool booked;
         public bool ImReady => ready;
         public string Standing => "$" + money + "      level " + (career ?? (career = Career.Load(PlayerPrefs.GetString("career", "")))).Level;
         bool HideoutOpen => Hideout.Open;
@@ -32,18 +32,14 @@ namespace Phasmo
             }
             if (want && h == null) OpenHideout();
             h = Hideout.I; if (h == null) return;
-            if (match.Hosting)
-            {
-                if (h.Postings.Count > 0) { contract = h.Postings[Mathf.Clamp(match.Posting, 0, h.Postings.Count - 1)]; match.NextSeed = contract.NightSeed; }
-            }
-            else if (match.BoardHeard && h.Postings.Count > 0) contract = h.Postings[Mathf.Clamp(match.Posting, 0, h.Postings.Count - 1)];
+            if (match.Hosting && h.Postings.Count > 0) match.NextSeed = h.Postings[Mathf.Clamp(match.Posting, 0, h.Postings.Count - 1)].NightSeed;
             h.Free = den == Den.Walk && card == null && confirm == null && keys == null && panel == Panel.None && freed != Time.frameCount;
             Cursor.lockState = den == Den.Crew || keys != null || panel != Panel.None ? CursorLockMode.None : CursorLockMode.Locked;
             drone.volume = Mathf.Min(drone.volume, .1f * Prefs.S.Ambience);
         }
         void OpenHideout()
         {
-            var h = Hideout.Create(match); den = Den.Walk; contract = null; contractBonus = 0; career = null;
+            var h = Hideout.Create(match); den = Den.Walk; contractBonus = 0; career = null;
             if (match.Hosting)
             {
                 int seed = PlayerPrefs.GetInt("board_seed", 0);
@@ -65,7 +61,7 @@ namespace Phasmo
                 case Den.Walk:
                     if (nav.Start) To(Den.Crew);
                     else if (Pad.Up) { gamePick = 0; To(Den.Games); }
-                    else if (nav.Ok && h.InHand == null) { if (h.Looking == Hideout.Spot.Games) { gamePick = 0; To(Den.Games); } else if (h.Looking == Hideout.Spot.Board) To(Den.Board); else if (h.Looking == Hideout.Spot.Gear) To(Den.Gear); else if (h.Looking == Hideout.Spot.Trophies) To(Den.Trophies); }
+                    else if ((nav.Ok || Pad.Interact) && h.InHand == null) { if (h.Looking == Hideout.Spot.Games) { gamePick = 0; To(Den.Games); } else if (h.Looking == Hideout.Spot.Board) To(Den.Board); else if (h.Looking == Hideout.Spot.Gear) To(Den.Gear); else if (h.Looking == Hideout.Spot.Trophies) To(Den.Trophies); }
                     return true;
                 case Den.Board:
                     if (nav.Back || nav.Start) { To(Den.Walk); return true; }
@@ -101,7 +97,7 @@ namespace Phasmo
         {
             if (booked || match == null || match.Me == null) return; booked = true;
             bool right = guess == resultType, allOut = match.Mates.Values.All(m => m.Alive), side = match.Goals != null && match.Goals.List.All(g => g.Done);
-            contractBonus = contract?.Earned(right, allOut, side) ?? 0;
+            contractBonus = match.Contract?.Earned(right, allOut, side, match.Difficulty) ?? 0;
             var shots = match.Album.Shots.Where(s => s.What != Subject.Nothing).ToList();
             Settle(right, shots.Count);
             var book = TrophyBook.Load(PlayerPrefs.GetString("trophies", ""));
@@ -109,7 +105,6 @@ namespace Phasmo
             foreach (var s in shots) book.AddPhoto(PhotoBook.Title(s.What), s.Stars, s.Pay, match.Mates.TryGetValue(s.Player, out var by) ? by.Name : "the crew");
             PlayerPrefs.SetString("trophies", book.Save());
             PlayerPrefs.SetInt("board_seed", UnityEngine.Random.Range(1, int.MaxValue)); PlayerPrefs.Save();
-            contract = null;
         }
 
         // ---------- drawing ----------
@@ -140,8 +135,14 @@ namespace Phasmo
                 Ui.Text(m.Id == 0 ? "host" : on ? "ready" : "", 138 + Ui.Width(m.Name, 30, Hand) + 18, y + 4, 200, 24, on ? Ui.Green : Ui.Dim);
                 y += 44;
             }
-            if (net != null && net.Hosting) Ui.Text("Friends on your network can Join: " + NetLink.LocalAddress(), 1024, 60, 800, 26, Ui.Dim, null, TextAnchor.UpperRight);
-            if (net != null && mates.Count < NetLink.MaxPlayers && net.Hosting) Ui.Text((NetLink.MaxPlayers - mates.Count) + " open seats", 1024, 96, 800, 26, Ui.Dim, null, TextAnchor.UpperRight);
+            // Not while a game's scoreboard is up: it sits where these lines run.
+            if (net != null && net.Hosting && h.Game.Mode == HoopMode.Free)
+            {
+                var ip = NetLink.LocalAddress(); bool on = Online(ip);
+                Ui.Text(on ? "Same home network: Join a game, or type " + ip : "Not on a network, so nobody can join", 1024, 60, 800, 26, on ? Ui.Dim : Ui.Red, null, TextAnchor.UpperRight);
+                if (on) Ui.Text("From elsewhere: forward UDP " + NetLink.Port + ", give your public address", 1024, 92, 800, 26, Ui.Dim, null, TextAnchor.UpperRight);
+                if (mates.Count < NetLink.MaxPlayers) Ui.Text((NetLink.MaxPlayers - mates.Count) + " open seats", 1324, 124, 500, 26, Ui.Dim, null, TextAnchor.UpperRight);
+            }
 
             var ball = h.InHand;
             Ui.Dot(960, 540, 8, Ui.Dim);
@@ -196,7 +197,7 @@ namespace Phasmo
                 float y = Ui.Para(p.Client, x + 26, 272, 460, 30, Ui.Ink, Hand, false) + 8;
                 y = Ui.Para(p.Place, x + 26, y, 460, 24, Ui.Pencil, null, false) + 20;
                 Ui.Para("\"" + p.Call + "\"", x + 26, y, 460, 32, Ui.Ink, Hand, false);
-                Ui.Text("$" + p.BonusPay + " extra: " + p.BonusText, x + 26, 640, 460, 24, Ui.Ink, null, TextAnchor.UpperLeft, false);
+                Ui.Text("$" + (on ? p.PayAt(match.Crew.Difficulty) : p.BonusPay) + " extra: " + p.BonusText, x + 26, 640, 460, 24, Ui.Ink, null, TextAnchor.UpperLeft, false);
                 Ui.Text(JobSetup.Terms(p.Difficulty).Name + "      " + JobSetup.Name(JobSetup.Forecast(p.NightSeed)), x + 26, 706, 460, 24, Ui.Pencil, null, TextAnchor.UpperLeft, false);
             }
             if (!posted) Ui.Centre("Waiting for the host's board...", 480, 30, Ui.Dim);

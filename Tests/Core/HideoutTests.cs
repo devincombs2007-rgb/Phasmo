@@ -139,7 +139,12 @@ static class HideoutTests
         ok(a.Select(p => p.NightSeed).Intersect(z.Select(p => p.NightSeed)).Count() == 0, "another seed, other nights");
         ok(a.Select(p => p.Client).Distinct().Count() == 3 && a.All(p => p.NightSeed > 0 && p.Difficulty >= 0 && p.Difficulty < Rules.All.Length && p.BonusPay > 0), "three different, sensible sheets");
         var p0 = new Posting { Bonus = BonusRule.EveryoneOut, BonusPay = 40 };
-        ok(p0.Earned(false, true, false) == 40 && p0.Earned(true, false, true) == 0, "bonus only for its own condition");
+        ok(p0.Earned(false, true, false, p0.Difficulty) == 40 && p0.Earned(true, false, true, p0.Difficulty) == 0, "bonus only for its own condition");
+        foreach (var source in new IPostingSource[] { new HousePostings(), new ContractBoard() })
+        {
+            var sheet = source.For(12345)[2]; int own = sheet.Difficulty;
+            ok(sheet.PayAt(own) == sheet.BonusPay && sheet.PayAt(0) < sheet.PayAt(1) && sheet.PayAt(1) < sheet.PayAt(3) && sheet.PayAt(0) > 0, "the bonus follows the difficulty the job is run at (" + source.GetType().Name + ")");
+        }
     }
 
     static void Trophies(Action<bool, string> ok)

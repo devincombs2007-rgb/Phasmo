@@ -14,9 +14,13 @@ namespace Phasmo.Core
         public int NightSeed;
         public int Difficulty = 1, BonusPay;
         public BonusRule Bonus;
+        /// <summary>What each step of difficulty is worth in bonus pay.</summary>
+        public int PerStep;
 
-        public int Earned(bool right, bool everyoneOut, bool everySideJob) =>
-            Bonus == BonusRule.EveryoneOut && everyoneOut || Bonus == BonusRule.EverySideJob && everySideJob || Bonus == BonusRule.NameIt && right ? Math.Max(0, BonusPay) : 0;
+        /// <summary>The extra on offer at the difficulty the job is really run at. The host may pick another than the sheet's own.</summary>
+        public int PayAt(int difficulty) => Math.Max(0, BonusPay + (difficulty - Difficulty) * PerStep);
+        public int Earned(bool right, bool everyoneOut, bool everySideJob, int difficulty) =>
+            Bonus == BonusRule.EveryoneOut && everyoneOut || Bonus == BonusRule.EverySideJob && everySideJob || Bonus == BonusRule.NameIt && right ? PayAt(difficulty) : 0;
     }
 
     /// <summary>
@@ -53,7 +57,7 @@ namespace Phasmo.Core
                 var bonus = (BonusRule)(1 + (i + (int)((uint)boardSeed % 3)) % 3);
                 list.Add(new Posting
                 {
-                    Client = Clients[clients[i]], Place = Places[places[i]], Call = Calls[calls[i]], NightSeed = rng.Next(1, int.MaxValue), Difficulty = i,
+                    Client = Clients[clients[i]], Place = Places[places[i]], Call = Calls[calls[i]], NightSeed = rng.Next(1, int.MaxValue), Difficulty = i, PerStep = 10,
                     Bonus = bonus, BonusPay = (bonus == BonusRule.EverySideJob ? 50 : bonus == BonusRule.EveryoneOut ? 35 : 25) + i * 10,
                     BonusText = bonus == BonusRule.EverySideJob ? "Finish every side job" : bonus == BonusRule.EveryoneOut ? "Bring everyone home alive" : "Name the right thing"
                 });

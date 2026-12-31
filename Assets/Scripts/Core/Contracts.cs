@@ -53,7 +53,7 @@ namespace Phasmo.Core
                 list.Add(new Posting
                 {
                     Client = Clients[clients[i]], Place = Places[places[i]], Call = Briefings[calls[i]],
-                    NightSeed = rng.Next(1, int.MaxValue), Difficulty = hard, Bonus = bonus,
+                    NightSeed = rng.Next(1, int.MaxValue), Difficulty = hard, Bonus = bonus, PerStep = 15,
                     BonusPay = (bonus == BonusRule.EverySideJob ? 50 : bonus == BonusRule.EveryoneOut ? 35 : 25) + hard * 15,
                     BonusText = bonus == BonusRule.EverySideJob ? "Finish every side job" : bonus == BonusRule.EveryoneOut ? "Bring everyone home alive" : "Name the right thing"
                 });

@@ -22,6 +22,7 @@ namespace Phasmo
             if (!Hosting || Running) return; jobSeed = NextSeed > 0 ? NextSeed : UnityEngine.Random.Range(1, int.MaxValue); NextSeed = 0; var start = new Fx { K = Msg.Start, A = jobSeed, B = difficulty, S = CrewKit() };
             inJob.Clear(); inJob.Add(MeId); if (Net != null) foreach (var id in Mates.Keys) if (ready.Contains(id)) { inJob.Add(id); Net.Send(Pack(start), true, id); }
             Apply(start);                               // anyone not ready yet is caught up the moment they are
+            if (BoardSeed != 0) Emit(ContractFx());
         }
 
         /// <summary>A client says it is sitting in the lobby until the host answers with a job. Repeated once a second, so nothing depends on timing.</summary>
@@ -32,14 +33,14 @@ namespace Phasmo
         void ClientReady(int id)
         {
             if (!Hosting || id == MeId) return; if (!Running) { ready.Add(id); return; }
-            if (!Over && inJob.Add(id)) CatchUp(id);
+            if (!Over && inJob.Add(id)) { if (kits.TryGetValue(id, out var theirs)) Upgrade(theirs); CatchUp(id); }
         }
 
         /// <summary>Everything that has happened so far, for one player walking in halfway through.</summary>
         void CatchUp(int to)
         {
             var w = World.I; void Tell(Fx f) => Net.Send(Pack(f), true, to);
-            Fx Seen(Act a, P at, string word = null) => new Fx { K = Msg.Ghost, A = (int)a, B = -1, X = at.x, Z = at.z, W = 1, S = word };
+            Fx Seen(Act a, P at, string word = null) => new Fx { K = Msg.Ghost, A = (int)a, B = -1, X = at.x, Y = -1, Z = at.z, W = 1, S = word };
             Tell(new Fx { K = Msg.Start, A = jobSeed, B = Difficulty, X = Clock, S = JobSetup.PackKit(kit) });
             Tell(new Fx { K = Msg.Power, A = w.Power ? 1 : 0, W = 1 });
             for (int i = 0; i < w.Doors.Count; i++) if (!w.Doors[i].Def.arch && w.Doors[i].Open > .01f) Tell(new Fx { K = Msg.DoorSet, A = i, X = w.Doors[i].Open, W = 1 });
@@ -51,6 +52,8 @@ namespace Phasmo
             if (Brain.Mood == Mood.Hunting) Tell(Seen(Act.StartHunt, Brain.Pos)); else if (Brain.Mood == Mood.Warning) Tell(Seen(Act.WarnHunt, Brain.Pos));
             if (Goals != null) Tell(new Fx { K = Msg.Goals, S = Goals.Pack() });
             Tell(SkyFx()); CurioCatchUp(to); CatchUpGear(to);
+            if (Contract != null) Tell(ContractFx());
+            if (Mates.TryGetValue(to, out var them) && them.Guess >= 0) Tell(new Fx { K = Msg.Guess, A = them.Guess });   // someone coming back keeps the answer they circled
         }
 
         void Joined(int id, string n)

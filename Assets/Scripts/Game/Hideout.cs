@@ -341,7 +341,7 @@ namespace Phasmo
             for (int i = 0; i < room.Sheets.Length; i++)
             {
                 var p = posted && i < Postings.Count ? Postings[i] : null;
-                room.Sheets[i].text = p == null ? "" : Wrap(p.Client, 22) + "\n\n" + Wrap(p.Place, 22) + "\n\n" + Wrap("\"" + p.Call + "\"", 22) + "\n\n" + Wrap("$" + p.BonusPay + " extra: " + p.BonusText, 22) + "\n" + Wrap(JobSetup.Terms(p.Difficulty).Name + ", " + JobSetup.Name(JobSetup.Forecast(p.NightSeed)).ToLowerInvariant(), 22);
+                room.Sheets[i].text = p == null ? "" : Wrap(p.Client, 22) + "\n\n" + Wrap(p.Place, 22) + "\n\n" + Wrap("\"" + p.Call + "\"", 22) + "\n\n" + Wrap("$" + (i == Mathf.Clamp(M.Posting, 0, 2) ? p.PayAt(M.Crew.Difficulty) : p.BonusPay) + " extra: " + p.BonusText, 22) + "\n" + Wrap(JobSetup.Terms(p.Difficulty).Name + ", " + JobSetup.Name(JobSetup.Forecast(p.NightSeed)).ToLowerInvariant(), 22);
             }
             room.Picked.gameObject.SetActive(posted); room.Picked.localPosition = new Vector3((Mathf.Clamp(M.Posting, 0, 2) - 1) * .98f, 0, 0);
 
