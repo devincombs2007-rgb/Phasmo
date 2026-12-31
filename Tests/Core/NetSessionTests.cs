@@ -46,7 +46,7 @@ static class NetSessionTests
     static void Names(Action<bool, string> ok)
     {
         ok(Net.Tidy(null) == "Player" && Net.Tidy("  \t\n ") == "Player" && Net.Tidy("a\tb\nc") == "abc" && Net.Tidy(new string('x', 40)).Length == Net.MaxName, "names are made safe");
-        using var host = Net.Host("Dev", 47810); var at = Net.Address("127.0.0.1:47810");
+        using var host = Net.Host("Dev", 0); var at = new IPEndPoint(IPAddress.Loopback, host.ListenPort);
         var names = new List<string>(); host.Joined += (id, n) => names.Add(n);
         using var a = Net.Client("Dev"); using var b = Net.Client("Dev"); a.Join(at); Spin(1500, () => a.Connected, host.Poll, a.Poll); b.Join(at); Spin(1500, () => b.Connected, host.Poll, b.Poll);
         ok(names.SequenceEqual(new[] { "Dev 2", "Dev 3" }), "two players can't share a name: " + string.Join(",", names));
@@ -59,8 +59,8 @@ static class NetSessionTests
 
     static void Latest(Action<bool, string> ok)
     {
-        var at = new IPEndPoint(IPAddress.Loopback, 47811);
-        using var host = Net.Host("Dev", at.Port); using var wire = new Wire(at); using var c = Net.Client("P");
+        using var host = Net.Host("Dev", 0); var at = new IPEndPoint(IPAddress.Loopback, host.ListenPort);
+        using var wire = new Wire(at); using var c = Net.Client("P");
         var rng = new Random(9); int dropped = 0; bool rough = false;
         wire.Fate = (d, toHost) => { if (!rough) return 0; if (rng.Next(100) < 25) { dropped++; return null; } return rng.Next(120); };
         var seen = new List<int>(); c.Got += (id, d) => { if (d.Length == 2) seen.Add(d[0] | d[1] << 8); };
@@ -74,8 +74,8 @@ static class NetSessionTests
 
     static void Leaving(Action<bool, string> ok)
     {
-        var at = new IPEndPoint(IPAddress.Loopback, 47812);
-        var host = Net.Host("Dev", at.Port); using var wire = new Wire(at); using var c = Net.Client("P");
+        var host = Net.Host("Dev", 0); var at = new IPEndPoint(IPAddress.Loopback, host.ListenPort);
+        using var wire = new Wire(at); using var c = Net.Client("P");
         int byes = 0; int left = -1; bool quiet = true; c.Left += id => left = id;
         // Lose the first goodbye. Byte 4 is the packet kind; 8 is Bye.
         wire.Fate = (d, toHost) => !toHost && d.Length > 4 && d[4] == 8 && byes++ == 0 ? null : (int?)0;
@@ -86,8 +86,8 @@ static class NetSessionTests
 
     static void Forgotten(Action<bool, string> ok)
     {
-        var at = new IPEndPoint(IPAddress.Loopback, 47813);
-        var host = Net.Host("Dev", at.Port); using var c = Net.Client("P"); bool left = false; c.Left += id => left = true;
+        var host = Net.Host("Dev", 0); var at = new IPEndPoint(IPAddress.Loopback, host.ListenPort);
+        using var c = Net.Client("P"); bool left = false; c.Left += id => left = true;
         c.Join(at); ok(Spin(2000, () => c.Connected, host.Poll, c.Poll), "joined before the host forgets");
         // The host comes back on the same address with no memory of this player: its goodbye never got out.
         var sock = typeof(Net).GetField("sock", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);

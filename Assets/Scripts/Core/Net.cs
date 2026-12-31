@@ -31,6 +31,7 @@ namespace Phasmo.Core
         /// <summary>A bad packet, or a handler that threw on one. Polling carries on.</summary>
         public event Action<Exception> Error;
         double Now => sw.Elapsed.TotalSeconds;
+        public int ListenPort => ((IPEndPoint)sock.LocalEndPoint).Port;
 
         Net(int port)
         {
