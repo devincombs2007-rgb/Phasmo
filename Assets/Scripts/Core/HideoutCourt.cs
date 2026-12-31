@@ -81,6 +81,10 @@ namespace Phasmo.Core
         public BallState State;
         public H3 Pos, Vel;
         public bool Scored, Touched; public float Distance, Idle, Age, Pending;
+        /// <summary>Shot and not yet picked up again: a rebound you can catch.</summary>
+        public bool Live;
+        /// <summary>The game is waiting to see this one come down; taken from the gold ring.</summary>
+        public bool Counts, Money; public int Round;
     }
     public class Line { public int Makes, Tries, Streak, BestStreak, Points, DartSum, DartCount, LastRound, BestRound; public float Longest; }
     public struct Stuck { public int Player, Points, Ring; public float X, Y; }
@@ -101,6 +105,11 @@ namespace Phasmo.Core
         public readonly Dictionary<int, Line> Lines = new Dictionary<int, Line>();
         public readonly List<Stuck> Darts = new List<Stuck>();
         public readonly List<CourtEvent> Events = new List<CourtEvent>();
+        public readonly HoopGame Game = new HoopGame();
+        /// <summary>Who is in the barn, as last told to Keep.</summary>
+        readonly HashSet<int> here = new HashSet<int>();
+        /// <summary>Balls owed to players in a game, and the seconds until they're handed over.</summary>
+        readonly Dictionary<int, float> due = new Dictionary<int, float>();
         public bool Authority = true;
         float spare;
 
@@ -128,19 +137,27 @@ namespace Phasmo.Core
             if ((uint)ball >= Balls || HeldBy(player) != null) return false; var b = Ball[ball];
             if (b.State == BallState.Held || (b.Pos - feet).Flat > Reach + .6f) return false;
             if (b.Shooter >= 0 && !b.Scored) Missed(b);             // caught before it came down
-            b.State = BallState.Held; b.Holder = player; b.Shooter = -1; b.Vel = default; b.Idle = 0; return true;
+            b.State = BallState.Held; b.Holder = player; b.Shooter = -1; b.Vel = default; b.Idle = 0; b.Live = false; return true;
         }
         public bool Drop(int player, H3 feet)
         {
             var b = HeldBy(player); if (b == null) return false;
-            b.State = BallState.Loose; b.Holder = -1; b.Shooter = -1; b.Pos = Inside(new H3(feet.X, 1.0f, feet.Z)); b.Vel = default; b.Idle = 0; return true;
+            b.State = BallState.Loose; b.Holder = -1; b.Shooter = -1; b.Pos = Inside(new H3(feet.X, 1.0f, feet.Z)); b.Vel = default; b.Idle = 0; b.Live = false; return true;
         }
         public bool Shoot(int player, H3 from, H3 velocity, H3 feet)
         {
             var b = HeldBy(player); if (b == null || !from.Finite || !velocity.Finite || velocity.Length > Shooting.MaxSpeed + .5f) return false;
             if ((from - feet).Flat > 1.5f || from.Y < .3f || from.Y > 2.6f) return false;
+            if (Game.Refuses(player, feet) != null) return false;
             b.State = BallState.Loose; b.Holder = -1; b.Shooter = player; b.Pos = Inside(from); b.Vel = velocity; b.Scored = b.Touched = false; b.Idle = b.Age = 0;
-            b.Distance = (HideoutLayout.Rim - new H3(feet.X, 0, feet.Z)).Flat; if (Authority) Of(player).Tries++; return true;
+            b.Distance = (HideoutLayout.Rim - new H3(feet.X, 0, feet.Z)).Flat; b.Live = true; b.Counts = false;
+            if (Authority)
+            {
+                Of(player).Tries++;
+                b.Money = Game.Mode == HoopMode.Shootout && (new H3(feet.X, 0, feet.Z) - HoopGame.Spot(Game.Money)).Flat <= HoopGame.Ring;
+                b.Counts = Game.Released(player, feet); b.Round = Game.Round;
+            }
+            return true;
         }
         /// <summary>A dart leaves a hand. Returns where it ends up, if it reaches the board.</summary>
         public bool Throw(int player, H3 from, H3 velocity, H3 feet)
@@ -163,13 +180,69 @@ namespace Phasmo.Core
         /// <summary>Someone left: their ball drops where they stood and their lines come off the board.</summary>
         public void Forget(int player, H3 feet)
         {
-            Drop(player, feet); foreach (var b in Ball) if (b.Shooter == player) b.Shooter = -1;
+            Drop(player, feet); foreach (var b in Ball) if (b.Shooter == player) { if (b.Counts) Game.InAir = Math.Max(0, Game.InAir - 1); b.Shooter = -1; b.Counts = false; }
+            Game.Forget(player); due.Remove(player);
             Lines.Remove(player); Darts.RemoveAll(d => d.Player == player);
         }
         public void Keep(ICollection<int> present, Func<int, H3> where)
         {
+            here.Clear(); here.UnionWith(present);
+            foreach (var seat in Game.Seats.Where(x => !present.Contains(x.Player)).ToList()) Game.Forget(seat.Player);
             foreach (var id in Lines.Keys.Where(k => !present.Contains(k)).ToList()) Forget(id, where(id));
             foreach (var b in Ball) if (b.State == BallState.Held && !present.Contains(b.Holder)) { b.State = BallState.Loose; b.Holder = -1; b.Vel = default; }
+        }
+
+        // ---------- games ----------
+        /// <summary>Host: a player asks for a game. Everyone in the barn is in it.</summary>
+        public bool Start(int player, HoopMode mode)
+        {
+            if (!Authority) return false;
+            if (!Game.Start(mode, here.Concat(new[] { player }))) return false;
+            due.Clear(); foreach (var b in Ball) b.Counts = false;
+            if (mode == HoopMode.Horse) Owe(Game.Turn, 0); else foreach (var s in Game.Seats) Owe(s.Player, 0);
+            return true;
+        }
+        /// <summary>Host: end it. Anyone playing may, and the host always.</summary>
+        public bool StopGame(int player)
+        {
+            if (!Authority || Game.Mode == HoopMode.Free || Game.Running && player != 0 && Game.Of(player) == null) return false;
+            Game.Stop(); due.Clear(); foreach (var b in Ball) b.Counts = false; return true;
+        }
+        void Owe(int player, float after) { if (player >= 0 && Game.Running) due[player] = after; }
+        void Judged(Ball b, bool made)
+        {
+            int shooter = b.Shooter; bool counted = b.Counts && b.Round == Game.Round; b.Counts = false;
+            if (!Game.Running) return;
+            if (counted) Game.Judge(shooter, made, b.Distance, made && !b.Touched, b.Money);
+            // in HORSE only a counted shot moves the ball on; otherwise your ball finds its way back to you
+            else if (Game.Mode == HoopMode.Horse || Game.Of(shooter) == null) return;
+            if (!Game.Running) due.Clear();
+            else Owe(Game.Mode == HoopMode.Horse ? Game.Turn : shooter, made ? .9f : .35f);
+        }
+        void Rebound(float dt)
+        {
+            if (!Authority) { if (Game.Running && Game.Wait > 0) Game.Wait = Math.Max(0, Game.Wait - dt); else if (Game.Running) { Game.Played += dt; Game.TurnLeft = Math.Max(0, Game.TurnLeft - dt); } return; }
+            int slow = Game.Tick(dt);
+            if (slow >= 0) Owe(Game.Turn, .2f);
+            if (!Game.Running) { due.Clear(); return; }
+            // nobody is left standing about in a game without a ball: if theirs never came down, another is found
+            if (Game.Wait <= 0 && Game.InAir == 0 && Game.Mode == HoopMode.Horse && HeldBy(Game.Turn) == null && !due.ContainsKey(Game.Turn)) Owe(Game.Turn, .6f);
+            if (due.Count == 0) return;
+            foreach (var player in due.Keys.ToList())
+            {
+                if ((due[player] -= dt) > 0) continue;
+                if (HeldBy(player) != null) { due.Remove(player); continue; }
+                var ball = Spare(player); if (ball == null) continue;
+                ball.State = BallState.Held; ball.Holder = player; ball.Shooter = -1; ball.Vel = default; ball.Idle = 0; ball.Live = false; due.Remove(player);
+            }
+        }
+        /// <summary>A ball to hand this player: their own last shot, else one off the rack, else any that's been judged.</summary>
+        Ball Spare(int player)
+        {
+            foreach (var b in Ball) if (b.State == BallState.Loose && b.Shooter == player && !b.Counts) return b;
+            foreach (var b in Ball) if (b.State == BallState.Racked) return b;
+            foreach (var b in Ball) if (b.State == BallState.Loose && !b.Counts) return b;
+            return null;
         }
 
         // ---------- physics ----------
@@ -178,6 +251,7 @@ namespace Phasmo.Core
             if (!(dt > 0)) return; spare = Math.Min(spare + dt, .25f);
             while (spare >= Step) { spare -= Step; Sim(Step); }
             foreach (var b in Ball) if (b.Pending > 0) b.Pending -= dt;
+            Rebound(Math.Min(dt, .25f));
         }
         void Sim(float dt)
         {
@@ -197,7 +271,7 @@ namespace Phasmo.Core
         void Home(Ball b)
         {
             if (b.Shooter >= 0 && !b.Scored) Missed(b);
-            b.State = BallState.Racked; b.Pos = HideoutLayout.Rack(b.Id); b.Vel = default; b.Holder = b.Shooter = -1; b.Idle = b.Age = 0;
+            b.State = BallState.Racked; b.Pos = HideoutLayout.Rack(b.Id); b.Vel = default; b.Holder = b.Shooter = -1; b.Idle = b.Age = 0; b.Live = false;
         }
         void Hoop(Ball b, float was)
         {
@@ -218,6 +292,7 @@ namespace Phasmo.Core
                 var line = Of(b.Shooter); int points = b.Distance >= HideoutLayout.ThreeRadius ? 3 : 2;
                 line.Makes++; line.Streak++; line.BestStreak = Math.Max(line.BestStreak, line.Streak); line.Points += points; line.Longest = Math.Max(line.Longest, b.Distance);
                 Events.Add(new CourtEvent { Cue = CourtCue.Make, Player = b.Shooter, Ball = b.Id, Points = points, At = rim, Strength = b.Distance, Clean = !b.Touched });
+                Judged(b, true);
             }
             // The net takes the pace off.
             if (b.Pos.Y < rim.Y && b.Pos.Y > rim.Y - .42f) { b.Vel.X *= .985f; b.Vel.Z *= .985f; if (b.Vel.Y < -2.2f) b.Vel.Y *= .99f; }
@@ -237,7 +312,7 @@ namespace Phasmo.Core
         }
         void Missed(Ball b)
         {
-            if (Authority) { Of(b.Shooter).Streak = 0; Events.Add(new CourtEvent { Cue = CourtCue.Miss, Player = b.Shooter, Ball = b.Id, At = b.Pos, Clean = !b.Touched }); }
+            if (Authority) { Of(b.Shooter).Streak = 0; Events.Add(new CourtEvent { Cue = CourtCue.Miss, Player = b.Shooter, Ball = b.Id, At = b.Pos, Clean = !b.Touched }); Judged(b, false); }
             b.Shooter = -1;
         }
         void Hit(Ball b, ref float v, float bounce)
@@ -284,11 +359,12 @@ namespace Phasmo.Core
 
         public void Save(BinaryWriter w)
         {
-            foreach (var b in Ball) { w.Write((byte)b.State); w.Write((sbyte)b.Holder); w.Write((sbyte)b.Shooter); w.Write(b.Scored); Write(w, b.Pos); Write(w, b.Vel); w.Write(b.Distance); }
+            foreach (var b in Ball) { w.Write((byte)b.State); w.Write((sbyte)b.Holder); w.Write((sbyte)b.Shooter); w.Write(b.Scored); Write(w, b.Pos); Write(w, b.Vel); w.Write(b.Distance); w.Write(b.Live); }
             w.Write(Cap(Lines.Count));
             foreach (var p in Lines.Take(255)) { var l = p.Value; w.Write((byte)p.Key); w.Write(Big(l.Makes)); w.Write(Big(l.Tries)); w.Write(Big(l.Streak)); w.Write(Big(l.BestStreak)); w.Write(Big(l.Points)); w.Write(Big(l.DartSum)); w.Write(Cap(l.DartCount)); w.Write(Big(l.LastRound)); w.Write(Big(l.BestRound)); w.Write(l.Longest); }
             w.Write(Cap(Darts.Count));
             foreach (var d in Darts) { w.Write((byte)d.Player); w.Write(Cap(d.Points)); w.Write((byte)d.Ring); w.Write(d.X); w.Write(d.Y); }
+            Game.Save(w);
         }
 
         /// <summary>A joiner takes the host's word. Returns false, changing nothing, if the bytes don't add up.</summary>
@@ -299,13 +375,14 @@ namespace Phasmo.Core
                 var balls = new Ball[Balls];
                 for (int i = 0; i < Balls; i++)
                 {
-                    var b = balls[i] = new Ball { State = (BallState)r.ReadByte(), Holder = r.ReadSByte(), Shooter = r.ReadSByte(), Scored = r.ReadBoolean(), Pos = Read(r), Vel = Read(r), Distance = r.ReadSingle() };
+                    var b = balls[i] = new Ball { State = (BallState)r.ReadByte(), Holder = r.ReadSByte(), Shooter = r.ReadSByte(), Scored = r.ReadBoolean(), Pos = Read(r), Vel = Read(r), Distance = r.ReadSingle(), Live = r.ReadBoolean() };
                     if (b.State > BallState.Loose || !b.Pos.Finite || !b.Vel.Finite) return false;
                 }
                 var lines = new Dictionary<int, Line>(); int n = r.ReadByte();
                 for (int i = 0; i < n; i++) lines[r.ReadByte()] = new Line { Makes = r.ReadUInt16(), Tries = r.ReadUInt16(), Streak = r.ReadUInt16(), BestStreak = r.ReadUInt16(), Points = r.ReadUInt16(), DartSum = r.ReadUInt16(), DartCount = r.ReadByte(), LastRound = r.ReadUInt16(), BestRound = r.ReadUInt16(), Longest = r.ReadSingle() };
                 var darts = new List<Stuck>(); n = r.ReadByte(); if (n > MaxStuck) return false;
                 for (int i = 0; i < n; i++) darts.Add(new Stuck { Player = r.ReadByte(), Points = r.ReadByte(), Ring = r.ReadByte(), X = r.ReadSingle(), Y = r.ReadSingle() });
+                var game = HoopGame.Read(r); if (game == null) return false;
 
                 for (int i = 0; i < Balls; i++)
                 {
@@ -315,9 +392,9 @@ namespace Phasmo.Core
                     mine.Pending = 0;
                     bool near = mine.State == BallState.Loose && theirs.State == BallState.Loose && (mine.Pos - theirs.Pos).Length < .4f;
                     mine.State = theirs.State; mine.Holder = theirs.Holder; mine.Shooter = theirs.Shooter; mine.Scored = theirs.Scored; mine.Distance = theirs.Distance; mine.Vel = theirs.Vel;
-                    mine.Pos = near ? mine.Pos + (theirs.Pos - mine.Pos) * .35f : theirs.Pos;
+                    mine.Pos = near ? mine.Pos + (theirs.Pos - mine.Pos) * .35f : theirs.Pos; mine.Live = theirs.Live;
                 }
-                Lines.Clear(); foreach (var p in lines) Lines[p.Key] = p.Value; Darts.Clear(); Darts.AddRange(darts);
+                Lines.Clear(); foreach (var p in lines) Lines[p.Key] = p.Value; Darts.Clear(); Darts.AddRange(darts); Game.Take(game);
                 return true;
             }
             catch (EndOfStreamException) { return false; }

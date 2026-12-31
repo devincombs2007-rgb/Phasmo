@@ -10,7 +10,7 @@ namespace Phasmo.Core
         public const byte Ask = 60, State = 61, News = 62;
         /// <summary>The unreliable channel the snapshot travels on. The job itself uses 0 and 1.</summary>
         public const int Channel = 3;
-        public enum Do : byte { Pick, Drop, Shoot, Throw }
+        public enum Do : byte { Pick, Drop, Shoot, Throw, Start, Stop }
         public static bool Mine(byte[] d) => d != null && d.Length > 1 && d[0] >= Ask && d[0] <= News;
 
         static byte[] Pack(byte type, Action<BinaryWriter> f) { using (var s = new MemoryStream()) using (var w = new BinaryWriter(s)) { w.Write(type); f(w); w.Flush(); return s.ToArray(); } }
@@ -31,6 +31,8 @@ namespace Phasmo.Core
                 case Do.Drop: return court.Drop(player, feet);
                 case Do.Shoot: return court.Shoot(player, from, velocity, feet);
                 case Do.Throw: return court.Throw(player, from, velocity, feet);
+                case Do.Start: return court.Start(player, (HoopMode)ball);
+                case Do.Stop: return court.StopGame(player);
                 default: return false;
             }
         }
