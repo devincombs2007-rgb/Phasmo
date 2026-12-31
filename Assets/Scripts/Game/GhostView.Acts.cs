@@ -132,14 +132,14 @@ namespace Phasmo
         }
         void Wet(Vector3 at, float heading)
         {
-            wetLeft = !wetLeft; var side = Quaternion.Euler(0, heading, 0) * Vector3.right * (wetLeft ? -.11f : .11f); Mark("dc_damp", at + side + Vector3.up * .014f, Quaternion.Euler(90, heading, 0), new Vector3(.15f, .3f, 1), 75); Art.Play("tap", at, .18f, 6, 1.4f);
+            wetLeft = !wetLeft; var side = Quaternion.Euler(0, heading, 0) * Vector3.right * (wetLeft ? -.11f : .11f); Mark(wetLeft ? "dc_wet" : "dc_wet2", at + side + Vector3.up * .014f, Quaternion.Euler(90, heading, 0), new Vector3(.15f, .3f, 1), 75); Art.Play("tap", at, .18f, 6, 1.4f);
         }
         /// <summary>Claw marks on the nearest wall, high for the tall one, scorched and low for the burned.</summary>
         void Claw(Vector3 at, bool high)
         {
             var from = at + Vector3.up * (high ? 2.25f : 1.15f); bool found = false; RaycastHit best = default; float near = 3.2f;
             for (int i = 0; i < 8; i++) { var dir = Quaternion.Euler(0, i * 45, 0) * Vector3.forward; if (!Physics.Raycast(from, dir, out var h, near, 1 << World.SolidLayer) || Mathf.Abs(h.normal.y) > .3f) continue; float d = Vector3.Distance(from, h.point); if (d < near) { near = d; best = h; found = true; } }
-            Art.Play("scribble", at + Vector3.up * 1.5f, .9f, 14, .5f); if (!found) return; var n = best.normal; Mark(high ? "dc_scratch" : "dc_grime", best.point + n * .006f, Quaternion.Euler(0, Mathf.Atan2(-n.x, -n.z) * Mathf.Rad2Deg, high ? Random.Range(-12, 12) : 0), high ? new Vector3(.5f, .5f, 1) : new Vector3(.7f, .9f, 1), 600);
+            Art.Play("scribble", at + Vector3.up * 1.5f, .9f, 14, .5f); if (!found) return; var n = best.normal; Mark(high ? "dc_scratch" : "dc_scorch", best.point + n * .006f, Quaternion.Euler(0, Mathf.Atan2(-n.x, -n.z) * Mathf.Rad2Deg, high ? Random.Range(-12, 12) : 0), high ? new Vector3(.5f, .5f, 1) : new Vector3(.7f, .9f, 1), 600);
         }
 
         // ---------- every frame ----------

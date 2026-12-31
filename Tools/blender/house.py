@@ -49,6 +49,7 @@ def stick(p,mat,axis,line,face,u,z,w,h,rot=0,d=.004):
     y=line+face*(W/2+d); c,s=math.cos(math.radians(rot)),math.sin(math.radians(rot)); fl=-1 if (face>0)==(axis=="x") else 1; pts=[(u+fl*(a*w/2*c-b*h/2*s),z+a*w/2*s+b*h/2*c) for a,b in((-1,-1),(1,-1),(1,1),(-1,1))]; P=[(q,y,v) if axis=="x" else (y,q,v) for q,v in pts]; p.quad(mat,*P,uv=1)
 def floor_(p,mat,x,y,w,h,rot=0,z=.004): c,s=math.cos(math.radians(rot)),math.sin(math.radians(rot)); p.quad(mat,*[(x+a*w/2*c-b*h/2*s,y+a*w/2*s+b*h/2*c,z) for a,b in((-1,-1),(1,-1),(1,1),(-1,1))],uv=1)
 def roof_(p,mat,x,y,w,h,rot=0): c,s=math.cos(math.radians(rot)),math.sin(math.radians(rot)); p.quad(mat,*[(x+a*w/2*c-b*h/2*s,y+a*w/2*s+b*h/2*c,C-.004) for a,b in((1,-1),(-1,-1),(-1,1),(1,1))],uv=1)
+GRIME=("dc_grime","dc_grime2","dc_grime3")
 def dressing():
     """Years of rot, and what has been living here since."""
     p=Part("dressing"); r=random.Random(21); h=W/2; walls=[]
@@ -59,17 +60,17 @@ def dressing():
         x=a                                                     # grime creeping up from the skirting and down from the ceiling
         for u,w,lo,hi,k in [o for o in ops if o[4]!="win"]+[(b+9,18-.18,0,0,"e")]:
             e=min(b,u-w/2-.09)
-            while e-x>.12: n=min(1.5,e-x); stick(p,"dc_grime",ax,ln,f,x+n/2,.2+.34,n,.68); x+=n
+            while e-x>.12: n=min(1.5,e-x); stick(p,r.choice(GRIME),ax,ln,f,x+n/2,.2+.30,n,.60); x+=n
             x=u+w/2+.09
         x=a
         while b-x>.12:
             n=min(1.7,b-x); 
-            if clear(ops,x+n/2,n,C-.32,.5): stick(p,"dc_grime",ax,ln,f,x+n/2,C-.10-.24,n,.48,180)
+            if clear(ops,x+n/2,n,C-.32,.5): stick(p,r.choice(GRIME),ax,ln,f,x+n/2,C-.10-.20,n,.40,180)
             x+=n
         for _ in range(int((b-a)*1.6)):
             k=r.choice(("dc_drip","dc_drip","dc_damp","dc_crack","dc_crack","dc_hole")); w=r.uniform(.5,1.3)*(1 if k!="dc_hole" else .62); z=C-.1-w/2-.01 if k=="dc_drip" else r.uniform(1.15,2.1); u=r.uniform(a+w/2,b-w/2) if b-a>w else None
             if u is None or not clear(ops,u,w,z,w) or (k=="dc_hole" and tall(R,ax,ln,u)): continue
-            stick(p,k,ax,ln,f,u,z,w,w,0 if k=="dc_drip" else r.choice((0,90,180,270)) if k!="dc_hole" else 0,.005+r.uniform(0,.003))
+            stick(p,k+(r.choice(("","2","3")) if k=="dc_drip" else r.choice(("","2"))),ax,ln,f,u,z,w,w,0 if k in("dc_drip","dc_hole") else r.choice((0,90,180,270)),.005+r.uniform(0,.003))
             if k=="dc_hole":                                    # what fell out of it
                 for i in range(16): q=u+r.uniform(-.45,.45); d=r.uniform(.10,.75); s=r.uniform(.012,.075); pos=(q,ln+f*(h+d)) if ax=="x" else (ln+f*(h+d),q); p.box("plaster",(*pos,s*.25+.003),(s*r.uniform(.7,1.6),s,s*.45),(r.uniform(-20,20),r.uniform(-20,20),r.uniform(0,180)),bevel=.002)
         if R["wall"].startswith("wallpaper"):                   # paper peeling off and curling into the room
@@ -79,7 +80,7 @@ def dressing():
                 fold=r.uniform(.30,.75)*L; rad=r.uniform(.05,.12); tw=r.uniform(-.12,.12); top=z0+L-fold
                 def fn(i,j,back=0):
                     q=u+(i-.5)*w*(1-.35*j*r0); s=j*fold; a1=min(s/rad,math.pi*.93); rest=max(0,s-rad*math.pi*.93); d=rad*(1-math.cos(a1))+rest*.10+.006+back; z=top+rad*math.sin(a1)-rest*.99; q+=tw*j*fold; return (q,ln+f*(h+d),z) if ax=="x" else (ln+f*(h+d),q,z)
-                r0=r.uniform(0,1); p.sheet("paper",fn,4,18); stick(p,"dc_hole",ax,ln,f,u,top+fold*.5,w*1.25,fold*1.25,0,.0035)
+                r0=r.uniform(0,1); p.sheet("paper",fn,4,18); stick(p,"dc_bare",ax,ln,f,u,top+fold*.5,w*1.25,fold*1.25,0,.0035)
     for R in H["rooms"]:
         x0,x1,y0,y1=R["x0"]+h,R["x1"]-h,R["z0"]+h,R["z1"]-h
         for cx,cy,sx,sy in((x0,y0,1,1),(x1,y0,-1,1),(x0,y1,1,-1),(x1,y1,-1,-1)):      # cobwebs across the ceiling corners
@@ -88,11 +89,11 @@ def dressing():
                 for o in(0,1):
                     fc=p.bm.faces[-1-o]
                     for l in fc.loops: c=l.vert.co; i=min(range(4),key=lambda i:(Vector(pts[i])-c).length); l[p.uv].uv=((0,1),(1,1),(.9,.1),(0,0))[i]
-        for _ in range(int((x1-x0)*(y1-y0)/3.2)): w=r.uniform(.7,1.7); roof_(p,r.choice(("dc_damp","dc_damp","dc_crack")),r.uniform(x0+w/2,x1-w/2) if x1-x0>w else (x0+x1)/2,r.uniform(y0+w/2,y1-w/2) if y1-y0>w else (y0+y1)/2,min(w,x1-x0),min(w,x1-x0),r.choice((0,90,180,270)))
+        for _ in range(int((x1-x0)*(y1-y0)/3.2)): w=r.uniform(.7,1.7); roof_(p,r.choice(("dc_damp","dc_damp2","dc_crack","dc_crack2")),r.uniform(x0+w/2,x1-w/2) if x1-x0>w else (x0+x1)/2,r.uniform(y0+w/2,y1-w/2) if y1-y0>w else (y0+y1)/2,min(w,x1-x0),min(w,x1-x0),r.choice((0,90,180,270)))
         for _ in range(int((x1-x0)*(y1-y0)*1.1)):               # paper, leaves and grit on the floor
             x,y=r.uniform(x0+.15,x1-.15),r.uniform(y0+.15,y1-.15); k=r.random()
             if k<.20: floor_(p,"dc_paper",x,y,.21,.29,r.uniform(0,360),.0145+r.uniform(0,.003))
-            elif k<.62: s=r.uniform(.05,.10); a=r.uniform(0,6.3); t=r.uniform(.006,.022); [p.quad("dc_leaf",*(q if o else q[::-1]),uv=1) for q in[[(x+s*math.cos(a+i*math.pi/2),y+s*math.sin(a+i*math.pi/2),.016+t*(i%2)) for i in range(4)]] for o in(1,0)]
+            elif k<.62: s=r.uniform(.055,.11); a=r.uniform(0,6.3); t=r.uniform(.006,.022); [p.quad(leafname,*(q if o else q[::-1]),uv=1) for leafname in[r.choice(("dc_leaf","dc_leaf2","dc_leaf3"))] for q in[[(x+s*math.cos(a+i*math.pi/2),y+s*math.sin(a+i*math.pi/2),.016+t*(i%2)) for i in range(4)]] for o in(1,0)]
             else: s=r.uniform(.006,.028); p.box(r.choice(("plaster","old_wood","dark_wood")),(x,y,s*.3),(s*2,s,s*.6),(0,0,r.uniform(0,180)),bevel=.001)
         for ax,ln,a,b,f in(("y",y0,x0,x1,1),("y",y1,x0,x1,-1)): n=(b-a)/max(1,round((b-a)/1.3)); [p.quad("dc_grime",*([(a+i*n,ln,.0045),(a+(i+1)*n,ln,.0045),(a+(i+1)*n,ln+f*.55,.0045),(a+i*n,ln+f*.55,.0045)] if f>0 else [(a+(i+1)*n,ln,.0045),(a+i*n,ln,.0045),(a+i*n,ln+f*.55,.0045),(a+(i+1)*n,ln+f*.55,.0045)]),uv=1) for i in range(round((b-a)/n))]
         for ax,ln,a,b,f in(("x",x0,y0,y1,1),("x",x1,y0,y1,-1)): n=(b-a)/max(1,round((b-a)/1.3)); [p.quad("dc_grime",*([(ln,a+(i+1)*n,.005),(ln,a+i*n,.005),(ln+f*.55,a+i*n,.005),(ln+f*.55,a+(i+1)*n,.005)] if f>0 else [(ln,a+i*n,.005),(ln,a+(i+1)*n,.005),(ln+f*.55,a+(i+1)*n,.005),(ln+f*.55,a+i*n,.005)]),uv=1) for i in range(round((b-a)/n))]
