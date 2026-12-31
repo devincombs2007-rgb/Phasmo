@@ -18,6 +18,8 @@ static class EvidenceTests
         var root = AppContext.BaseDirectory; while (!Directory.Exists(root + "/Assets")) root = Path.GetDirectoryName(root.TrimEnd('/'));
         var house = JsonSerializer.Deserialize<House>(File.ReadAllText(root + "/Assets/Resources/house.json"), new JsonSerializerOptions { IncludeFields = true }); var nav = new NavGrid(house);
 
+        Wards(ok, house, nav);
+
         // Standard terms, then the hardest ones, which may hold a clue back.
         foreach (var terms in new[] { -1, Difficulty.Presets.Count - 1 })
             foreach (var type in GhostBook.All)
@@ -33,6 +35,30 @@ static class EvidenceTests
                 ok(wrong == null, $"{type.Name} is identifiable with the gear ({(terms < 0 ? "standard" : "hardest terms")}): {wrong}");
                 if (terms < 0) ok(slowest < 600, $"{type.Name} gives everything up inside ten minutes ({(slowest > 9000 ? "never" : slowest.ToString("0") + "s")})");
             }
+    }
+
+    static void Wards(Action<bool, string> ok, House house, NavGrid nav)
+    {
+        // The Borrower's trap is a hunt like any other: a ward beside its bait stops it.
+        foreach (bool ward in new[] { false, true })
+        {
+            int traps = 0, hunts = 0;
+            for (int seed = 0; seed < 40; seed++)
+            {
+                var b = new GhostBrain(house, nav, Rules.All[1], seed, GhostBook.All.First(g => g.Name == "Borrower"));
+                var me = new Soul { Id = 0, At = new P(7, 2), Inside = true }; var s = new Senses { Voices = new List<int> { 0 }, Closed = d => false, Lit = r => false }; s.Souls.Add(me);
+                bool sprung = false; P bait = me.At; bool called = false;
+                for (float t = 0; t < 400 && !sprung; t += .2f)
+                {
+                    me.Sanity = 100; b.Tick(.2f, s);
+                    foreach (var e in b.Events) { if (e.Act == Act.Lure && e.Word != "trap") { bait = e.At; called = true; } if (e.Act == Act.Lure && e.Word == "trap") sprung = true; if (e.Act == Act.WarnHunt && sprung) hunts++; }
+                    b.Events.Clear();
+                    if (called) { me.At = bait; if (ward && s.Wards.Count == 0) s.Wards.Add(bait); }
+                }
+                if (sprung) traps++;
+            }
+            ok(traps > 0 && hunts == (ward ? 0 : traps), $"{(ward ? "a ward stops" : "without a ward there is")} the Borrower's trap ({hunts} hunts from {traps} traps)");
+        }
     }
 
     /// <summary>Returns when the last expected clue was read, and everything the tools ever showed.</summary>
