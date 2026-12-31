@@ -136,13 +136,13 @@ static class NetLongSessionTests
                     if (!s.Ears.TryGetValue(who, out var ear)) s.Ears[who] = ear = new JitterBuffer(); ear.Push(seq, VoiceCodec.Decode(frame)); break;
             }
         }
-        public int Heard => heard; public int Makes => makes; int heard; public int VoiceSent => voiceSent; public int VoiceExpected => voiceExpected; public double Loudest;
+        public int Games, GameShots; public int Heard => heard; public int Makes => makes; int heard; public int VoiceSent => voiceSent; public int VoiceExpected => voiceExpected; public double Loudest;
 
         // ---------- what people do ----------
         void Request(Seat s, HideoutWire.Do what, int ball, H3 from = default, H3 v = default)
         {
             s.Net.Send(HideoutWire.Request(what, ball, from, v), true);
-            if (what == HideoutWire.Do.Throw) return;
+            if (what == HideoutWire.Do.Throw || what >= HideoutWire.Do.Start) return;       // the host alone decides these
             var mine = s.Court.HeldBy(s.Net.Me);
             bool did = what == HideoutWire.Do.Pick ? s.Court.Pick(s.Net.Me, ball, s.Feet) : what == HideoutWire.Do.Drop ? s.Court.Drop(s.Net.Me, s.Feet) : s.Court.Shoot(s.Net.Me, from, v, s.Feet);
             if (did) { var b = what == HideoutWire.Do.Pick ? s.Court.Ball[ball] : mine; if (b != null) b.Pending = .6f; }
@@ -150,6 +150,9 @@ static class NetLongSessionTests
         void Play(Seat s)
         {
             var held = s.Court.HeldBy(s.Net.Me);
+            if (rng.Next(150) == 0) { Request(s, HideoutWire.Do.Start, 1 + rng.Next(3)); return; }
+            // in a game, go and stand on the ring before shooting
+            if (held != null && s.Court.Game.Target(s.Net.Me, out var ring) && (ring - s.Feet).Flat > .3f) { s.Feet = ring; return; }
             if (held != null)
             {
                 int roll = rng.Next(100);
@@ -183,6 +186,8 @@ static class NetLongSessionTests
             if (!Job)
             {
                 Court.Keep(guests.Keys.Append(0).ToList(), id => guests.TryGetValue(id, out var g) ? g.Feet : default);
+                if (Acting && !Court.Game.Running && rng.Next(400) == 0 && Court.Start(0, (HoopMode)(1 + rng.Next(3)))) Games++;
+                if (Acting && Court.Game.Running && rng.Next(1500) == 0) Court.StopGame(0);
                 Court.Tick((float)Frame);
                 foreach (var e in Court.Events) if (e.Cue >= CourtCue.Make) { if (e.Cue == CourtCue.Make) makes++; Host.Send(HideoutWire.Event(e), true); }
                 Court.Events.Clear();
@@ -265,6 +270,9 @@ static class NetLongSessionTests
                 var lines = Court.Lines.All(p => s.Court.Lines.TryGetValue(p.Key, out var l) && l.Makes == p.Value.Makes && l.Tries == p.Value.Tries && l.Streak == p.Value.Streak && l.Points == p.Value.Points && l.DartSum == p.Value.DartSum && l.BestRound == p.Value.BestRound);
                 ok(lines && s.Court.Lines.Count == Court.Lines.Count, who + ": scoreboard matches");
                 ok(s.Court.Darts.Count == Court.Darts.Count && s.Court.Darts.Zip(Court.Darts, (a, b) => a.Player == b.Player && a.Points == b.Points && a.X == b.X && a.Y == b.Y).All(v => v), who + ": darts match");
+                var hg = Court.Game; var cg = s.Court.Game;
+                ok(cg.Mode == hg.Mode && cg.Running == hg.Running && cg.Round == hg.Round && cg.Turn == hg.Turn && cg.Winner == hg.Winner && cg.Seats.Count == hg.Seats.Count && cg.Seats.Zip(hg.Seats, (a, b) => a.Player == b.Player && a.Score == b.Score && a.Shots == b.Shots && a.Spot == b.Spot && a.Letters == b.Letters && a.Done == b.Done).All(v => v), who + ": the game matches");
+                GameShots = Math.Max(GameShots, cg.Seats.Sum(seat => seat.Shots));
                 ok(s.BoardSeed == boardSeed && s.Posting == posting, who + ": job board matches");
                 ok(guests.Keys.All(id => s.Lobby.Ready(id) == Lobby.Ready(id)) && Seats.All(o => o.Gone || Lobby.Ready(o.Net.Me) == o.Ready), who + ": who's ready matches");
             }
@@ -309,6 +317,7 @@ static class NetLongSessionTests
     static void Hideout(Action<bool, string> ok, Session x)
     {
         for (int round = 0; round < 6; round++) { x.Board(1000 + round, round % 3); x.Run(60); x.Settle("hideout, minute " + (round + 1)); }
+        ok(x.Games > 0 && x.GameShots > 0, $"court games were played ({x.Games} started by the host, {x.GameShots} counted shots seen)");
         ok(x.Makes > 20 && x.Heard > x.Makes * 2, $"the hideout was busy: {x.Makes} baskets, {x.Heard} heard");
 
         // says goodbye and comes back
