@@ -53,7 +53,7 @@ static class EvidenceTests
                     me.Sanity = 100; b.Tick(.2f, s);
                     foreach (var e in b.Events) { if (e.Act == Act.Lure && e.Word != "trap") { bait = e.At; called = true; } if (e.Act == Act.Lure && e.Word == "trap") sprung = true; if (e.Act == Act.WarnHunt && sprung) hunts++; }
                     b.Events.Clear();
-                    if (called) { me.At = bait; if (ward && s.Wards.Count == 0) s.Wards.Add(bait); }
+                    if (called) { me.At = bait; if (ward) { s.Wards.Clear(); s.Wards.Add(bait); } }
                 }
                 if (sprung) traps++;
             }
