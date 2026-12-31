@@ -247,3 +247,49 @@ namespace Harness
         }
     }
 }
+namespace Harness
+{
+    public static partial class Rig
+    {
+        // ---------- dying, or driving off, with something on the screen ----------
+        static readonly string[] Screens = { "van screens", "note", "journal", "questions", "pause", "pause settings", "leave question", "hiding" };
+        static void Show(Box b, string screen)
+        {
+            switch (screen)
+            {
+                case "van screens": Check(Press(b, u => u is Gadget g && g.name == "monitor"), "couldn't use the monitor"); Run(.5f); Switch(b); Check(VanStation.Viewing, "no van screens"); break;
+                case "note": Check(Press(b, u => u.Kind == Use.Note && u.Index == 0, .6f), "couldn't read a note"); Check(Flag(b, "note"), "no note up"); break;
+                case "journal": View(b); Run(.3f); break;
+                case "questions": X(b); Run(.3f); break;
+                case "pause": Start(b); Run(.3f); break;
+                case "pause settings": Start(b); Run(.3f); Menu(b, "Settings"); break;
+                case "leave question": Start(b); Run(.3f); Menu(b, "Leave the job"); break;
+                case "hiding": Run(.6f); Check(Press(b, u => u.Kind == Use.Hide && u.Index == 0, .8f), "couldn't hide"); break;
+            }
+        }
+        static void CloseEverything(Box b) { for (int k = 0; k < 6; k++) { Switch(b); if (!Flag(b, "paused") && !Flag(b, "journal") && !Flag(b, "note") && !Flag(b, "confirm") && !VanStation.Viewing && Get<object>(App, "panel").ToString() == "None") return; Bk(b); Run(.3f); } Fail(b.Name + " can't close what's on screen"); }
+
+        static void Interrupted()
+        {
+            Full(); int night = 40;
+            foreach (var screen in Screens)
+            {
+                Stage = "interrupted: " + screen;
+                // killed with it up
+                Drive(1, night++); var victim = Crew[1]; var other = Crew[2];
+                Show(victim, screen); Show(other, screen);
+                Switch(Host); M.Brain.Events.Add(new Happening { Act = Act.Kill, At = M.Brain.Pos, Target = IdOf(victim) }); Run(7f);
+                Switch(victim); Check(P.Dead, "not dead"); CloseEverything(victim); Switch(victim); Check(!P.Locked, "the dead player is held in place");
+                var was = P.transform.position; victim.Sim.Pad.leftStick.Value = new Vector2(0, 1); Run(1.5f); Still(); Switch(victim); Check((P.transform.position - was).magnitude > .5f, "the dead player can't move");
+                // and everyone driven home with it up
+                foreach (var b in Crew) if (b != victim && b != other && Living(Host, b)) Teleport(b, World.I.VanSpot);
+                CloseEverything(other); Teleport(other, World.I.VanSpot); Run(.5f); if (screen != "hiding") Show(other, screen == "note" ? "journal" : screen);
+                Switch(Host); Call(M, "Finish");
+                if (!Until(() => Crew.All(x => Page(x) == "Results"), 10, "results")) return;
+                foreach (var b in Crew) { Switch(b); Check(!VanStation.Viewing && !Flag(b, "paused") && !Flag(b, "note") && !Flag(b, "journal") && !Flag(b, "confirm") && Time.timeScale == 1, b.Name + " still has something up on the results"); }
+                Run(1.5f); Menu(Host, "Back to the hideout"); if (!Until(() => Crew.All(x => Page(x) == "Lobby"), 10, "the hideout")) return; Run(2f);
+                foreach (var b in Crew) { Switch(b); Check(!P.Locked && !P.Dead && P.Hiding < 0, b.Name + " carried that into the hideout: locked=" + P.Locked + " dead=" + P.Dead + " hiding=" + P.Hiding); var at = P.transform.position; b.Sim.Pad.leftStick.Value = new Vector2(0, 1); Run(.5f); Still(); Switch(b); Check((P.transform.position - at).magnitude > .2f, b.Name + " can't walk in the hideout"); }
+            }
+        }
+    }
+}

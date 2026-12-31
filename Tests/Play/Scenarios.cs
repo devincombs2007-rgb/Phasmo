@@ -4,7 +4,7 @@ namespace Harness
 {
     public static partial class Rig
     {
-        public static readonly List<(string, Action)> All = new List<(string, Action)> { ("lobby", Lobby), ("hideout", HideoutPlay), ("tools", Tools), ("house", House), ("hunt", Hunt), ("leaving", Leaving), ("comings", Comings), ("hostgone", HostGone), ("solo", Solo), ("nights", Nights), ("fuzz", Fuzz) };
+        public static readonly List<(string, Action)> All = new List<(string, Action)> { ("lobby", Lobby), ("hideout", HideoutPlay), ("tools", Tools), ("bestkit", BestKit), ("house", House), ("hunt", Hunt), ("leaving", Leaving), ("comings", Comings), ("hostgone", HostGone), ("solo", Solo), ("nights", Nights), ("interrupted", Interrupted), ("fuzz", Fuzz) };
 
         static void Full(bool mic = false) { MakeHost("Ana", mic); Join("Ben", mic); Join("Cat", byMenu: true); Join("Dee", welcomed: false); }
 
@@ -75,9 +75,28 @@ namespace Harness
         }
 
         // ---------- every tool ----------
-        static void Tools()
+        static void Tools() { Full(mic: true); ToolsJob(0, 11); }
+
+        /// <summary>Buys the whole gear shelf from the hideout, then does the tools again with the good stuff.</summary>
+        static void BestKit()
         {
-            Full(mic: true); Drive(0, 11);
+            Full(mic: true);
+            var rich = new Career(); foreach (var (name, v) in new[] { ("Contracts", 1000L), ("Earned", 1000000L), ("Xp", 100000L) }) typeof(Career).GetProperty(name).SetValue(rich, v);
+            foreach (var b in Crew)
+            {
+                b.Sim.Prefs["career"] = rich.Save(); var shelf = HideoutLayout.GearShelf;
+                Walk(b, new H3(shelf.X, 0, shelf.Z - 1.2f)); if (shelf.Z - 1.2f < -5) Walk(b, new H3(shelf.X, 0, shelf.Z + 1.2f)); LookAt(b, Hideout.Origin + Phasmo.Kit.V(shelf)); Run(.3f); A(b); Run(.4f);
+                Check(DenOf(b) as string == "Gear", b.Name + " couldn't open the gear shelf: " + DenOf(b));
+                for (int t = 0; t < 10; t++) { A(b); Run(.3f); A(b); Run(.3f); A(b); Down(b); Run(.3f); }
+                Bk(b); Run(.3f); Switch(b); var c = Career.Load(PlayerPrefs.GetString("career", ""));
+                foreach (CareerTool tool in Enum.GetValues(typeof(CareerTool))) Check(c.Owned(tool) == 3, b.Name + " didn't get tier 3 " + tool + ": " + c.Owned(tool));
+            }
+            ToolsJob(3, 31);
+        }
+
+        static void ToolsJob(int difficulty, int seed)
+        {
+            Drive(difficulty, seed);
             Switch(Host); var house = World.I.House; int lair = Array.IndexOf(house.rooms, M.Brain.Lair);
             var spot = RoomSpot(lair);
             int who = 0; Box Next() => Crew[who++ % Crew.Count];
