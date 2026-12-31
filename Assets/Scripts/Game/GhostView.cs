@@ -68,7 +68,7 @@ namespace Phasmo
         }
         void Uv()
         {
-            foreach (var g in prints.Values) { if (!g) continue; float lit = 0; foreach (var i in m.Items) if (i.Kind == Gear.Uv && i.On) { var t = i.View.transform; var d = g.transform.TransformPoint(g.transform.childCount > 1 ? new Vector3(.68f, 1.28f, 0) : Vector3.zero) - t.position; float a = Vector3.Angle(t.forward, d); lit = Mathf.Max(lit, Mathf.Clamp01(1.3f - d.magnitude / 4) * Mathf.Clamp01((38 - a) / 14)); } foreach (var r in g.GetComponentsInChildren<Renderer>()) { r.enabled = lit > .02f; if (r.enabled) r.material.SetColor("_UnlitColor", new Color(.25f, 1.3f, .75f, 1) * lit); } }
+            foreach (var g in prints.Values) { if (!g) continue; float lit = 0; foreach (var i in m.Items) if (i.Kind == Gear.Uv && i.On && !i.View.Stowed) { var t = i.View.transform; var d = g.transform.TransformPoint(g.transform.childCount > 1 ? new Vector3(.68f, 1.28f, 0) : Vector3.zero) - t.position; float a = Vector3.Angle(t.forward, d); lit = Mathf.Max(lit, Mathf.Clamp01(1.3f - d.magnitude / 4) * Mathf.Clamp01((38 - a) / 14)); } foreach (var r in g.GetComponentsInChildren<Renderer>()) { r.enabled = lit > .02f; if (r.enabled) r.material.SetColor("_UnlitColor", new Color(.25f, 1.3f, .75f, 1) * lit); } }
         }
     }
 

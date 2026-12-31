@@ -131,7 +131,8 @@ namespace Phasmo
     /// <summary>A piece of ghost-hunting gear, in the world or in someone's hand.</summary>
     public class ItemView : MonoBehaviour
     {
-        Item it; Renderer rend; Light glow; AudioSource loop; TextMesh text; Transform needle; float beepT, puff, swing; Cloud smoke; GameObject flame, led, idle; Transform head, legs; float askT, tripT, blipT, falling = 1; Vector3 fallFrom, fallTo; static readonly string[] Models = { "emf", "thermometer", "radio", "uvlight", "camcorder", "book", "candle", "salt", "smoke", "ward" }; public int EmfNow; public float TempNow = 15; string answer = ""; float answerT; /// <summary>The word it just said, on the ghost box's own screen.</summary>
+        Item it; Renderer rend; Light glow; AudioSource loop; TextMesh text; Transform needle; float beepT, puff, swing; Cloud smoke; GameObject flame, led, idle; Transform head, legs; float askT, tripT, blipT, falling = 1; Vector3 fallFrom, fallTo; static readonly string[] Models = { "emf", "thermometer", "radio", "uvlight", "camcorder", "book", "candle", "salt", "smoke", "ward" }; public int EmfNow; public float TempNow = 15; /// <summary>Carried but not in the hand: it gives off no light.</summary>
+        public bool Stowed; string answer = ""; float answerT; /// <summary>The word it just said, on the ghost box's own screen.</summary>
         public void Answer(string w) { answer = w.ToUpperInvariant(); answerT = 5; askT = 0; }
         /// <summary>A question was asked within earshot of this ghost box.</summary>
         public void Listen() { askT = 2.8f; answerT = 0; }
@@ -188,6 +189,8 @@ p = new Vector3(.16f, -.14f, .42f); r = Quaternion.identity; switch (it.Kind) { 
             var m = Match.I; if (m == null || !m.Running || m.Ghost == null) return; float dt = Time.deltaTime; if (it.Holder >= 0 && it.Holder != m.MeId && m.Mates.TryGetValue(it.Holder, out var o) && o.View) { bool show = o.Held == it.Id && o.Alive; Show(show); var h = o.View.Hand; transform.position = h.position + h.up * .05f; transform.rotation = o.View.transform.rotation; }
             if (falling < 1) { falling = Mathf.Min(1, falling + dt * 3.2f); var at = Vector3.Lerp(fallFrom, fallTo, falling); at.y = Mathf.Lerp(fallFrom.y, fallTo.y, falling * falling); transform.position = at; if (falling >= 1) Art.Play("thud", fallTo, .12f, 6, 1.8f); }
             var here = transform.position; var g = m.Ghost; bool wild = m.Hunting && Vector3.Distance(g.transform.position, here) < 9;
+            Stowed = it.Holder >= 0 && (it.Holder == m.MeId ? Player.I.Held != it.Id : !m.Mates.TryGetValue(it.Holder, out var keeper) || keeper.Held != it.Id);
+            if (flame) flame.SetActive(it.On && !Stowed); if (glow) glow.enabled = it.On && !Stowed;
             switch (it.Kind)
             {
                 case Gear.Emf: int e = it.On ? wild ? Random.Range(1, 5) : g.Emf(here) : 0; EmfNow = e; for (int k = 0; k < 5; k++) leds[k].SetActive(k < e); swing = Mathf.Lerp(swing, it.On ? e * 18 - 45 + Mathf.PerlinNoise(Time.time * 9, it.Id) * 5 : -52, dt * 9); needle.localRotation = Quaternion.Euler(0, swing, 0); beepT -= dt; if (e > 1 && beepT <= 0) { beepT = .62f - e * .1f; Art.Play("beep" + e, here, .45f, 7); } break;
@@ -201,7 +204,7 @@ p = new Vector3(.16f, -.14f, .42f); r = Quaternion.identity; switch (it.Kind) { 
                 case Gear.Listener: blipT -= dt; led.SetActive(it.On && (blipT > 0 || Mathf.Repeat(Time.time + it.Id * .53f, 3) < .06f)); break;
                 case Gear.Tripod: led.SetActive(it.On && it.Holder < 0 && Mathf.Repeat(Time.time, 1.3f) < .7f); break;
                 case Gear.Photo: text.text = m.Album.Left.ToString(); break;
-                case Gear.Uv: if (glow) glow.enabled = it.On && !wild | Mathf.PerlinNoise(Time.time * 20, 7) > .5f; break;
+                case Gear.Uv: if (glow) glow.enabled = it.On && !Stowed && (!wild || Mathf.PerlinNoise(Time.time * 20, 7) > .5f); break;
             }
         }
     }
