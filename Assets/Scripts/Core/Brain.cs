@@ -61,7 +61,7 @@ namespace Phasmo.Core
         /// <summary>EMF 0..5. Five only ever shows for a ghost with Magnetic Surge.</summary>
         public int Emf(P p)
         {
-            if (surge > 0) { float d = P.Dist(p, surgeAt), range = Reach(CareerTool.Emf); if (d <= range) return Math.Min(surgeLevel, Math.Max(1, (int)(surgeLevel * (1.25f - d / range)))); }
+            if (surge > 0) { float d = P.Dist(p, surgeAt), range = Reach(CareerTool.Emf); if (d <= range) return Gauges.Emf(surgeLevel, d, range); }
             return P.Dist(p, Pos) < 1.3f ? 1 : 0;
         }
         void Wet() { Disturb(Pos); var r = house.RoomAt(Pos.x, Pos.z); if (r != null) wet.Add(r.name); }

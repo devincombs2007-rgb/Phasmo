@@ -14,13 +14,13 @@ namespace Phasmo
     /// The back of the van: gear tables, the camera monitor, the status board and the photos hung up to look at.
     /// It also owns the two extra cameras that take the pictures and feed the monitor.
     /// </summary>
-    public class VanStation : MonoBehaviour
+    public partial class VanStation : MonoBehaviour
     {
         const int MainHides = ~(1 << 10 | 1 << 11), FeedSees = ~(1 << 11), PhotoSees = ~(1 << 10);
         const float TableTop = .76f, TableX = 1.75f, TableZ = -3.7f;
         static VanStation current;
         /// <summary>This player is at the monitor, looking at a camera.</summary>
-        public static bool Watching => current && current.watching;
+        public static bool Watching => current && (current.watching || current.open);
 
         Match m; Transform van; readonly float[] ground = new float[2];
         Camera photoCam, feedCam; Light flash, illuminator, lit; float flashT, feedT; bool watching;
@@ -38,6 +38,7 @@ namespace Phasmo
         }
         void OnDestroy()
         {
+            if (open || closing) { if (Player.I) Player.I.Locked = false; } if (bigTex) { bigTex.Release(); Destroy(bigTex); }
             if (current == this) current = null; if (m) m.OnGhost -= Heard;
             if (feedTex) feedTex.Release(); foreach (var p in pictures) if (p.Tex) p.Tex.Release();
             foreach (var o in owned) if (o) Destroy(o); if (feedTex) Destroy(feedTex);
@@ -102,25 +103,27 @@ namespace Phasmo
             feedMat = new Material(Art.Mat("fx_screen")); feedMat.SetTexture("_UnlitColorMap", feedTex); owned.Add(feedMat);
             screen = Screen(new Vector3(-.51f, 1.345f, -2.142f), .5f, .281f, Art.Mat("screen")); screenText = Words(new Vector3(-.74f, 1.475f, -2.145f), .0036f, new Color(.55f, 1, .62f), TextAnchor.UpperLeft);
             var hit = new GameObject("monitor"); hit.layer = World.UsableLayer; hit.transform.SetParent(van, false); hit.transform.localPosition = new Vector3(-.51f, 1.34f, -2.13f); var box = hit.AddComponent<BoxCollider>(); box.isTrigger = true; box.size = new Vector3(.56f, .34f, .09f); var u = hit.AddComponent<Gadget>(); u.Kind = Use.Gadget; owned.Add(hit);
-            u.Label = () => { int n = Cams().Count; return n == 0 ? "No cameras set up yet" : n == 1 ? "Camera monitor" : "Next camera"; }; u.Press = () => { feed++; feedT = 0; Art.Play("switch", hit.transform.position, .4f, 4, 1.5f); };
+            u.Label = () => "Look at the screens"; u.Press = Sit;
             Screen(new Vector3(.01f, 1.38f, -2.139f), .39f, .38f, Art.Mat("screen"));
+            var desk = new GameObject("status board"); desk.layer = World.UsableLayer; desk.transform.SetParent(van, false); desk.transform.localPosition = new Vector3(.01f, 1.38f, -2.13f); var area = desk.AddComponent<BoxCollider>(); area.isTrigger = true; area.size = new Vector3(.4f, .39f, .09f); var w = desk.AddComponent<Gadget>(); w.Kind = Use.Gadget; w.Label = u.Label; w.Press = Sit; owned.Add(desk);
             boardText = Words(new Vector3(-.172f, 1.56f, -2.142f), .003f, new Color(.62f, 1, .68f), TextAnchor.UpperLeft);
             for (int i = 0; i < bars.Length; i++) { var b = GameObject.CreatePrimitive(PrimitiveType.Cube); Destroy(b.GetComponent<Collider>()); b.transform.SetParent(van, false); b.GetComponent<Renderer>().sharedMaterial = Art.Mat("led_green"); b.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off; bars[i] = b.transform; owned.Add(b); }
             Fit(Props.Box(van, "black_metal", 1.6f, .006f, .006f, 0, new Vector3(0, 1.95f, -2.13f)));   // the line the pictures hang from
         }
 
-        List<Item> Cams() => m.Items.Where(i => i.Kind == Gear.Tripod && i.On && i.Holder < 0).ToList();
+        readonly List<Item> cameras = new List<Item>(); int captioned = -99;
+        List<Item> Cams() { cameras.Clear(); foreach (var i in m.Items) if (i.Kind == Gear.Tripod && i.On && i.Holder < 0) cameras.Add(i); return cameras; }
 
         // ---------- what reaches the van ----------
         static string RoomName(Vector3 at) => World.I.House.RoomAt(at.x, at.z)?.name ?? "Outside";
-        public void Motion(Vector3 at) { lastEvent = "Motion: " + RoomName(at); lastEventAt = m.Clock; boardT = 0; }
+        public void Motion(Vector3 at) { lastEvent = "Motion: " + RoomName(at); Log(lastEvent); lastEventAt = m.Clock; boardT = 0; }
         void Heard(Happening e)
         {
             meter.Add(e.Act); var house = World.I.House;
             foreach (var i in m.Items)
             {
                 if (i.Kind != Gear.Listener || !i.On || i.Holder >= 0) continue; var a = house.RoomAt(i.Pos.x, i.Pos.z); float loud = Sensors.Loudness(e.Act, P.Dist(e.At, new P(i.Pos.x, i.Pos.z)), a != null && a == house.RoomAt(e.At.x, e.At.z));
-                if (loud < .06f) continue; heard[i.Id] = Mathf.Max(loud, heard.TryGetValue(i.Id, out var v) ? v : 0); i.View.Blip(loud); lastEvent = "Noise: " + RoomName(i.Pos); lastEventAt = m.Clock;
+                if (loud < .06f) continue; heard[i.Id] = Mathf.Max(loud, heard.TryGetValue(i.Id, out var v) ? v : 0); i.View.Blip(loud); lastEvent = "Noise: " + RoomName(i.Pos); Log(lastEvent); lastEventAt = m.Clock;
             }
         }
 
@@ -139,7 +142,7 @@ namespace Phasmo
         {
             if (m == null || !m.Running) return; float dt = Time.deltaTime; meter.Tick(dt); printT -= dt;
             if (flashT > 0 && (flashT -= dt) <= 0) flash.enabled = false;
-            var me = m.Me; var head = Player.I.Head; var monitor = van.TransformPoint(new Vector3(-.51f, 1.34f, -2.14f));
+            ViewInput(); var me = m.Me; var head = Player.I.Head; var monitor = van.TransformPoint(new Vector3(-.51f, 1.34f, -2.14f));
             watching = me != null && me.Alive && Vector3.Distance(head, monitor) < 3.6f && Vector3.Angle(Player.I.Cam.transform.forward, monitor - head) < 48;
             if ((boardT -= dt) <= 0) { boardT = .5f; Board(); }
         }
@@ -159,7 +162,8 @@ namespace Phasmo
         {
             photoCam.enabled = feedCam.enabled = false; illuminator.enabled = false; if (m == null || !m.Running) return;
             var cams = Cams(); bool jammed = m.Hunting; Item cam = cams.Count > 0 ? cams[feed % cams.Count] : null;
-            screenText.text = cam == null ? "\n\n   NO CAMERAS OUT" : jammed ? "\n\n     NO SIGNAL" : "CAM " + (feed % cams.Count + 1) + "  " + RoomName(cam.Pos);
+            int caption = cam == null ? -1 : jammed ? -2 : cam.Id * 64 + feed % cams.Count;
+            if (caption != captioned) { captioned = caption; screenText.text = cam == null ? "\n\n   NO CAMERAS OUT" : jammed ? "\n\n     NO SIGNAL" : "CAM " + (feed % cams.Count + 1) + "  " + RoomName(cam.Pos); }
             var want = cam != null && !jammed ? feedMat : Art.Mat("screen"); if (screen.sharedMaterial != want) screen.sharedMaterial = want;
 
             if (develop.Count > 0)
@@ -168,10 +172,13 @@ namespace Phasmo
                 flash.transform.position = p.Pos + p.Rot * new Vector3(.03f, .06f, .05f); flash.enabled = true; flashT = .09f;
                 if (p.Caught && m.Ghost) m.Ghost.Reveal(); return;
             }
-            if (cam == null || jammed) return; float near = Vector3.Distance(Player.I.Head, screen.transform.position); if (near > 9 || (feedT -= Time.deltaTime) > 0) return; feedT = watching ? .09f : .5f;
+            if (cam == null || jammed) return;
+            // Only drawn for someone close enough and facing it: a second view of the house is not free.
+            var to = screen.transform.position - Player.I.Head; if (!open && (to.magnitude > 9 || Vector3.Dot(Player.I.Cam.transform.forward, to.normalized) < .35f) || (feedT -= Time.deltaTime) > 0) return; feedT = open ? .066f : watching ? .09f : .5f;
+            feedCam.targetTexture = open ? bigTex : feedTex;
             var rot = Quaternion.Euler(9, cam.Yaw, 0); feedCam.transform.SetPositionAndRotation(cam.Pos + Vector3.up * 1.1f, rot); feedCam.enabled = true;
             illuminator.enabled = Vector3.Distance(Player.I.Head, cam.Pos) > 8;
-            if (watching && m.Ghost)
+            if ((watching || open) && m.Ghost)
             {
                 var from = feedCam.transform.position; var ahead = rot * Vector3.forward;
                 if (m.Ghost.OrbSeen(from, ahead)) m.Did("lights"); var g = m.Ghost.transform.position + Vector3.up * 1.3f;
@@ -198,6 +205,7 @@ namespace Phasmo
             if (Event.current.type != EventType.Repaint || m == null) return;
             if (!white) white = Texture2D.whiteTexture; if (style == null) style = new GUIStyle { font = App.I.Type };
             if (m.Over) return;   // the results screen draws the prints itself
+            if (open) { GUI.depth = 1; Page(); DrawView(); GUI.matrix = Matrix4x4.identity; return; }   // behind the HUD, so captions still show
             if (print == null || printT <= 0 || App.I.Busy) return; Page();
             float a = Mathf.Clamp01(printT * 1.5f), slide = Mathf.Clamp01((4.5f - printT) * 4), x = 90, y = 1080 - 390 * slide;
             GUI.color = new Color(.88f, .85f, .76f, a); GUI.DrawTexture(new Rect(x, y, 380, 320), white);
