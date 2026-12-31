@@ -224,7 +224,7 @@ namespace Phasmo
         }
         void DrawToast()
         {
-            float a = Mathf.Clamp01(toastT), y = page == Page.Play ? 216 : 946, w = Mathf.Min(1300, Ui.Width(toast, 30) + 60);
+            float a = Mathf.Clamp01(toastT), y = page == Page.Play ? 216 : 40, w = Mathf.Min(1300, Ui.Width(toast, 30) + 60);
             Ui.Box(960 - w / 2, y - 27, w, 54, new Color(0, 0, 0, .7f * a)); Ui.Centre(toast, y, 30, new Color(Ui.Bone.r, Ui.Bone.g, Ui.Bone.b, a));
         }
 
@@ -264,7 +264,7 @@ namespace Phasmo
             {
                 Ui.Shade(1700, .92f); Ui.Text("Before you go in", 130, 110, 900, 70, Ui.Bone); Ui.Box(130, 200, 560, 3, Ui.Red);
                 Ui.Text("This game listens. Wear a headset: your crew hears you, and so does what lives in the house.", 130, 230, 800, 30, Ui.Dim);
-                DrawRows(130, 370, 72, 36, at); Meter(130, 890, 420); Ui.Text(Help(at) ?? "", 1100, 890, 700, 26, Ui.Dim);
+                DrawRows(130, 370, 72, 36, at); Meter(130, 890, 420); Ui.Text(Help(at) ?? "", 1030, 370, 620, 28, Ui.Dim);
                 Ui.Hints(130, 1035, ("A", "Select"));
             }
             else if (page == Page.Join)
@@ -399,7 +399,7 @@ namespace Phasmo
             get
             {
                 if (credits != null) return credits;
-                var all = new List<string>(); foreach (var file in new[] { "LICENSES", "Audio/SOURCES" }) { var t = Resources.Load<TextAsset>(file); if (t) { all.AddRange(t.text.Replace("\r", "").Split('\n')); all.Add(""); } }
+                var all = new List<string>(); foreach (var file in new[] { "LICENSES", "Audio/SOURCES" }) { var t = Resources.Load<TextAsset>(file); if (t) { all.AddRange(t.text.Replace("\r", "").Split('\n').Select(l => l.Trim('=', ' '))); all.Add(""); } }
                 return credits = all.ToArray();
             }
         }
@@ -412,7 +412,7 @@ namespace Phasmo
 
         void DrawKeys()
         {
-            Ui.Black(.9f); Ui.Centre(keysTitle, 130, 40, Ui.Dim);
+            Ui.Black(.97f); Ui.Centre(keysTitle, 130, 40, Ui.Dim);
             Ui.Box(510, 190, 900, 92, new Color(1, 1, 1, .07f)); Ui.Box(510, 280, 900, 3, Ui.Red);
             Ui.Centre(keys.Text + (Mathf.Repeat(Time.unscaledTime, 1) < .5f ? "_" : " "), 236, 48, Ui.Bone);
             for (int r = 0; r < keys.Rows.Length; r++)
@@ -430,7 +430,7 @@ namespace Phasmo
         }
         void DrawConfirm()
         {
-            Ui.Black(.8f); Ui.Box(460, 350, 1000, 380, new Color(.06f, .05f, .05f, .98f)); Ui.Frame(460, 350, 1000, 380, 3, Ui.Red);
+            Ui.Black(.88f); Ui.Box(460, 350, 1000, 380, new Color(.06f, .05f, .05f, .98f)); Ui.Frame(460, 350, 1000, 380, 3, Ui.Red);
             Ui.Centre(confirm.Question, 450, 36, Ui.Bone);
             for (int i = 0; i < 2; i++)
             {

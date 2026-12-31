@@ -145,11 +145,11 @@ namespace Phasmo
         }
         void AskList(VoiceChat v)
         {
-            Ui.Box(560, 170, 800, 118 + Questions.Length * 46, new Color(0, 0, 0, .86f));
-            Ui.Text(v.Listening ? "Ask out loud, or pick one" : "Pick a question", 600, 188, 700, 26, Ui.Red);
-            for (int i = 0; i < Questions.Length; i++) Ui.Text(i == Questions.Length - 1 ? "Say \"" + match.Who.Full + "\"" : Questions[i], 620, 236 + i * 46, 700, 30, i == askPick ? Ui.Bone : Ui.Dim);
-            Ui.Box(588, 240 + askPick * 46, 5, 30, Ui.Red);
-            Ui.Hints(600, 250 + Questions.Length * 46 + 14, ("A", "Ask"), ("X", "Close"));
+            Ui.Box(100, 170, 660, 118 + Questions.Length * 46, new Color(0, 0, 0, .86f));
+            Ui.Text(v.Listening ? "Ask out loud, or pick one" : "Pick a question", 140, 188, 600, 26, Ui.Red);
+            for (int i = 0; i < Questions.Length; i++) Ui.Text(i == Questions.Length - 1 ? "Say \"" + match.Who.Full + "\"" : Questions[i], 160, 236 + i * 46, 580, 30, i == askPick ? Ui.Bone : Ui.Dim);
+            Ui.Box(128, 240 + askPick * 46, 5, 30, Ui.Red);
+            Ui.Hints(140, 250 + Questions.Length * 46 + 14, ("A", "Ask"), ("X", "Close"));
         }
         void Paper()
         {

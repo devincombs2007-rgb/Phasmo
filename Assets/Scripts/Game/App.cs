@@ -204,7 +204,7 @@ namespace Phasmo
         void OnApplicationFocus(bool has)
         {
             if (has || I != this || page == Page.Boot) return;
-            PlayerPrefs.Save(); Pad.Quiet(); Pause();
+            if (changed) Prefs.Save(); PlayerPrefs.Save(); Pad.Quiet(); Pause();
         }
     }
 }
