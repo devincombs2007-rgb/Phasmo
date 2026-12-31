@@ -42,6 +42,8 @@ namespace Phasmo
             var world = player.transform.position - yaw * Vector3.forward * .1f; var stance = yaw;
             bool dribbling = name == "dribble" || name == "walkball"; if (dribbling) dribbled = name;
             dribbleView = Mathf.MoveTowards(dribbleView, dribbling ? 1 : 0, dt * 5);
+            // gathering out of the dribble (and back) goes straight from one view to the other, not by way of the floor
+            float w = Mathf.SmoothStep(0, 1, armsView), d = w < .999f ? Mathf.Clamp01(Mathf.SmoothStep(0, 1, dribbleView) / (1 - w)) : 0;
             if (dribbleView > 0)
             {
                 // eyes on the rim: the arms tip back about the top of the bounce, low and right. Eyes down: the real floor.
@@ -50,7 +52,6 @@ namespace Phasmo
                 var top = BallerRig.BallTop(dribbled);
                 var real = cam.InverseTransformDirection(world + yaw * top - cam.position);
                 var carried = cam.TransformPoint(Vector3.Lerp(real, new Vector3(.25f, -.24f, .66f), k)) - tipped * top;
-                float d = Mathf.SmoothStep(0, 1, dribbleView);
                 world = Vector3.Lerp(world, carried, d); stance = Quaternion.Slerp(yaw, tipped, d);
             }
             float release = shot ? mine.ReleaseAt : 0, t = shot ? Mathf.Min(mine.Clock, release) : 0;
@@ -64,7 +65,6 @@ namespace Phasmo
             armsAside = Mathf.MoveTowards(armsAside, shot ? Mathf.Clamp01((mine.Clock - release) / .15f) : 0, dt * 7);
             armsGone = Mathf.MoveTowards(armsGone, shot && !Charging ? Mathf.Clamp01((mine.Clock - release - .15f) / .4f) : 0, dt * 4);
             to += cam.right * (.12f * armsAside) - cam.up * (.6f * Mathf.SmoothStep(0, 1, armsGone));
-            float w = Mathf.SmoothStep(0, 1, armsView);
             mine.transform.SetPositionAndRotation(Vector3.Lerp(world, to, w), Quaternion.Slerp(stance, turn, w));
         }
     }
