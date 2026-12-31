@@ -116,7 +116,7 @@ namespace Phasmo
                 if (there || caught) Look(Subject.Ghost, g);
                 foreach (var print in m.Ghost.LitPrints()) Look(print.foot ? Subject.Footprint : Subject.Handprint, print.at);
             }
-            foreach (var q in m.Mates.Values) if (!q.Alive && q.Id != m.MeId) Look(Subject.Body, q.Pos + Vector3.up * .3f);
+            foreach (var q in m.Mates.Values) if (!q.Alive && q.Id != m.MeId && q.View) Look(Subject.Body, q.View.transform.position + Vector3.up * .3f);   // where it fell, not where their spirit has got to
             foreach (var i in m.Items) { if (i.Holder >= 0 || !i.Spent) continue; if (i.Kind == Gear.Salt && i.On) Look(Subject.Salt, i.Pos + Vector3.up * .06f); else if (i.Kind == Gear.Book) Look(Subject.Writing, i.Pos + Vector3.up * .08f); else if (i.Kind == Gear.Ward) Look(Subject.Ward, i.Pos + Vector3.up * .06f); }
             var best = PhotoBook.Best(seen); int stars = best.What == Subject.Nothing ? 0 : PhotoBook.Stars(best.Distance, best.OffCentre);
             m.Snap(best.What, stars, Head, Yaw, pitch, caught && best.What == Subject.Ghost); Art.Play("switch", Head, .6f, 5, .7f);
@@ -219,7 +219,8 @@ p = new Vector3(.16f, -.14f, .42f); r = Quaternion.identity; switch (it.Kind) { 
         }
         void Update()
         {
-            var m = Match.I; if (m == null || !m.Running || m.Ghost == null) return; float dt = Time.deltaTime; if (it.Holder >= 0 && it.Holder != m.MeId && m.Mates.TryGetValue(it.Holder, out var o) && o.View) { bool show = o.Held == it.Id && o.Alive; Show(show); var h = o.View.Hand; transform.position = h.position + h.up * .05f; transform.rotation = o.View.transform.rotation; }
+            var m = Match.I; if (m == null || !m.Running || m.Ghost == null) return; float dt = Time.deltaTime; if (m.Over) { if (loop && loop.isPlaying) loop.Stop(); return; }   // the job is done: no static or beeping over the results
+            if (it.Holder >= 0 && it.Holder != m.MeId && m.Mates.TryGetValue(it.Holder, out var o) && o.View) { bool show = o.Held == it.Id && o.Alive; Show(show); var h = o.View.Hand; transform.position = h.position + h.up * .05f; transform.rotation = o.View.transform.rotation; }
             if (falling < 1) { falling = Mathf.Min(1, falling + dt * 3.2f); var at = Vector3.Lerp(fallFrom, fallTo, falling); at.y = Mathf.Lerp(fallFrom.y, fallTo.y, falling * falling); transform.position = at; if (falling >= 1) Art.Play("thud", fallTo, .12f, 6, 1.8f); }
             var here = transform.position; var g = m.Ghost; bool wild = m.Hunting && Vector3.Distance(g.transform.position, here) < 9;
             Stowed = it.Holder >= 0 && (it.Holder == m.MeId ? Player.I.Held != it.Id : !m.Mates.TryGetValue(it.Holder, out var keeper) || keeper.Held != it.Id);
@@ -247,6 +248,8 @@ p = new Vector3(.16f, -.14f, .42f); r = Quaternion.identity; switch (it.Kind) { 
     {
         Mate m; Puppet pup; Light torch; public Transform Hand => pup.Hand; Vector3 vel, last; float step;
         public static MateView Create(Mate m) { var p = Art.MakePuppet("hunter"); var v = p.gameObject.AddComponent<MateView>(); v.useGUILayout = false; v.m = m; v.pup = p; p.transform.position = v.last = m.Pos; var t = new GameObject("torch"); t.transform.SetParent(p.transform, false); v.torch = Gfx.Torch(t, 26); var c = p.gameObject.AddComponent<CapsuleCollider>(); c.isTrigger = true; c.height = 1.75f; c.center = Vector3.up * .9f; c.radius = .25f; return v; }
+        /// <summary>They went down here. The body shows even if they were hiding, and stays put.</summary>
+        public void Fall(Vector3 at) { transform.position = last = at; pup.Skin.enabled = true; torch.enabled = false; }
         /// <summary>The gamertag over a friend's head. Walls hide it, and so do closets and death.</summary>
         void OnGUI()
         {
