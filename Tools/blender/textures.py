@@ -145,7 +145,7 @@ lf=R0*0+1; a=np.arctan2(my-.5,mx-.5); lr=.40*(.55+.45*np.abs(np.cos(a*2.5)))*(1-
 g=OUT+"/ghost_skin.png"
 if os.path.exists(g):   # skin: wetter where it is dark (eyes, mouth, fingers)
     a=np.asarray(Image.open(g).convert("RGB"),float)/255; l=a.mean(2); wet=np.clip(.72-1.25*l,0,.5); z=np.zeros_like(l); Image.fromarray((np.dstack([z,np.clip(.55+l,0,1),z,np.clip(.36+wet,0,.86)])*255).astype("uint8"),"RGBA").save(OUT+"/ghost_skin_m.png")
-_p=f"{OUT}/../materials.json"; _own={k:v for k,v in (json.load(open(_p)) if os.path.exists(_p) else {}).items() if v.get("own")}; mats.update(_own); json.dump(mats,open(_p,"w"),separators=(",",":")); print(len(mats),"materials")
+_p=f"{OUT}/../materials.json"; _old=json.load(open(_p)) if os.path.exists(_p) else {}; _own={k:v for k,v in _old.items() if v.get("own")}; mats.update({k:v for k,v in _old.items() if k not in mats}); mats.update(_own)   # keep what other model scripts added (amber...); json.dump(mats,open(_p,"w"),separators=(",",":")); print(len(mats),"materials")
 if len(sys.argv)>1:
     suf=sys.argv[2] if len(sys.argv)>2 else ""
     names=[m for m in mats if mats[m]["tex"] and m!="ghost_skin" and (suf=="" or not mats[m].get("cut"))]; S=170; im=Image.new("RGB",(S*9,S*((len(names)+8)//9)))
