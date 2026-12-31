@@ -68,6 +68,7 @@ namespace Phasmo
                     else Toggle("I'm ready", ready, v => ready = v, "The host starts the job.", "Yes", "Not yet");
                     Add("Settings", () => Open(Panel.Settings)); Add(net == null ? "Back" : "Leave", AskLeave); break;
                 case Page.Results:
+                    if (StoryReady) Add("Story of the night", OpenStory);
                     if (match != null && match.Hosting) Add("Back to the hideout", Again);
                     Add("Main menu", () => { if (net != null && match != null && match.Mates.Count > 1) AskLeave(); else ToMenu(); }); break;
             }
@@ -105,6 +106,7 @@ namespace Phasmo
                 if (nav.Back) { if (joining != null) CancelJoin(); else ToMenu(); return; }
             }
             if (page == Page.Lobby && nav.Back) { AskLeave(); return; }
+            if (page == Page.Results && StoryInput(nav)) return;
             if (page == Page.Results && pageT < 1.2f) return;   // don't let a press meant for the van skip the answer
             Steer(nav, ref pick);
         }
@@ -310,6 +312,7 @@ namespace Phasmo
 
         void DrawResults(int at)
         {
+            if (storyOpen) { DrawStory(); return; }
             Ui.Black(.9f); var t = GhostBook.All[resultType]; bool right = guess == resultType;
             Ui.Text(right ? "You got it right." : guess < 0 ? "You never circled an answer." : "You circled " + GhostBook.All[guess].Name + ". Wrong call.", 130, 80, 760, 34, right ? Ui.Green : Ui.Dim);
             Ui.Text("It was a " + t.Name, 130, 135, 760, 66, right ? Ui.Bone : Ui.Red); Ui.Box(130, 232, 560, 3, Ui.Red);
@@ -340,9 +343,9 @@ namespace Phasmo
             Line("Paid", "$" + earned, Ui.Bone, 36); Line("In the bank", "$" + money, Ui.Dim, 26);
             Line("Time, " + match.Terms.Name, TimeSpan.FromSeconds(jobTime).ToString(@"mm\:ss"), Ui.Dim, 26);
             if (prints) van.Prints(1420, 640);
-            if (xpGained > 0) Ui.Text("Level " + Books.Level + "      +" + xpGained + " experience" + (levelUp ? "      level up" : ""), 130, 842, 740, 28, levelUp ? Ui.Green : Ui.Dim);
+            if (xpGained > 0) Ui.Text("Level " + Books.Level + "      +" + xpGained + " experience" + (levelUp ? "      level up" : ""), 130, 802, 740, 28, levelUp ? Ui.Green : Ui.Dim);
             if (pageT < 1.2f) return;
-            DrawRows(130, 900, 62, 38, at); if (!match.Hosting) Ui.Text("Waiting for the host to head back.", 130, 970, 700, 26, Ui.Dim);
+            DrawRows(130, 862, 58, 36, at); if (!match.Hosting) Ui.Text("Waiting for the host to head back.", 130, 990, 700, 26, Ui.Dim);
             Ui.Hints(980, 1030, ("A", "Select"));
         }
 
