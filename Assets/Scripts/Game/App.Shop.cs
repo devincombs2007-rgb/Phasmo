@@ -59,11 +59,11 @@ namespace Phasmo
             Ui.Text("Earned", 1420, 300, 320, 30, Ui.Dim); float ay = 350;
             foreach (var (award, name, how) in Awards)
             {
-                bool has = c.Has(award); Ui.Text(name, 1420, ay, 340, 28, has ? Ui.Green : Ui.Faint); Ui.Text(how, 1420, ay + 34, 340, 22, Ui.Dim); ay += 92;
+                bool has = c.Has(award); Ui.Text(name, 1420, ay, 370, 28, has ? Ui.Green : Ui.Faint); Ui.Text(how, 1420, ay + 34, 370, 26, Ui.Dim); ay += 92;
             }
             if (Time.unscaledTime - shopSaidAt < 3) Ui.Text(shopSaid, 170, 880, 900, 30, Ui.Bone);
             Ui.Text("The van carries the best of each tool anyone on the crew owns.", 170, 930, 1100, 24, Ui.Dim);
-            Ui.Hints(130, 1030, ("A", "Buy"), ("B", "Back"));
+            Ui.Hints(130, Ui.HintLine, ("A", "Buy"), ("B", "Back"));
         }
     }
 }

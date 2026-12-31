@@ -25,7 +25,7 @@ namespace Phasmo.Core
             new Lesson("LB works your flashlight.", f => f.Torch),
             new Lesson("Go up to the house. A opens doors and works light switches.", f => f.Inside),
             new Lesson("Ask it something out loud, or press X and pick a question.", f => f.Asked, 40),
-            new Lesson("Press View to open your journal.", f => f.Journal),
+            new Lesson("Press View to open your journal. It shows which tool finds each clue.", f => f.Journal),
             new Lesson("Mark each clue you find with A. Crossed-out ghosts can't be the one.", f => f.Marked, 45),
             new Lesson("When you know what it is, circle it in the journal.", null, 9),
             new Lesson("Then get everyone to the van and press A at the open back to drive away.", null, 11),

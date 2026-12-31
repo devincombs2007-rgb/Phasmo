@@ -9,11 +9,11 @@ namespace Phasmo
     /// <summary>Title, lobby, settings, help, results and the small windows over them. Everything works from the controller.</summary>
     public partial class App
     {
-        sealed class Row { public string Label, Value, Help; public float Bar = -1; public Action Go; public Action<int> Side; }
+        sealed class Row { public string Label, Value, Help, Key; public float Bar = -1; public Action Go; public Action<int> Side; }
         readonly List<Row> rows = new List<Row>();
         int sub, tab, howPage, scroll; bool changed; KeyGrid keys; string keysTitle; Action<string> typed;
         int resultType, basePay, lostPay, sidePay, earned; bool died; float jobTime;
-        static readonly string[] Tabs = { "Controls", "Sound", "Microphone", "Picture", "Game", "Voice chat" }, HowTitles = { "The job", "Controls", "Clues", "Staying alive", "Your voice", "The night" };
+        static readonly string[] HowTitles = { "The job", "Controls", "Clues", "Staying alive", "Your voice", "The night" };
         static readonly string[] Tips =
         {
             "Switch off whatever you're holding before you hide. It can hear it.",
@@ -46,15 +46,15 @@ namespace Phasmo
             switch (page)
             {
                 case Page.Title:
-                    Add("Play alone", () => OpenLobby(null)); Add("Host a game", Host, "Up to three friends on your network can join you."); Add("Join a game", Browse);
-                    Add("How to play", () => Open(Panel.HowTo)); Add("Settings", () => Open(Panel.Settings)); Add("Credits", () => Open(Panel.Credits)); break;
+                    Add("Play alone", () => OpenLobby(null), "Just you and the house."); Add("Host a game", Host, "Up to three friends on your network can join you."); Add("Join a game", Browse, "Find a friend's game on your network.");
+                    Add("How to play", () => Open(Panel.HowTo), "What the job is, and what the buttons do."); Add("Settings", () => Open(Panel.Settings), "Controls, sound, picture, subtitles and accessibility."); Add("Credits", () => Open(Panel.Credits)); break;
                 case Page.Welcome:
                     BrightnessRow(); SubtitleRow(); MicRow(); Slider("Look speed", s.LookX, Settings.LookMin, Settings.LookMax, .1f, v => { s.LookX = v; s.LookY = v; }, s.LookX.ToString("0.0"));
-                    Toggle("Invert up and down", s.InvertY, v => s.InvertY = v); Toggle("Controller vibration", s.Vibration, v => s.Vibration = v);
+                    Toggle("Invert up and down", s.InvertY, v => s.InvertY = v); Toggle("Controller vibration", s.Vibration, v => s.Vibration = v); ColourRow();
                     Add("Continue", () => { Prefs.Save(); PlayerPrefs.SetInt("welcomed", 1); PlayerPrefs.Save(); changed = false; Show(Page.Title); }, "You can change all of this later under Settings."); break;
                 case Page.Join:
                     if (joining != null) { Add("Cancel", CancelJoin); break; }
-                    if (net != null) foreach (var g in net.Games.ToArray()) { var at = g.At; Add(g.Host + "'s game   " + g.Players + "/4", () => Connect(at)); }
+                    if (net != null) foreach (var g in net.Games.ToArray()) { var at = g.At; Add(g.Host + "'s game   " + g.Players + "/4", () => Connect(at)).Key = at.ToString(); }
                     var last = PlayerPrefs.GetString("address", ""); if (last.Length > 0) Add("Rejoin " + last, () => Connect(NetLink.Address(last)));
                     Add("Type in the host's address", TypeAddress, "The host's lobby screen shows it."); Add("Back", ToMenu); break;
                 case Page.Lobby:
@@ -90,12 +90,12 @@ namespace Phasmo
         /// <summary>Up and down pick a row, left and right change it, A presses it.</summary>
         void Steer(Nav nav, ref int at)
         {
-            Fill(); if (rows.Count == 0) return; at = Mathf.Clamp(at, 0, rows.Count - 1);
+            Fill(); if (rows.Count == 0) return; at = Focused(at);
             if (nav.Up) { at = (at + rows.Count - 1) % rows.Count; Tick(); }
             if (nav.Down) { at = (at + 1) % rows.Count; Tick(); }
-            var r = rows[at];
-            if (nav.Left && r.Side != null) { r.Side(-1); Tick(); }
-            else if (nav.Right && r.Side != null) { r.Side(1); Tick(); }
+            var r = rows[at]; Hold(at);
+            if (nav.Left && r.Side != null) { r.Side(-1); AdjustSound(); }
+            else if (nav.Right && r.Side != null) { r.Side(1); AdjustSound(); }
             else if (nav.Ok && pageT > .25f && r.Go != null) { Click(); r.Go(); }
         }
         void Front(Nav nav, float dt)
@@ -103,7 +103,7 @@ namespace Phasmo
             if (page == Page.Join)
             {
                 if ((findT -= dt) <= 0 && net != null && joining == null) { findT = 1; net.Search(); }
-                if (nav.Back) { if (joining != null) CancelJoin(); else ToMenu(); return; }
+                if (nav.Back) { BackSound(); if (joining != null) CancelJoin(); else ToMenu(); return; }
             }
             if (page == Page.Lobby && nav.Back) { AskLeave(); return; }
             if (page == Page.Results && StoryInput(nav)) return;
@@ -119,68 +119,22 @@ namespace Phasmo
         }
         void PanelInput(Nav nav)
         {
-            if (nav.Back || nav.Start && page == Page.Play) { Click(); ClosePanel(); return; }
+            if (nav.Back || nav.Start && page == Page.Play) { BackSound(); ClosePanel(); return; }
             if (panel == Panel.Settings)
             {
-                if (nav.Prev || nav.Next) { tab = (tab + (nav.Next ? 1 : Tabs.Length - 1)) % Tabs.Length; sub = 0; VoiceChat.I.Monitor = false; Tick(); return; }
+                if (nav.Prev || nav.Next) { tab = (tab + (nav.Next ? 1 : Tabs.Length - 1)) % Tabs.Length; sub = 0; LetGo(); VoiceChat.I.Monitor = false; TurnSound(); return; }
                 if (nav.Y) { ResetTab(); return; }
                 Steer(nav, ref sub);
             }
-            else if (panel == Panel.HowTo) { int d = nav.Prev || nav.Left ? -1 : nav.Next || nav.Right || nav.Ok && pageT > .25f ? 1 : 0; if (d != 0) { howPage = (howPage + d + HowTitles.Length) % HowTitles.Length; Tick(); } }
-            else { if (nav.Up) scroll = Mathf.Max(0, scroll - 2); if (nav.Down) scroll = Mathf.Min(Mathf.Max(0, Credits.Length - 18), scroll + 2); }
+            else if (panel == Panel.HowTo) { int d = nav.Prev || nav.Left ? -1 : nav.Next || nav.Right || nav.Ok && pageT > .25f ? 1 : 0; if (d != 0) { howPage = (howPage + d + HowTitles.Length) % HowTitles.Length; TurnSound(); } }
+            else
+            {
+                int move = nav.Up ? -2 : nav.Down ? 2 : nav.Prev ? -16 : nav.Next ? 16 : 0, to = Mathf.Clamp(scroll + move, 0, Mathf.Max(0, Credits.Length - 14));
+                if (to != scroll) { scroll = to; Tick(); }
+            }
         }
 
-        // ---------- settings ----------
-        void BrightnessRow() => Slider("Brightness", Prefs.S.Brightness, Settings.BrightMin, Settings.BrightMax, .1f, v => Prefs.S.Brightness = v, (Prefs.S.Brightness > .05f ? "+" : "") + Prefs.S.Brightness.ToString("0.0"), "Raise it until you can just make out shapes in the darkest corners.");
-        void SubtitleRow() => Choose("Subtitles", Prefs.S.Subtitles == 0 ? "Off" : Prefs.S.Subtitles == 1 ? "Voices" : "Voices and sounds", d => { Prefs.S.Subtitles = (Prefs.S.Subtitles + d + 3) % 3; Changed(); }, "Voices covers the ghost and its radio. Sounds adds knocks, steps and doors, and which way they came from.");
-        void MicRow() => Slider("Mic sensitivity", Prefs.S.Mic, Settings.MicMin, Settings.MicMax, .25f, v => Prefs.S.Mic = v, Prefs.S.Mic.ToString("0.00") + "x", "Talk normally. The bar should reach about halfway. Past the mark, the ghost takes notice.");
-        void SettingsRows()
-        {
-            var s = Prefs.S;
-            switch (tab)
-            {
-                case 0:
-                    Slider("Look speed, sideways", s.LookX, Settings.LookMin, Settings.LookMax, .1f, v => s.LookX = v, s.LookX.ToString("0.0"));
-                    Slider("Look speed, up and down", s.LookY, Settings.LookMin, Settings.LookMax, .1f, v => s.LookY = v, s.LookY.ToString("0.0"));
-                    Toggle("Invert up and down", s.InvertY, v => s.InvertY = v);
-                    Toggle("Running", s.RunToggle, v => s.RunToggle = v, "Hold the stick in, or press it once and keep moving.", "Press once", "Hold");
-                    Toggle("Controller vibration", s.Vibration, v => s.Vibration = v); break;
-                case 1:
-                    Slider("Overall volume", s.Master, 0, 1, .1f, v => s.Master = v, Percent(s.Master));
-                    Slider("Effects", s.Effects, 0, 1, .1f, v => s.Effects = v, Percent(s.Effects), "Footsteps, doors, the ghost and your tools.");
-                    Slider("Atmosphere", s.Ambience, 0, 1, .1f, v => s.Ambience = v, Percent(s.Ambience), "Wind, crickets and the sounds of an old house.");
-                    Slider("Other players", s.Voices, 0, 1, .1f, v => s.Voices = v, Percent(s.Voices));
-                    SubtitleRow(); break;
-                case 2:
-                    MicRow();
-                    Choose("Hear myself", VoiceChat.I.Monitor ? "On" : "Off", d => VoiceChat.I.Monitor = !VoiceChat.I.Monitor, "Plays your mic back so you can check it. Use a headset."); break;
-                case 3:
-                    BrightnessRow();
-                    Toggle("Graphics", Gfx.Best, v => Gfx.Quality(v), "Best keeps bounced light at 1440p. Smoother drops it and runs at 1080p.", "Best", "Smoother");
-                    Slider("Field of view", s.Fov, Settings.FovMin, Settings.FovMax, 1, v => s.Fov = v, s.Fov.ToString("0"));
-                    Slider("Head bob", s.Bob, 0, 1, .25f, v => s.Bob = v, Percent(s.Bob), "Turn this down if walking makes you queasy.");
-                    Toggle("Motion blur", s.MotionBlur, v => s.MotionBlur = v); break;
-                case 4:
-                    // A name is sent when you host or join, so it can only be changed beforehand.
-                    if (page == Page.Title) Add("Name", () => OpenKeys("Your name", KeyGrid.Name(playerName), Rename)).Value = playerName;
-                    bool seen = PlayerPrefs.GetInt("tutorial", 0) != 0;
-                    Choose("Tutorial tips", seen ? "Off" : "On next job", d => { if (seen) { PlayerPrefs.SetInt("tutorial", 0); PlayerPrefs.Save(); } else TutorialSeen(); }); break;
-                case VoiceTab: VoiceRows(); break;
-            }
-        }
-        void ResetTab()
-        {
-            var s = Prefs.S; var d = new Settings();
-            switch (tab)
-            {
-                case 0: s.LookX = d.LookX; s.LookY = d.LookY; s.InvertY = d.InvertY; s.RunToggle = d.RunToggle; s.Vibration = d.Vibration; break;
-                case 1: s.Master = d.Master; s.Effects = d.Effects; s.Ambience = d.Ambience; s.Voices = d.Voices; s.Subtitles = d.Subtitles; break;
-                case 2: s.Mic = d.Mic; break;
-                case 3: s.Brightness = d.Brightness; s.Fov = d.Fov; s.Bob = d.Bob; s.MotionBlur = d.MotionBlur; if (!Gfx.Best) Gfx.Quality(true); break;
-                default: return;
-            }
-            Changed(); Toast(Tabs[tab] + " settings put back.");
-        }
+        // ---------- your name ----------
         void Rename(string t)
         {
             t = t.Trim(); if (t.Length == 0) return; playerName = t; PlayerPrefs.SetString("name", t); PlayerPrefs.Save();
@@ -199,7 +153,7 @@ namespace Phasmo
         {
             if (nav.Left) keys.Move(-1, 0); if (nav.Right) keys.Move(1, 0); if (nav.Up) keys.Move(0, -1); if (nav.Down) keys.Move(0, 1);
             if (nav.Left || nav.Right || nav.Up || nav.Down) Tick();
-            if (nav.Back) { CloseKeys(); return; }
+            if (nav.Back) { BackSound(); CloseKeys(); return; }
             bool done = nav.Start;
             if (nav.X) { keys.Back(); Tick(); }
             if (nav.Y && keys.Max <= 16) { keys.Type(" "); Tick(); }
@@ -211,7 +165,7 @@ namespace Phasmo
         void ConfirmInput(Nav nav)
         {
             if (nav.Left || nav.Right || nav.Up || nav.Down) { confirm.Pick ^= 1; Tick(); }
-            if (nav.Back) { confirm = null; freed = Time.frameCount; return; }
+            if (nav.Back) { BackSound(); confirm = null; freed = Time.frameCount; return; }
             if (!nav.Ok) return; var c = confirm; confirm = null; freed = Time.frameCount; Click(); if (c.Pick == 0) c.Do();
         }
 
@@ -219,26 +173,26 @@ namespace Phasmo
         void OnGUI()
         {
             if (Event.current.type != EventType.Repaint) return; GUI.depth = -10;   // above the name tags
-            float k = Mathf.Min(Screen.width / 1920f, Screen.height / 1080f); GUI.matrix = Matrix4x4.TRS(new Vector3((Screen.width - 1920 * k) / 2, (Screen.height - 1080 * k) / 2), Quaternion.identity, new Vector3(k, k, 1));
-            if (page == Page.Boot) { Ui.Black(1); Ui.Centre("PHASMO", 500, 110, Ui.Bone); Ui.Centre("Opening the house...", 640, 30, Ui.Dim); return; }
-            if (panel == Panel.Settings) DrawSettings(); else if (panel == Panel.HowTo) DrawHowTo(); else if (panel == Panel.Credits) DrawCredits(); else if (page == Page.Play) DrawPlay(); else if (page != Page.Lobby || !DrawHideout()) DrawFront();
+            float k = Mathf.Min(Screen.width / 1920f, Screen.height / 1080f), nudge = Arrive(); GUI.matrix = Matrix4x4.TRS(new Vector3((Screen.width - 1920 * k) / 2 + nudge * k, (Screen.height - 1080 * k) / 2), Quaternion.identity, new Vector3(k, k, 1));
+            if (page == Page.Boot) { Ui.Fade = 1; Ui.Black(1); Ui.Centre("PHASMO", 500, 110, Ui.Bone); Ui.Centre("Opening the house...", 640, 30, Ui.Dim); return; }
+            if (calibrating) DrawCalibrate(); else if (panel == Panel.Settings) DrawSettings(); else if (panel == Panel.HowTo) DrawHowTo(); else if (panel == Panel.Credits) DrawCredits(); else if (page == Page.Play) DrawPlay(); else if (page != Page.Lobby || !DrawHideout()) DrawFront();
             if (keys != null) DrawKeys();
             if (confirm != null) DrawConfirm();
-            if (card != null) DrawCard();
-            if (toastT > 0 && toast.Length > 0) DrawToast();
+            if (card != null) DrawCard(); else Reveal();
+            Ui.Fade = 1; if (toastT > 0 && toast.Length > 0) DrawToast();
         }
         void DrawToast()
         {
-            float a = Mathf.Clamp01(toastT), y = page == Page.Play ? 216 : 40, w = Mathf.Min(1300, Ui.Width(toast, 30) + 60);
-            Ui.Box(960 - w / 2, y - 27, w, 54, new Color(0, 0, 0, .7f * a)); Ui.Centre(toast, y, 30, new Color(Ui.Bone.r, Ui.Bone.g, Ui.Bone.b, a));
+            float a = Mathf.Clamp01(toastT), y = page == Page.Play ? 222 : 88, w = Mathf.Min(1400, Ui.Width(toast, 30) + 60), h = Ui.Height(toast, w - 40, 30) + 16;
+            Ui.Box(960 - w / 2, y - h / 2, w, h, new Color(0, 0, 0, .74f * a)); Ui.Text(toast, 960 - w / 2 + 20, y - h / 2 + 8, w - 40, 30, new Color(Ui.Bone.r, Ui.Bone.g, Ui.Bone.b, a), null, TextAnchor.UpperCenter);
         }
 
         void DrawRows(float x, float y, float step, int size, int at, float valueAt = 520)
         {
+            Highlight(x, y, step, size, at, valueAt + 340);
             for (int i = 0; i < rows.Count; i++)
             {
                 var r = rows[i]; bool on = i == at; float ry = y + i * step; var c = on ? Ui.Bone : Ui.Dim;
-                if (on) { Ui.Box(x - 34, ry + 6, 6, size - 4, Ui.Red); Ui.Box(x - 16, ry - 4, valueAt + 340, size + 20, new Color(.72f, .09f, .06f, .12f)); }
                 Ui.Text(r.Label, x, ry, r.Value == null ? 900 : valueAt, size, c);
                 if (r.Value == null) continue;
                 float vx = x + valueAt; Ui.Text(r.Value, vx + 36, ry, 420, size - 6, c);
@@ -247,38 +201,40 @@ namespace Phasmo
             }
         }
         string Help(int at) => at >= 0 && at < rows.Count ? rows[at].Help : null;
-        void Logo(float y) { bool blink = Mathf.PerlinNoise(Time.time * 7, 1) > .28f; Ui.Text("PHASMO", 124, y, 900, 170, blink ? Ui.Bone : Ui.Dim); Ui.Box(130, y + 188, 560, 3, Ui.Red); }
+        /// <summary>Steady, with the odd stutter, like a bulb on a bad circuit.</summary>
+        void Logo(float y) { bool dip = Mathf.PerlinNoise(Time.time * .7f, 5) > .68f && Mathf.PerlinNoise(Time.time * 17, 1) < .42f; Ui.Text("PHASMO", 124, y, 900, 170, dip ? Ui.Faint : Ui.Bone); Ui.Box(130, y + 188, 560, 3, Ui.Red); }
         void Meter(float x, float y, float w)
         {
             var v = VoiceChat.I;
-            Ui.Text(v.MicOk ? v.Listening ? "Mic on. It understands what you say." : "Mic on. Word recognition isn't available, so ask with X." : v.Problem, x, y, 800, 26, v.MicOk ? Ui.Dim : Ui.Red);
+            bool off = !Prefs.S.MicOn, muted = off || v.MicMuted;
+            Ui.Text(off ? "Your mic is off in Settings." : v.MicMuted ? "Your crew can't hear you. Change it under Voice chat." : v.MicOk ? v.Listening ? "Mic on. It understands what you say." : "Mic on. It can't make out words, so ask with X." : v.Problem, x, y, 860, 26, v.MicOk && !muted ? Ui.Dim : Ui.Red);
             Ui.Bar(x, y + 50, w, 14, v.Level * 2, v.Level > .22f ? Ui.Red : v.Level > .02f ? Ui.Green : Ui.Dim); Ui.Box(x + w * .44f, y + 44, 3, 26, Ui.Bone);
         }
 
         void DrawFront()
         {
-            Fill(); int at = Mathf.Clamp(pick, 0, Mathf.Max(0, rows.Count - 1));
+            Fill(); int at = Focused(pick);
             if (page == Page.Title)
             {
-                Ui.Shade(1500, .9f); Logo(150); DrawRows(130, 440, 72, 42, at); Ui.Text(Help(at) ?? "", 130, 900, 800, 26, Ui.Dim);
-                Ui.Text("Wear a headset. It can hear you.", 130, 950, 700, 28, Ui.Dim);
-                Ui.Text(playerName + "\n$" + money, 1320, 960, 480, 28, Ui.Dim, null, TextAnchor.UpperRight);
-                Ui.Hints(130, 1030, ("A", "Select"));
+                Ui.Shade(1500, .9f); Logo(132); DrawRows(130, 410, 70, 42, at); Ui.Text(Help(at) ?? "", 130, 852, 900, 28, Ui.Dim);
+                Ui.Text("Wear a headset. It can hear you.", 130, 918, 700, 28, Ui.Bone);
+                Ui.Text(playerName + "\n$" + money, 1320, 936, 480, 28, Ui.Dim, null, TextAnchor.UpperRight);
+                Ui.Hints(130, Ui.HintLine, ("A", "Select"));
             }
             else if (page == Page.Welcome)
             {
-                Ui.Shade(1700, .92f); Ui.Text("Before you go in", 130, 110, 900, 70, Ui.Bone); Ui.Box(130, 200, 560, 3, Ui.Red);
-                Ui.Text("This game listens. Wear a headset: your crew hears you, and so does what lives in the house.", 130, 230, 800, 30, Ui.Dim);
-                DrawRows(130, 370, 72, 36, at); Meter(130, 890, 420); Ui.Text(Help(at) ?? "", 1030, 370, 620, 28, Ui.Dim);
-                Ui.Hints(130, 1035, ("A", "Select"));
+                Ui.Shade(1700, .92f); Ui.Text("Before you go in", 130, 80, 900, 70, Ui.Bone); Ui.Box(130, 170, 560, 3, Ui.Red);
+                Ui.Text("This game listens. Wear a headset: your crew hears you, and so does what lives in the house.", 130, 196, 860, 30, Ui.Dim);
+                DrawRows(130, 312, 66, 36, at); Meter(130, 858, 420); Ui.Text(Help(at) ?? "", 1090, 312, 560, 28, Ui.Dim);
+                Ui.Hints(130, Ui.HintLine, ("A", "Select"));
             }
             else if (page == Page.Join)
             {
                 Ui.Shade(1500, .9f); Logo(100);
                 var dots = new string('.', 1 + (int)(Time.time * 2) % 3);
                 Ui.Text(joining != null ? "Connecting" + dots : net != null && net.Games.Count > 0 ? "Games on your network" : "Looking for games on your network" + dots, 130, 340, 900, 32, Ui.Dim);
-                DrawRows(130, 410, 66, 38, at); Ui.Text(Help(at) ?? "", 130, 940, 800, 26, Ui.Dim);
-                Ui.Hints(130, 1030, ("A", "Select"), ("B", "Back"));
+                DrawRows(130, 410, 66, 38, at); Ui.Text(JoinHint() ?? Help(at) ?? "", 130, 880, 900, 28, Ui.Dim);
+                Ui.Hints(130, Ui.HintLine, ("A", "Select"), ("B", "Back"));
             }
             else if (page == Page.Lobby) DrawLobby(at);
             else if (page == Page.Results) DrawResults(at);
@@ -288,7 +244,7 @@ namespace Phasmo
         {
             Ui.Black(.68f); if (match == null) return; var v = VoiceChat.I;
             Ui.Text(net == null ? "Your job" : "Lobby", 130, 130, 700, 80, Ui.Bone); Ui.Box(130, 234, 560, 3, Ui.Red);
-            Ui.Text(JobSetup.Terms(match.Crew.Difficulty).Name, 130, 260, 700, 40, Ui.Bone); Ui.Text(Describe(match.Crew.Difficulty), 130, 316, 640, 26, Ui.Dim);
+            Ui.Text(JobSetup.Terms(match.Crew.Difficulty).Name, 130, 260, 700, 40, Ui.Bone); Ui.Text(Describe(match.Crew.Difficulty), 130, 316, 740, 26, Ui.Dim);
             DrawRows(130, 480, 72, 40, at, 370); Ui.Text(match.Hosting ? "" : Help(at) ?? "", 130, 800, 640, 26, Ui.Dim);
             Ui.Text("Crew", 920, 140, 500, 30, Ui.Dim);
             var mates = match.Mates.Values.OrderBy(m => m.Id).ToList();
@@ -297,7 +253,7 @@ namespace Phasmo
                 float y = 190 + i * 96; Ui.Box(920, y, 880, 82, new Color(0, 0, 0, .55f));
                 if (i >= mates.Count) { Ui.Text("Open seat", 950, y + 42, 500, 30, Ui.Faint, null, TextAnchor.MiddleLeft); continue; }
                 var m = mates[i]; bool me = m.Id == match.MeId, talk = v.Talking(m.Id) || me && v.Sending;
-                Ui.Box(920, y, 6, 82, talk ? Ui.Green : Ui.Fold);
+                Ui.Box(920, y, 6, 82, talk ? Ui.Green : Ui.Fold); if (talk) Ui.Speaking(884, y + 41, Ui.Green);
                 Ui.Text(m.Name, 950, y + 42, 430, 40, talk ? Ui.Green : Ui.Bone, Hand, TextAnchor.MiddleLeft);
                 Ui.Text(me ? m.Id == 0 ? "you, host" : "you" : m.Id == 0 ? "host" : "", 1390, y + 42, 140, 24, Ui.Dim, null, TextAnchor.MiddleLeft);
                 bool heard = match.Crew.Heard(m.Id) || me, mic = me ? v.MicOk : match.Crew.Mic(m.Id), isReady = me && !match.Hosting ? ready : match.Crew.Ready(m.Id);
@@ -308,7 +264,7 @@ namespace Phasmo
             if (net != null && net.Hosting) Ui.Text("Friends on your network can choose Join. Your address is " + NetLink.LocalAddress() + ".", 920, 590, 880, 28, Ui.Dim);
             Ui.Text("One kind of ghost records your crew during a job and plays your voices back to you. The clips stay in memory and are wiped when the job ends. Nothing is saved.", 920, 690, 860, 28, Ui.Bone);
             Meter(920, 850, 420);
-            Ui.Hints(130, 1030, ("A", "Select"), ("B", HideoutOpen ? "Walk around" : net == null ? "Back" : "Leave"));
+            Ui.Hints(130, Ui.HintLine, ("A", "Select"), ("B", HideoutOpen ? "Walk around" : net == null ? "Back" : "Leave"));
         }
 
         void DrawResults(int at)
@@ -327,8 +283,9 @@ namespace Phasmo
             Ui.Text("Crew", 980, 80, 500, 30, Ui.Dim); float r = 126;
             foreach (var m in match.Mates.Values.OrderBy(m => m.Id))
             {
-                Ui.Text(m.Name, 980, r, 380, 40, Ui.Bone, Hand); Ui.Text(m.Alive ? "made it out" : "died in the house", 1370, r + 8, 260, 26, m.Alive ? Ui.Dim : Ui.Red);
-                var g = m.Id == match.MeId ? guess : m.Guess; Ui.Text(g >= 0 && g < GhostBook.All.Length ? GhostBook.All[g].Name : "no answer", 1630, r + 8, 220, 26, g == resultType ? Ui.Green : Ui.Dim); r += 62;
+                Ui.Text(m.Name, 980, r, 320, 40, Ui.Bone, Hand); Ui.Text(m.Alive ? "made it out" : "died", 1330, r + 8, 220, 26, m.Alive ? Ui.Dim : Ui.Red);
+                var g = m.Id == match.MeId ? guess : m.Guess; var said = g >= 0 && g < GhostBook.All.Length ? GhostBook.All[g].Name : "no answer"; Ui.Text(said, 1590, r + 8, 234, 26, g == resultType ? Ui.Green : Ui.Dim);
+                if (g == resultType) Ui.Box(1590, r + 42, Ui.Width(said, 26), 3, Ui.Green); r += 62;
             }
             r = 400; Ui.Text("Side jobs", 980, r, 500, 30, Ui.Dim); r += 46;
             if (match.Goals != null) foreach (var q in match.Goals.List)
@@ -348,21 +305,7 @@ namespace Phasmo
             if (xpGained > 0) Ui.Text("Level " + Books.Level + "      +" + xpGained + " experience" + (levelUp ? "      level up" : ""), 130, 802, 740, 28, levelUp ? Ui.Green : Ui.Dim);
             if (pageT < 1.2f) return;
             DrawRows(130, 862, 58, 36, at); if (!match.Hosting) Ui.Text("Waiting for the host to head back.", 130, 990, 700, 26, Ui.Dim);
-            Ui.Hints(980, 1030, ("A", "Select"));
-        }
-
-        void DrawSettings()
-        {
-            Fill(); int at = Mathf.Clamp(sub, 0, Mathf.Max(0, rows.Count - 1));
-            // The right of the screen is left clear so brightness can be judged against the house.
-            Ui.Shade(1800, .93f); Ui.Text("Settings", 130, 70, 700, 60, Ui.Bone);
-            float x = 130 + Ui.Glyph("LB", 130, 196) + 30;
-            for (int i = 0; i < Tabs.Length; i++) { float w = Ui.Width(Tabs[i], 30); Ui.Text(Tabs[i], x, 178, w + 20, 30, i == tab ? Ui.Bone : Ui.Dim); if (i == tab) Ui.Box(x, 222, w, 4, Ui.Red); x += w + 36; }
-            Ui.Glyph("RB", x, 196);
-            DrawRows(130, 290, 86, 34, at, 520);
-            if (tab == 2) Meter(130, 560, 520);
-            Ui.Text(Help(at) ?? "", 130, 830, 900, 28, Ui.Dim);
-            Ui.Hints(130, 1030, ("A", "Change"), ("Y", "Reset page"), ("B", "Back"));
+            Ui.Hints(980, Ui.HintLine, ("A", "Select"));
         }
 
         static readonly string[,] Buttons =
@@ -406,7 +349,7 @@ namespace Phasmo
                     Say("For answers on the spirit radio, have it switched on close by, stand near the ghost and keep the light off.");
                     Say("One kind of ghost records your crew during a job and plays your voices back. The clips stay in memory, are wiped when the job ends, and are never saved."); break;
             }
-            Ui.Hints(260, 1030, ("LB", "Previous"), ("RB", "Next"), ("B", "Back"));
+            Ui.Hints(260, Ui.HintLine, ("LB", "Previous"), ("RB", "Next"), ("B", "Back"));
         }
 
         string[] credits;
@@ -422,8 +365,8 @@ namespace Phasmo
         void DrawCredits()
         {
             Ui.Black(.94f); Ui.Text("Credits", 260, 70, 900, 60, Ui.Bone); Ui.Box(260, 154, 560, 3, Ui.Red);
-            for (int i = 0; i < 18 && scroll + i < Credits.Length; i++) Ui.Text(Credits[scroll + i], 260, 190 + i * 44, 1500, 24, Ui.Bone);
-            Ui.Hints(260, 1030, ("B", "Back")); Ui.Text("Up and down to scroll", 1360, 1014, 400, 24, Ui.Dim, null, TextAnchor.UpperRight);
+            float y = 186; for (int i = scroll; i < Credits.Length && y < 920; i++) y = Credits[i].Length == 0 ? y + 24 : Ui.Para(Credits[i], 260, y, 1500, 26, Ui.Bone) + 8;
+            Ui.Hints(260, Ui.HintLine, ("B", "Back")); Ui.Text("Up and down to scroll, LB and RB to skip", 1060, 980, 700, 26, Ui.Dim, null, TextAnchor.UpperRight);
         }
 
         void DrawKeys()
@@ -441,13 +384,13 @@ namespace Phasmo
                     Ui.Text(keys.Label(row[c]), x, y + 42, w, words ? 28 : 36, Ui.Bone, null, TextAnchor.MiddleCenter, false);
                 }
             }
-            if (keys.Max <= 16) Ui.Hints(510, 1000, ("A", "Type"), ("X", "Delete"), ("Y", "Space"), ("LB", "Shift"), ("Menu", "Done"), ("B", "Cancel"));
-            else Ui.Hints(510, 1000, ("A", "Type"), ("X", "Delete"), ("Menu", "Connect"), ("B", "Cancel"));
+            if (keys.Max <= 16) Ui.Hints(420, Ui.HintLine, ("A", "Type"), ("X", "Delete"), ("Y", "Space"), ("LB", "Shift"), ("Menu", "Done"), ("B", "Cancel"));
+            else Ui.Hints(510, Ui.HintLine, ("A", "Type"), ("X", "Delete"), ("Menu", "Connect"), ("B", "Cancel"));
         }
         void DrawConfirm()
         {
             Ui.Black(.88f); Ui.Box(460, 350, 1000, 380, new Color(.06f, .05f, .05f, .98f)); Ui.Frame(460, 350, 1000, 380, 3, Ui.Red);
-            Ui.Centre(confirm.Question, 450, 36, Ui.Bone);
+            Ui.Text(confirm.Question, 520, 400, 880, 36, Ui.Bone, null, TextAnchor.UpperCenter);
             for (int i = 0; i < 2; i++)
             {
                 float x = 560 + i * 420; bool on = confirm.Pick == i; Ui.Box(x, 570, 380, 84, on ? Ui.Red : new Color(1, 1, 1, .08f));
@@ -461,8 +404,8 @@ namespace Phasmo
             float y = Ui.Para(c.Body, 260, 290, 1300, 34, Ui.Bone) + 40;
             if (c.Voice != null) { Ui.Text("On your answering machine", 260, y, 900, 26, Ui.Red); Ui.Para(c.Voice, 260, y + 44, 1100, 38, Ui.Dim, Hand); }
             if (c.Tip != null) Ui.Text(c.Tip, 260, 900, 1200, 28, Ui.Dim);
-            if (c.Wait && c.Age > c.Min) { float w = Ui.Glyph("A", 1420, 1000); Ui.Text("Go in", 1420 + w + 14, 1001, 300, 30, Ui.Bone, null, TextAnchor.MiddleLeft); }
-            else Ui.Text("Loading" + new string('.', 1 + (int)(Time.unscaledTime * 2) % 3), 1420, 985, 400, 28, Ui.Dim);
+            if (c.Wait && c.Age > c.Min) { float w = Ui.Glyph("A", 1420, 988); Ui.Text("Go in", 1420 + w + 14, 989, 300, 30, Ui.Bone, null, TextAnchor.MiddleLeft); }
+            else Ui.Text("Loading" + new string('.', 1 + (int)(Time.unscaledTime * 2) % 3), 1420, 972, 400, 28, Ui.Dim);
         }
     }
 }

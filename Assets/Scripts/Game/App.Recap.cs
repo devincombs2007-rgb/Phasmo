@@ -32,10 +32,10 @@ namespace Phasmo
             float y = 250;
             foreach (var (title, player, why) in match.Story.Awards())
             {
-                Ui.Text(title, 1160, y, 600, 34, Ui.Red); Ui.Text(Who(player), 1160, y + 40, 600, 32, Ui.Bone, Hand); Ui.Text(why, 1160, y + 78, 600, 22, Ui.Dim); y += 112;
+                Ui.Text(title, 1160, y, 600, 34, Ui.Red); Ui.Text(Who(player), 1160, y + 40, 600, 32, Ui.Bone, Hand); Ui.Text(why, 1160, y + 78, 600, 22, Ui.Dim); y += 120;
                 if (y > 860) break;
             }
-            Ui.Hints(130, 1030, ("B", "Back"), ("D-pad", "Scroll"));
+            Ui.Hints(130, Ui.HintLine, ("B", "Back"), ("D-pad", "Scroll"));
         }
     }
 }

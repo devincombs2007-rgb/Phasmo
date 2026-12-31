@@ -50,16 +50,14 @@ namespace Phasmo
         }
 
         void TitleView() { Player.I.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity); Cam.transform.SetPositionAndRotation(new Vector3(4.6f, 1.1f, -9.4f), Quaternion.Euler(-3, 12, 0)); World.I.Power = true; World.I.Lights[1].On = true; World.I.Lights[6].On = true; }
-        void Show(Page p) { page = p; pick = 0; pageT = 0; }
+        void Show(Page p) { page = p; pick = 0; pageT = 0; LetGo(); }
         public void Toast(string s) { toast = s; toastT = 4.5f; }
         void Blip(string clip, float volume) { var c = Art.Clip(clip); if (c) ui.PlayOneShot(c, volume * Prefs.S.Effects); }
-        void Tick() => Blip("tick", .6f);
-        void Click() => Blip("latch", .5f);
 
         void CloseAll()
         {
             if (panel != Panel.None) ClosePanel();
-            card = null; confirm = null; keys = null; journal = ask = paused = false; note = null;
+            card = null; confirm = null; keys = null; journal = ask = paused = calibrating = false; note = null;
         }
 
         // ---------- the job ----------
@@ -158,6 +156,7 @@ namespace Phasmo
             if (card != null) CardStep(nav, dt);
             else if (confirm != null) ConfirmInput(nav);
             else if (keys != null) KeysInput(nav);
+            else if (calibrating) CalibrateInput(nav);
             else if (panel != Panel.None) PanelInput(nav);
             else if (page == Page.Play) InPlay(nav);
             else if (page != Page.Lobby || !HideoutInput(nav, dt)) Front(nav, dt);
@@ -189,7 +188,7 @@ namespace Phasmo
         /// <summary>Keeps the crew list current while nobody is in the house yet.</summary>
         void LobbyStep(float dt)
         {
-            if (page != Page.Lobby) return; var v = VoiceChat.I; if (match.Hosting) match.Crew.Difficulty = diff; match.LobbyTick(dt, ready, v.MicOk);
+            if (page != Page.Lobby) return; var v = VoiceChat.I; if (match.Hosting) match.Crew.Difficulty = diff; match.LobbyTick(dt, ready, v.MicOk && Prefs.S.MicOn);
             if (match.Hosting) return; bool starting = match.Crew.Starting;
             if (starting && !sawStarting) { CloseAll(); card = new Card { Title = "Driving out", Min = 12, Max = 12 }; }
             sawStarting = starting;

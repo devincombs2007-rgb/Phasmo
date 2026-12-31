@@ -4,7 +4,7 @@ namespace Phasmo
     /// <summary>Who hears you and how loud you hear them: a settings page, reached from the pause and crew menus.</summary>
     public partial class App
     {
-        const int VoiceTab = 5;
+        const int VoiceTab = 7;   // last in App.Settings.cs's Tabs
         void VoiceRows()
         {
             var v = VoiceChat.I;
