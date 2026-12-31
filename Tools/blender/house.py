@@ -131,8 +131,22 @@ def shell():
     for l in H["lights"]: p.lathe("brass",(l["x"],l["z"],C-.10),[(.02,0),(.02,.06),(.09,.085),(.09,.1)],16)
     for l in H["lights"]: p.lathe("enamel",(l["x"],l["z"],C-.33),[(.02,.24),(.11,.17),(.145,.06),(.13,.01),(.12,.01),(.13,.06),(.10,.15)],24)
     return p
+def weather(p,X,Z):
+    """Damp rising from the ground, run-off under every sill, rust weeping from old nails."""
+    r=random.Random(52)
+    for ax,ln,f,L in(("x",0,-1,X),("x",Z,1,X),("z",0,-1,Z),("z",X,1,Z)):
+        ops=openings(ax,ln); x=0
+        while x<L-.3:
+            n=min(1.6,L-x)
+            if not any(abs(x+n/2-o[0])<(n+o[1])/2 and o[4]!="win" for o in ops): stick(p,r.choice(GRIME),ax,ln,f,x+n/2,-.40+.34,n,.68)
+            x+=n
+        for u,w,lo,hi,k in ops:
+            if k=="win": stick(p,"dc_drip"+r.choice(("","2","3")),ax,ln,f,u,lo-.04-.32,w*.95,.64,0,.006)
+        for _ in range(int(L*.7)):
+            u=r.uniform(.2,L-.2); z=r.uniform(.7,2.4); hh=r.uniform(.2,.55)
+            if all(abs(u-o[0])>o[1]/2+.25 for o in ops): stick(p,"dc_rust",ax,ln,f,u,z,hh*.22,hh,0,.007)
 def outside():
-    p=Part("outside"); X,Z=14,11; h=W/2; r=random.Random(12); ridge=C+2.6
+    p=Part("outside"); X,Z=14,11; h=W/2; r=random.Random(12); ridge=C+2.6; weather(p,X,Z)
     for s in(-1,1): e=(0-1.0 if s<0 else Z+1.0); a=[(-.6,e,C-.35),(X+.6,e,C-.35),(X+.6,Z/2,ridge),(-.6,Z/2,ridge)]; p.quad("roof",*(a if s<0 else a[::-1])); b=[(x,y,z-.06) for x,y,z in a]; p.quad("old_wood",*(b[::-1] if s<0 else b)); p.box("white_paint",(X/2,e,C-.38),(X+1.2,.04,.18))
     for x,s in((-h,-1),(X+h,1)):
         t=[(x,-h,C+.19),(x,Z+h,C+.19),(x,Z/2,ridge-.08)]; p.quad("siding",*((t[1],t[0],t[2],t[2]) if False else ((t[1],t[0],(x,Z/2-.01,ridge-.1),(x,Z/2+.01,ridge-.1)) if s<0 else (t[0],t[1],(x,Z/2+.01,ridge-.1),(x,Z/2-.01,ridge-.1)))))
