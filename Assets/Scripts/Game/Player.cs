@@ -22,7 +22,7 @@ namespace Phasmo
 
     public class Player : MonoBehaviour
     {
-        public static Player I; public Camera Cam; public Light Torch; public bool TorchOn = true, Locked; public int Hiding = -1; public int Held = -1; public Usable Aim; public Item AimItem; CharacterController body; Vector3 go; float lean, breatheT; float pitch, fall, step, height = World.HeadOut, bob, stamina = 5, torchJitter, hideT; bool crouch; Transform hand; GameObject glove; Vector3 sway; public float Loud; public bool Dead; public float Shake; int slot; float equip = 1, press, shutter; int shown = -1; public Vector3 Head => Cam.transform.position; public float Yaw => transform.eulerAngles.y; float seen;
+        public static Player I; public Camera Cam; public Light Torch; public bool TorchOn = true, Locked; public int Hiding = -1; public int Held = -1; public Usable Aim; public Item AimItem; CharacterController body; Vector3 go; float lean, breatheT; float pitch, fall, step, height = World.HeadOut, bob, stamina = 5, torchJitter, hideT; bool crouch; Transform hand; GameObject glove; Vector3 sway; public float Loud; public bool Dead; public float Shake; int slot; float equip = 1, press, shutter, wantedT; int shown = -1, wanted = -1; public Vector3 Head => Cam.transform.position; public float Yaw => transform.eulerAngles.y; float seen;
         Match Mt => Match.I;
         public static Player Create()
         {
@@ -30,7 +30,7 @@ namespace Phasmo
             p.Cam = App.I.Cam; p.Cam.transform.SetParent(p.transform, false); p.hand = new GameObject("hand").transform; p.hand.SetParent(p.Cam.transform, false);
             var t = new GameObject("torch"); t.transform.SetParent(p.Cam.transform, false); t.transform.localPosition = new Vector3(.17f, -.15f, .1f); p.Torch = Gfx.Torch(t, 34); p.glove = Art.Make("fphand", p.Cam.transform); Gfx.InHand(p.glove.GetComponent<Renderer>(), true); p.glove.SetActive(false); var hl = new GameObject("hand light"); hl.transform.SetParent(p.Cam.transform, false); hl.transform.localPosition = new Vector3(-.05f, .16f, .12f); Gfx.HandLight(hl); return p;
         }
-        public void Place(Vector3 at, float yaw) { body.enabled = false; transform.position = at; transform.rotation = Quaternion.Euler(0, yaw, 0); body.enabled = true; pitch = 0; Hiding = -1; Held = -1; Dead = false; crouch = false; TorchOn = true; }
+        public void Place(Vector3 at, float yaw) { body.enabled = false; transform.position = at; transform.rotation = Quaternion.Euler(0, yaw, 0); body.enabled = true; pitch = 0; Hiding = -1; Held = wanted = -1; Dead = false; crouch = false; TorchOn = true; }
 
         void Update()
         {
@@ -71,13 +71,15 @@ namespace Phasmo
             if (Pad.Torch) { TorchOn = !TorchOn; Art.Play("switch", Head, .4f, 4, 1.4f); } Aim = null; AimItem = null; if (Dead || Hiding >= 0) return;
             if (Physics.Raycast(Head, Cam.transform.forward, out var h, 2.1f, 1 << World.UsableLayer | 1 << World.SolidLayer, QueryTriggerInteraction.Collide)) { var u = h.collider.GetComponent<Usable>(); if (u != null) { Aim = u; if (u.Kind == Use.Item) AimItem = m.Items[u.Index]; } }
             if (Aim == null) { float best = .16f; foreach (var i in m.Items) if (i.Holder < 0) { var d = i.View.transform.position - Head; if (d.magnitude > 2.3f) continue; float off = Vector3.Cross(Cam.transform.forward, d).magnitude; if (Vector3.Dot(d, Cam.transform.forward) > 0 && off < best) { best = off; AimItem = i; Aim = i.View.GetComponent<Usable>(); } } }
-            var mine = m.Items.Where(i => i.Holder == m.MeId).ToList(); if (Held >= 0 && !mine.Any(i => i.Id == Held)) Held = -1; if (Held < 0 && mine.Count > 0) Held = mine[mine.Count - 1].Id; if (Pad.Next && mine.Count > 1) { Held = mine[(mine.FindIndex(i => i.Id == Held) + 1) % mine.Count].Id; Art.Play("pickup", Head, .25f, 4); }
+            var mine = m.Items.Where(i => i.Holder == m.MeId).ToList(); // Picked up: put it in hand only once the host agrees it is yours.
+            if (wanted >= 0) { if (mine.Any(i => i.Id == wanted)) { Held = wanted; wanted = -1; } else if (Time.time > wantedT) wanted = -1; }
+            if (Held >= 0 && !mine.Any(i => i.Id == Held)) Held = -1; if (Held < 0 && mine.Count > 0) Held = mine[mine.Count - 1].Id; if (Pad.Next && mine.Count > 1) { Held = mine[(mine.FindIndex(i => i.Id == Held) + 1) % mine.Count].Id; Art.Play("pickup", Head, .25f, 4); }
             if (Pad.Interact && Aim != null) switch (Aim.Kind)
             {
                 case Use.Door: m.Do(new Fx { K = Msg.Door, A = Aim.Index }); break; case Use.Light: m.Do(new Fx { K = Msg.Light, A = Aim.Index }); break; case Use.Fuse: m.Do(new Fx { K = Msg.Fuse }); break;
                 case Use.Hide: if (hideT < .5f) break; Hiding = Aim.Index; hideT = 0; crouch = false; m.Do(new Fx { K = Msg.Hide, A = Hiding }); transform.rotation = Quaternion.Euler(0, World.I.Hides[Hiding].Yaw, 0); pitch = 0; break;
                 case Use.Gadget: ((Gadget)Aim).Press(); break; case Use.Leave: m.Do(new Fx { K = Msg.Leave }); break; case Use.Note: App.I.ReadNote(Aim.Index); break;
-                case Use.Item: if (mine.Count >= 3) App.I.Toast("Your hands are full. Drop something first."); else { m.Do(new Fx { K = Msg.Take, A = AimItem.Id }); Held = AimItem.Id; } break;
+                case Use.Item: if (mine.Count >= 3) App.I.Toast("Your hands are full. Drop something first."); else { wanted = AimItem.Id; wantedT = Time.time + 2; m.Do(new Fx { K = Msg.Take, A = AimItem.Id }); } break;
             }
             // A candle standing somewhere can be lit where it is, bare-handed or with the lighter.
             if (Pad.Use && AimItem != null && AimItem.Holder < 0 && AimItem.Kind == Gear.Candle && (Held < 0 || m.Items[Held].Kind == Gear.Lighter)) { press = 1; m.Do(new Fx { K = Msg.Use, A = AimItem.Id }); return; }
@@ -123,7 +125,7 @@ namespace Phasmo
             sway = Vector3.Lerp(sway, Vector3.ClampMagnitude(new Vector3(-Pad.Look(1).x, -Pad.Look(1).y) * .1f, 1), dt * 7); bool any = false; if (shown != Held) { shown = Held; equip = 0; } equip = Mathf.MoveTowards(equip, 1, dt * 3.4f); press = Mathf.MoveTowards(press, 0, dt * 5); float low = (1 - equip) * (1 - equip); var kick = new Vector3(0, -.24f * low + .006f * Mathf.Sin(press * Mathf.PI), .035f * Mathf.Sin(press * Mathf.PI)); foreach (var i in m.Items) { if (i.Holder != m.MeId) continue; bool show = i.Id == Held && !Dead && Hiding < 0; i.View.Show(show); if (!show) { i.View.transform.position = transform.position + Vector3.up; continue; } var t = i.View.transform; i.View.HoldPose(out var p, out var r); t.position = Cam.transform.TransformPoint(p + kick + sway * .02f + new Vector3(Mathf.Sin(bob * 2.1f) * .006f, Mathf.Abs(Mathf.Sin(bob * 2.1f)) * -.006f, 0)); t.rotation = Cam.transform.rotation * r; any = true; glove.transform.position = t.position + Cam.transform.rotation * i.View.Grip; glove.transform.rotation = Cam.transform.rotation; }
             glove.SetActive(any);
         }
-        public void Die() { if (Dead) return; Dead = true; Hiding = -1; Shake = 1; Pad.Rumble(1, 1, 1.2f); Art.Play("kill", Head, 1, 20, 1, true); App.I.Killed(); Held = -1; }
+        public void Die() { if (Dead) return; Dead = true; Hiding = -1; Shake = 1; Pad.Rumble(1, 1, 1.2f); Art.Play("kill", Head, 1, 20, 1, true); App.I.Killed(); Held = wanted = -1; }
     }
 
     /// <summary>A piece of ghost-hunting gear, in the world or in someone's hand.</summary>
