@@ -8,8 +8,12 @@ for n,s,m,c in S: surface(n,s,m,2048,c)
 def van_paint():
     """Faded cream work-van paint: the scratches and rust of a scanned painted steel sheet, under a paint colour that can still be seen at night."""
     d=glob.glob(f"{SRC}/polyhaven-textures-*/green_metal_rust/2k/")[0]; q=lambda k,m="RGB":np.asarray(Image.open(f"{d}green_metal_rust_{k}_2k.jpg").convert(m).resize((1024,1024),Image.LANCZOS),float)
-    a=q("diff"); l=a@np.array([.3,.55,.15]); rust=np.clip(((a[...,0]-a[...,1])+14)/34,0,1)[...,None]; paint=np.array([192,188,170.])*np.clip(1+(l/l.mean()-1)*.85,.5,1.25)[...,None]
-    Image.fromarray(np.clip(paint*(1-rust)+a*1.25*rust,0,255).astype("uint8")).save(f"{TEX}/van_paint.jpg",quality=90); Image.fromarray(q("nor_gl").astype("uint8")).save(f"{TEX}/van_paint_n.jpg",quality=90)
+    a=q("diff"); l=a@np.array([.3,.55,.15]); rust=np.clip(((a[...,0]-a[...,1])+14)/34,0,1)[...,None]; paint=np.array([150,145,128.])*np.clip(1+(l/l.mean()-1)*.85,.5,1.25)[...,None]
+    # years parked outdoors: scanned run-off streaks down the panels (ambientCG Leaking001/003, CC0)
+    S=lambda n:np.asarray(Image.open(f"{SRC}/ambientcg-decals/{n}/1K-JPG/{n}_1K-JPG_Opacity.jpg").convert("L").resize((1024,1024),Image.LANCZOS),float)/255
+    fade=np.sin(np.pi*(np.arange(1024)+.5)/1024)[:,None]**.5
+    run=np.clip(np.maximum(S("Leaking003")*fade,.7*np.roll(S("Leaking001")*fade,(512,310),(0,1)))*.68,0,1)[...,None]; body=paint*(1-rust)+a*1.25*rust; body=body*(1-run)+np.array([78,66,48.])*np.clip(l/l.mean(),.6,1.2)[...,None]*run
+    Image.fromarray(np.clip(body,0,255).astype("uint8")).save(f"{TEX}/van_paint.jpg",quality=90); Image.fromarray(q("nor_gl").astype("uint8")).save(f"{TEX}/van_paint_n.jpg",quality=90)
     arm=q("arm"); arm[...,2]=0; Image.fromarray(arm.astype("uint8")).save(f"{TEX}/van_paint_arm.jpg",quality=90); MATS["van_paint"]=ADDED["van_paint"]=dict(tex="van_paint",meters=1.9,metal=0,color=[1,1,1],own=1)
 van_paint()
 for w,c in(("green",(.84,.97,.78)),("red",(1.02,.72,.66)),("blue",(.76,.88,1.0)),("yellow",(1.16,1.04,.78))): surface("wallpaper_"+w,"decrepit_wallpaper",2.0,2048,c)
