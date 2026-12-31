@@ -13,7 +13,7 @@ def barn(p,cx,cy,w=9,d=13,h=4.2):
         for (xa,za),(xb,zb) in((a,b),(b,c)):
             q=[(xa,yy[0],za+.06),(xa,yy[1],za+.06),(xb,yy[1],zb+.06),(xb,yy[0],zb+.06)]; p.quad("tin_roof",*(q if s<0 else q[::-1])); q=[(x,y,z-.05) for x,y,z in q]; p.quad("old_wood",*(q[::-1] if s<0 else q))
     # doors: one hangs open, black behind it
-    for s,ang in((-1,8),(1,62)):
+    for s,ang in((-1,8),):                                   # the other half swings, so the game hangs it
         o=Part("d"); a=math.radians(-90-ang) if s<0 else math.radians(ang); hx=cx+s*1.6
         for i in range(8): u=.1+.2*i; dx=(-s*u)*math.cos(math.radians(ang)); dy=-u*math.sin(math.radians(ang)); p.box("barn_wood",(hx+dx,y0-.08+dy,z0+1.75),(.19,.05,3.4),(0,0,s*ang),bevel=.004)
         p.tube("white_paint",[(hx,y0-.12,z0+.2),(hx-s*1.55*math.cos(math.radians(ang)),y0-.12-1.55*math.sin(math.radians(ang)),z0+3.3)],.05,4)
@@ -36,14 +36,14 @@ def farm():
         for o in(-.9,-.3,.9): p.tube("black_metal",[(a[0]+o+(b[0]-a[0])*t,a[1],a[2]-3.2*t*(1-t)) for t in [k/10 for k in range(11)]],.012,3)
     a,b=tops[3],(13.6,.0,2.85); p.tube("black_metal",[(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t-2.6*t*(1-t)) for t in [k/14 for k in range(15)]],.014,3)
     # tyre swing
-    tx,ty=-2.6,-8.2; z=hg(tx,ty); br=[(tx-2.4,ty+.2,z-.1),(tx-2.3,ty+.15,z+1.6),(tx-2.0,ty+.1,z+3.0),(tx-1.0,ty,z+3.9),(tx+.4,ty-.1,z+4.25),(tx+1.6,ty-.1,z+4.4)]; p.tube("bark",br,.26,10,r2=.07); p.tube("bark",[(tx-2.0,ty+.1,z+3.0),(tx-2.5,ty+.6,z+4.6),(tx-2.2,ty+1.0,z+6.2)],.16,8,r2=.04); p.tube("canvas",[(tx,ty-.05,z+4.15),(tx+.03,ty-.05,z+1.35)],.014,5)
+    tx,ty=-2.6,-8.2; z=hg(tx,ty); br=[(tx-2.4,ty+.2,z-.1),(tx-2.3,ty+.15,z+1.6),(tx-2.0,ty+.1,z+3.0),(tx-1.0,ty,z+3.9),(tx+.4,ty-.1,z+4.25),(tx+1.6,ty-.1,z+4.4)]; p.tube("bark",br,.26,10,r2=.07); p.tube("bark",[(tx-2.0,ty+.1,z+3.0),(tx-2.5,ty+.6,z+4.6),(tx-2.2,ty+1.0,z+6.2)],.16,8,r2=.04)
     # outhouse, clothesline with a sheet left on it
     ox,oy=18.6,9.6; oz=hg(ox,oy); [p.box("grey_wood",(ox+a,oy+b,oz+1.05),(c,d,2.2),bevel=.004) for a,b,c,d in((-.55,0,.05,1.1),(.55,0,.05,1.1),(0,.55,1.1,.05))]; p.box("grey_wood",(ox-.62,oy-.85,oz+1.0),(.05,.62,2.0),(0,0,24),bevel=.004); p.box("tin_roof",(ox,oy,oz+2.25),(1.4,1.5,.04),(7,0,0),bevel=0)
     for x in(16.6,21.0): p.cyl("grey_wood",(x,2.6,hg(x,2.6)+1),.05,2.2,n=8); 
-    p.tube("canvas",[(16.6,2.6,hg(16.6,2.6)+2.02),(18.8,2.6,hg(18.8,2.6)+1.86),(21.0,2.6,hg(21,2.6)+2.02)],.007,4); zz=hg(18.8,2.6)+1.87; p.sheet("gown",lambda u,v:(18.0+u*1.5,2.6+(.05+.10*v)*math.sin(u*8+v*2.2)+.12*v*v,zz-v*1.55),26,20)
+    p.tube("canvas",[(16.6,2.6,hg(16.6,2.6)+2.02),(18.8,2.6,hg(18.8,2.6)+1.86),(21.0,2.6,hg(21,2.6)+2.02)],.007,4)
     T=[p]
     T.append(A("covered_car",loc=(20.2,-6.6,hg(20.2,-6.6)-.02),rot=-22,size=2048)); T.append(A("portable_generator",loc=(8.9,-5.5,G),rot=30,tris=9000)); T.append(A("metal_jerrycan",loc=(8.2,-5.2,G),rot=70,tris=4000)); T.append(A("Barrel_01",loc=(-9.9,-2.0,hg(-9.9,-2)))); T.append(A("Barrel_01",loc=(-9.2,-2.5,hg(-9.2,-2.5)),rot=80)); T.append(A("wooden_ladder",loc=(-10.6,4.2,hg(-10.6,4.2)),rot=80)); T.append(A("rusted_spade_01",loc=(3.2,-1.0,-.0),tilt=(-12,0),rot=170,tris=4000)); T.append(A("wooden_axe",loc=(-2.0,3.0,hg(-2,3)+.42),tilt=(160,0),rot=40)); T.append(A("tree_stump_01",loc=(-2.1,3.0,hg(-2,3)-.04),size=1024,tris=7000,scale=.8) if os.path.exists(SRC+"/polyhaven-models-nature-5/tree_stump_01/2k") else p if False else A("Barrel_01",loc=(-2.2,3,hg(-2,3)-.5)))
-    T.append(A("old_tyre",loc=(tx+.03,ty-.05,z+.78),rot=25)); T.append(A("old_tyre",loc=(16.2,-9.3,hg(16.2,-9.3)-.04),tilt=(88,0))); T.append(A("large_iron_gate",loc=(7.0,-13.0,G),rot=0,tris=22000,size=2048)); T.append(A("wheelchair_01",loc=(4.6,-1.7,.0),rot=150,tris=14000)); T.append(A("trashbag",loc=(10.9,-.55,.0),rot=40)); T.append(A("cardboard_box_01",loc=(3.9,-.6,.0),rot=20,tris=3000)); T.append(A("dead_tree_trunk_02",loc=(-3.4,12.6,hg(-3.4,12.6)-.1),rot=20,tris=9000)); return Done(merge("farm",*T))
+    T.append(A("old_tyre",loc=(16.2,-9.3,hg(16.2,-9.3)-.04),tilt=(88,0))); T.append(A("large_iron_gate",loc=(7.0,-13.0,G),rot=0,tris=22000,size=2048)); T.append(A("wheelchair_01",loc=(4.6,-1.7,.0),rot=150,tris=14000)); T.append(A("trashbag",loc=(10.9,-.55,.0),rot=40)); T.append(A("cardboard_box_01",loc=(3.9,-.6,.0),rot=20,tris=3000)); T.append(A("dead_tree_trunk_02",loc=(-3.4,12.6,hg(-3.4,12.6)-.1),rot=20,tris=9000)); return Done(merge("farm",*T))
 from assets import load as A
 MATS["corn"]["two"]=1; ADDED["corn"]=MATS["corn"]
 def corn():
