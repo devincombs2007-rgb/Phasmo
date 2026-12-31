@@ -96,6 +96,16 @@ namespace Harness
             Switch(ben); Check(Get<int>(App, "guess") < 0 && Get<int>(App, "basePay") == 25, "Ben was paid for last night's answer: $" + Get<int>(App, "basePay"));
         }
 
+        /// <summary>A crew that lost someone didn't all get out, even if the one they lost has since switched off.</summary>
+        static void Lost()
+        {
+            Full(); Drive(1, 62); var cat = Crew[2];
+            foreach (var b in Crew) { Switch(b); M.Contract = new Posting { Bonus = BonusRule.EveryoneOut, BonusPay = 40, Difficulty = 1 }; }
+            Switch(Host); M.Brain.Events.Add(new Happening { Act = Act.Kill, At = M.Brain.Pos, Target = IdOf(cat) }); Run(6f);
+            Quit(cat); Run(1f); Switch(Host); Call(M, "Finish"); Until(() => Crew.All(x => Page(x) == "Results"), 10, "results"); Run(.5f);
+            foreach (var b in Crew) { Switch(b); Check(Get<int>(App, "contractBonus") == 0, b.Name + " was paid for bringing everyone out: $" + Get<int>(App, "contractBonus")); }
+        }
+
         // ---------- nobody is left behind ----------
         static void Aboard()
         {

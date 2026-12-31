@@ -5,6 +5,8 @@ namespace Phasmo
     /// <summary>What a player leaves behind: their gear and their body.</summary>
     public partial class Match
     {
+        /// <summary>Someone died on this job, whether or not they're still connected.</summary>
+        public bool Casualty;
         /// <summary>
         /// In the truck, on its ramp or a step either side of it. Going by distance alone would count the rooms nearest
         /// the truck, and drive off with someone still in the house.

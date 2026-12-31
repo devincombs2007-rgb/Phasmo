@@ -96,7 +96,7 @@ namespace Phasmo
         void BookJob()
         {
             if (booked || match == null || match.Me == null) return; booked = true;
-            bool right = guess == resultType, allOut = match.Mates.Values.All(m => m.Alive), side = match.Goals != null && match.Goals.List.All(g => g.Done);
+            bool right = guess == resultType, allOut = !match.Casualty && match.Mates.Values.All(m => m.Alive), side = match.Goals != null && match.Goals.List.All(g => g.Done);
             contractBonus = match.Contract?.Earned(right, allOut, side, match.Difficulty) ?? 0;
             var shots = match.Album.Shots.Where(s => s.What != Subject.Nothing).ToList();
             Settle(right, shots.Count);
