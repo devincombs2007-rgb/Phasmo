@@ -23,7 +23,7 @@ namespace Phasmo
 
     public class Player : MonoBehaviour
     {
-        public static Player I; public Camera Cam; public Light Torch; public bool TorchOn = true, Locked; public int Hiding = -1; public int Held = -1; public Usable Aim; public Item AimItem; CharacterController body; Vector3 go; float lean, breatheT; float pitch, fall, step, height = World.HeadOut, bob, stamina = 5, torchJitter, hideT; bool crouch, running; public float Stamina01 => stamina / 5; Transform hand; GameObject glove; Vector3 sway; public float Loud; public bool Dead; public float Shake; int slot; public Vector3 Head => Cam.transform.position; public float Yaw => transform.eulerAngles.y; float seen;
+        public static Player I; public Camera Cam; public Light Torch; public bool TorchOn = true, Locked; public int Hiding = -1; public int Held = -1; public Usable Aim; public Item AimItem; CharacterController body; Vector3 go; float lean, breatheT; float pitch, fall, step, height = World.HeadOut, bob, stamina = 5, torchJitter, hideT; bool crouch, running; public float Stamina01 => stamina / 5; Transform hand; GameObject glove; Vector3 sway; public float Loud; public bool Dead; public float Shake; int slot; float equip = 1, press, shutter, wantedT; int shown = -1, wanted = -1; public Vector3 Head => Cam.transform.position; public float Yaw => transform.eulerAngles.y; float seen;
         Match Mt => Match.I;
         public static Player Create()
         {
@@ -31,7 +31,7 @@ namespace Phasmo
             p.Cam = App.I.Cam; p.Cam.transform.SetParent(p.transform, false); p.hand = new GameObject("hand").transform; p.hand.SetParent(p.Cam.transform, false);
             var t = new GameObject("torch"); t.transform.SetParent(p.Cam.transform, false); t.transform.localPosition = new Vector3(.17f, -.15f, .1f); p.Torch = Gfx.Torch(t, 34); p.glove = Art.Make("fphand", p.Cam.transform); Gfx.InHand(p.glove.GetComponent<Renderer>(), true); p.glove.SetActive(false); var hl = new GameObject("hand light"); hl.transform.SetParent(p.Cam.transform, false); hl.transform.localPosition = new Vector3(-.05f, .16f, .12f); Gfx.HandLight(hl); return p;
         }
-        public void Place(Vector3 at, float yaw) { body.enabled = false; transform.position = at; transform.rotation = Quaternion.Euler(0, yaw, 0); body.enabled = true; pitch = 0; Hiding = -1; Held = -1; Dead = false; crouch = false; TorchOn = true; }
+        public void Place(Vector3 at, float yaw) { body.enabled = false; transform.position = at; transform.rotation = Quaternion.Euler(0, yaw, 0); body.enabled = true; pitch = 0; Hiding = -1; Held = wanted = -1; Dead = false; crouch = false; TorchOn = true; }
 
         void Update()
         {
@@ -72,17 +72,44 @@ namespace Phasmo
             if (Pad.Torch) { TorchOn = !TorchOn; Art.Play("switch", Head, .4f, 4, 1.4f); } Aim = null; AimItem = null; if (Dead || Hiding >= 0) return;
             if (Physics.Raycast(Head, Cam.transform.forward, out var h, 2.1f, 1 << World.UsableLayer | 1 << World.SolidLayer, QueryTriggerInteraction.Collide)) { var u = h.collider.GetComponent<Usable>(); if (u != null) { Aim = u; if (u.Kind == Use.Item) AimItem = m.Items[u.Index]; } }
             if (Aim == null) { float best = .16f; foreach (var i in m.Items) if (i.Holder < 0) { var d = i.View.transform.position - Head; if (d.magnitude > 2.3f) continue; float off = Vector3.Cross(Cam.transform.forward, d).magnitude; if (Vector3.Dot(d, Cam.transform.forward) > 0 && off < best) { best = off; AimItem = i; Aim = i.View.GetComponent<Usable>(); } } }
-            var mine = m.Items.Where(i => i.Holder == m.MeId).ToList(); if (Held >= 0 && !mine.Any(i => i.Id == Held)) Held = -1; if (Held < 0 && mine.Count > 0) Held = mine[mine.Count - 1].Id; if (Pad.Next && mine.Count > 1) { Held = mine[(mine.FindIndex(i => i.Id == Held) + 1) % mine.Count].Id; Art.Play("pickup", Head, .25f, 4); }
+            var mine = m.Items.Where(i => i.Holder == m.MeId).ToList(); // Picked up: put it in hand only once the host agrees it is yours.
+            if (wanted >= 0) { if (mine.Any(i => i.Id == wanted)) { Held = wanted; wanted = -1; } else if (Time.time > wantedT) wanted = -1; }
+            if (Held >= 0 && !mine.Any(i => i.Id == Held)) Held = -1; if (Held < 0 && mine.Count > 0) Held = mine[mine.Count - 1].Id; if (Pad.Next && mine.Count > 1) { Held = mine[(mine.FindIndex(i => i.Id == Held) + 1) % mine.Count].Id; Art.Play("pickup", Head, .25f, 4); }
             if (Pad.Interact && Aim != null) switch (Aim.Kind)
             {
                 case Use.Door: m.Do(new Fx { K = Msg.Door, A = Aim.Index }); break; case Use.Light: m.Do(new Fx { K = Msg.Light, A = Aim.Index }); break; case Use.Fuse: m.Do(new Fx { K = Msg.Fuse }); break;
                 case Use.Hide: if (hideT < .5f) break; Hiding = Aim.Index; hideT = 0; crouch = false; m.Do(new Fx { K = Msg.Hide, A = Hiding }); transform.rotation = Quaternion.Euler(0, World.I.Hides[Hiding].Yaw, 0); pitch = 0; break;
-                case Use.Leave: m.Do(new Fx { K = Msg.Leave }); break; case Use.Note: App.I.ReadNote(Aim.Index); break;
-                case Use.Item: if (mine.Count >= 3) App.I.Toast("Your hands are full. Drop something first."); else { m.Do(new Fx { K = Msg.Take, A = AimItem.Id }); Held = AimItem.Id; } break;
+                case Use.Gadget: ((Gadget)Aim).Press(); break; case Use.Leave: m.Do(new Fx { K = Msg.Leave }); break; case Use.Note: App.I.ReadNote(Aim.Index); break;
+                case Use.Item: if (mine.Count >= 3) App.I.Toast("Your hands are full. Drop something first."); else { wanted = AimItem.Id; wantedT = Time.time + 2; m.Do(new Fx { K = Msg.Take, A = AimItem.Id }); } break;
             }
-            if (Held < 0) { if (Pad.Use && AimItem != null && AimItem.Kind == Gear.Candle) m.Do(new Fx { K = Msg.Use, A = AimItem.Id }); return; }
-            var it = m.Items[Held]; bool use = Pad.Use, drop = Pad.Drop; if (!use && !drop) return; var spot = Floor(out bool ok); bool placed = it.Kind == Gear.Salt || it.Kind == Gear.Book || it.Kind == Gear.Ward;
-            if (use) { if (placed && !ok) { App.I.Toast("Aim at the floor to place it."); return; } m.Do(new Fx { K = Msg.Use, A = Held, X = spot.x, Y = spot.y, Z = spot.z, W = Yaw }); } else m.Do(new Fx { K = Msg.Drop, A = Held, X = spot.x, Y = spot.y, Z = spot.z, W = Yaw });
+            // A candle standing somewhere can be lit where it is, bare-handed or with the lighter.
+            if (Pad.Use && AimItem != null && AimItem.Holder < 0 && AimItem.Kind == Gear.Candle && (Held < 0 || m.Items[Held].Kind == Gear.Lighter)) { press = 1; m.Do(new Fx { K = Msg.Use, A = AimItem.Id }); return; }
+            if (Held < 0) return;
+            var it = m.Items[Held]; bool use = Pad.Use, drop = Pad.Drop; if (!use && !drop) return; if (use) press = 1;
+            if (use && it.Kind == Gear.Photo) { TakePhoto(m); return; }
+            var spot = Floor(out bool ok); bool placed = GearBook.NeedsFloor(it.Kind);
+            if (use) { if (placed && !ok) { App.I.Toast("Aim at the floor to set it down."); return; } m.Do(new Fx { K = Msg.Use, A = Held, X = spot.x, Y = spot.y, Z = spot.z, W = Yaw }); } else m.Do(new Fx { K = Msg.Drop, A = Held, X = spot.x, Y = spot.y, Z = spot.z, W = Yaw });
+        }
+        /// <summary>Works out what is really in the frame, then sends the picture off to be developed.</summary>
+        void TakePhoto(Match m)
+        {
+            if (Time.time < shutter) return; shutter = Time.time + 1.4f;
+            if (m.Album.Left <= 0) { App.I.Toast("Out of film."); Art.Play("tick", Head, .4f, 4, .8f); return; }
+            var seen = new List<Sighting>(); var fwd = Cam.transform.forward;
+            void Look(Subject what, Vector3 at) { var d = at - Head; float dist = d.magnitude, off = Vector3.Angle(fwd, d); if (PhotoBook.Stars(dist, off) > 0 && !Physics.Linecast(Head, at, 1 << World.SolidLayer, QueryTriggerInteraction.Ignore)) seen.Add(new Sighting(what, dist, off)); }
+            bool caught = false;
+            if (m.Ghost)
+            {
+                var g = m.Ghost.transform.position + Vector3.up * 1.25f; bool there = m.Ghost.Seen;
+                // Now and then the film catches what your eyes didn't.
+                if (!there && !m.Hunting && Vector3.Distance(g, Head) < 7 && Vector3.Angle(fwd, g - Head) < 26) caught = Random.value < .22f;
+                if (there || caught) Look(Subject.Ghost, g);
+                foreach (var print in m.Ghost.LitPrints()) Look(print.foot ? Subject.Footprint : Subject.Handprint, print.at);
+            }
+            foreach (var q in m.Mates.Values) if (!q.Alive && q.Id != m.MeId) Look(Subject.Body, q.Pos + Vector3.up * .3f);
+            foreach (var i in m.Items) { if (i.Holder >= 0 || !i.Spent) continue; if (i.Kind == Gear.Salt && i.On) Look(Subject.Salt, i.Pos + Vector3.up * .06f); else if (i.Kind == Gear.Book) Look(Subject.Writing, i.Pos + Vector3.up * .08f); else if (i.Kind == Gear.Ward) Look(Subject.Ward, i.Pos + Vector3.up * .06f); }
+            var best = PhotoBook.Best(seen); int stars = best.What == Subject.Nothing ? 0 : PhotoBook.Stars(best.Distance, best.OffCentre);
+            m.Snap(best.What, stars, Head, Yaw, pitch, caught && best.What == Subject.Ghost); Art.Play("switch", Head, .6f, 5, .7f);
         }
         Vector3 Floor(out bool ok)
         {
@@ -96,40 +123,62 @@ namespace Phasmo
         }
         void HoldItem(float dt, Match m)
         {
-            sway = Vector3.Lerp(sway, Vector3.ClampMagnitude(new Vector3(-Pad.Look(1).x, -Pad.Look(1).y) * .1f, 1), dt * 7); bool any = false; foreach (var i in m.Items) { if (i.Holder != m.MeId) continue; bool show = i.Id == Held && !Dead && Hiding < 0; i.View.Show(show); if (!show) { i.View.transform.position = transform.position + Vector3.up; continue; } var t = i.View.transform; i.View.HoldPose(out var p, out var r); t.position = Cam.transform.TransformPoint(p + sway * .02f + new Vector3(Mathf.Sin(bob * 2.1f) * .006f, Mathf.Abs(Mathf.Sin(bob * 2.1f)) * -.006f, 0) * Prefs.S.Bob); t.rotation = Cam.transform.rotation * r; any = true; glove.transform.position = t.position + Cam.transform.rotation * i.View.Grip; glove.transform.rotation = Cam.transform.rotation; }
+            sway = Vector3.Lerp(sway, Vector3.ClampMagnitude(new Vector3(-Pad.Look(1).x, -Pad.Look(1).y) * .1f, 1), dt * 7); bool any = false; if (shown != Held) { shown = Held; equip = 0; } equip = Mathf.MoveTowards(equip, 1, dt * 3.4f); press = Mathf.MoveTowards(press, 0, dt * 5); float low = (1 - equip) * (1 - equip); var kick = new Vector3(0, -.24f * low + .006f * Mathf.Sin(press * Mathf.PI), .035f * Mathf.Sin(press * Mathf.PI)); foreach (var i in m.Items) { if (i.Holder != m.MeId) continue; bool show = i.Id == Held && !Dead && Hiding < 0; i.View.Show(show); if (!show) { i.View.transform.position = transform.position + Vector3.up; continue; } var t = i.View.transform; i.View.HoldPose(out var p, out var r); t.position = Cam.transform.TransformPoint(p + kick + sway * .02f + new Vector3(Mathf.Sin(bob * 2.1f) * .006f, Mathf.Abs(Mathf.Sin(bob * 2.1f)) * -.006f, 0) * Prefs.S.Bob); t.rotation = Cam.transform.rotation * r; any = true; glove.transform.position = t.position + Cam.transform.rotation * i.View.Grip; glove.transform.rotation = Cam.transform.rotation; }
             glove.SetActive(any);
         }
-        public void Die() { if (Dead) return; Dead = true; Hiding = -1; Shake = 1; Pad.Rumble(1, 1, 1.2f); Art.Play("kill", Head, 1, 20, 1, true); App.I.Killed(); Held = -1; }
+        public void Die() { if (Dead) return; Dead = true; Hiding = -1; Shake = 1; Pad.Rumble(1, 1, 1.2f); Art.Play("kill", Head, 1, 20, 1, true); App.I.Killed(); Held = wanted = -1; }
     }
 
     /// <summary>A piece of ghost-hunting gear, in the world or in someone's hand.</summary>
     public class ItemView : MonoBehaviour
     {
-        Item it; Renderer rend; Light glow; AudioSource loop; TextMesh text; Transform needle; float beepT, puff, swing; Cloud smoke; GameObject flame; static readonly string[] Models = { "emf", "thermometer", "radio", "uvlight", "camcorder", "book", "candle", "salt", "smoke", "ward" }; public int EmfNow; public float TempNow = 15; string answer = ""; float answerT; /// <summary>The word it just said, on the ghost box's own screen.</summary>
-        public void Answer(string w) { answer = w.ToUpperInvariant(); answerT = 5; }
+        Item it; Renderer rend; Light glow; AudioSource loop; TextMesh text; Transform needle; float beepT, puff, swing; Cloud smoke; GameObject flame, led, idle; Transform head, legs; float askT, tripT, blipT, falling = 1; Vector3 fallFrom, fallTo; static readonly string[] Models = { "emf", "thermometer", "radio", "uvlight", "camcorder", "book", "candle", "salt", "smoke", "ward" }; public int EmfNow; public float TempNow = 15; /// <summary>Carried but not in the hand: it gives off no light.</summary>
+        public bool Stowed; string answer = ""; float answerT; /// <summary>The word it just said, on the spirit radio's own screen.</summary>
+        public void Answer(string w) { answer = w.ToUpperInvariant(); answerT = 5; askT = 0; }
+        /// <summary>A question was asked within earshot of this spirit radio.</summary>
+        public void Listen() { askT = 2.8f; answerT = 0; }
+        /// <summary>A motion sensor saw something.</summary>
+        public void Trip() { tripT = 1.8f; Art.Play("beep3", transform.position, .45f, 9, 1.2f); }
+        /// <summary>A listening post picked up a noise.</summary>
+        public void Blip(float loud) { blipT = .3f + loud; }
         readonly GameObject[] leds = new GameObject[5]; GameObject scrawl;
         public static ItemView Create(Item i)
         {
-            var g = Art.Make(Models[(int)i.Kind]); g.layer = World.UsableLayer; var v = g.AddComponent<ItemView>(); v.it = i; v.rend = g.GetComponent<Renderer>(); var c = g.AddComponent<BoxCollider>(); c.isTrigger = true; c.size = Vector3.Max(c.size, new Vector3(.22f, .16f, .22f)); var u = g.AddComponent<Usable>(); u.Kind = Use.Item; u.Index = i.Id;
+            bool built = (int)i.Kind >= Models.Length; var g = built ? Props.Make(i.Kind) : Art.Make(Models[(int)i.Kind]); g.layer = World.UsableLayer; var v = g.AddComponent<ItemView>(); v.it = i; v.rend = g.GetComponent<Renderer>(); var c = g.AddComponent<BoxCollider>(); c.isTrigger = true; c.size = built ? new Vector3(.2f, .2f, .2f) : Vector3.Max(c.size, new Vector3(.22f, .16f, .22f)); var u = g.AddComponent<Usable>(); u.Kind = Use.Item; u.Index = i.Id;
             if (i.Kind == Gear.Emf) for (int k = 0; k < 5; k++) { var q = GameObject.CreatePrimitive(PrimitiveType.Sphere); Destroy(q.GetComponent<Collider>()); q.transform.SetParent(g.transform, false); q.transform.localPosition = new Vector3(-.022f + .011f * k, .0285f, .035f); q.transform.localScale = Vector3.one * .008f; q.GetComponent<Renderer>().sharedMaterial = Art.Mat(k < 2 ? "led_green" : k < 4 ? "bulb" : "led_red"); q.SetActive(false); v.leds[k] = q; }
             if (i.Kind == Gear.Emf) { var pin = new GameObject("needle").transform; pin.SetParent(g.transform, false); pin.localPosition = new Vector3(0, .0262f, .044f); var bar = GameObject.CreatePrimitive(PrimitiveType.Cube); Destroy(bar.GetComponent<Collider>()); bar.transform.SetParent(pin, false); bar.transform.localPosition = new Vector3(0, 0, .013f); bar.transform.localScale = new Vector3(.0009f, .0006f, .026f); bar.GetComponent<Renderer>().sharedMaterial = Art.Mat("led_red"); v.needle = pin; } if (i.Kind == Gear.Thermometer) v.Label(new Vector3(0, .031f, -.0605f), Quaternion.identity, .0042f); if (i.Kind == Gear.Radio) v.Label(new Vector3(0, .0262f, .022f), Quaternion.Euler(90, 0, 0), .0036f);
             if (i.Kind == Gear.Uv) { v.glow = v.Lamp(LightType.Spot, new Color(.42f, .16f, 1), 11, 7); v.glow.spotAngle = 66; v.glow.transform.localPosition = Vector3.forward * .125f; } if (i.Kind == Gear.Candle) { v.glow = v.Lamp(LightType.Point, new Color(1, .56f, .22f), 1.6f, 5); v.glow.transform.localPosition = Vector3.up * .27f; v.flame = GameObject.CreatePrimitive(PrimitiveType.Sphere); Destroy(v.flame.GetComponent<Collider>()); v.flame.transform.SetParent(g.transform, false); v.flame.transform.localPosition = Vector3.up * .232f; v.flame.transform.localScale = new Vector3(.009f, .030f, .009f); v.flame.GetComponent<Renderer>().sharedMaterial = Art.Mat("bulb"); }
-            if (i.Kind == Gear.Radio) v.loop = Art.Loop(g, "static", .32f, false, 7); if (i.Kind == Gear.Smoke) v.smoke = Gfx.Smoke(g.transform); v.Changed(-1, false); return v;
+            if (i.Kind == Gear.Radio) v.loop = Art.Loop(g, "static", .32f, false, 7); if (i.Kind == Gear.Smoke) v.smoke = Gfx.Smoke(g.transform);
+            if (i.Kind == Gear.Lighter) { v.glow = v.Lamp(LightType.Point, new Color(1, .6f, .26f), .4f, 2.8f); v.glow.transform.localPosition = Vector3.up * .085f; v.flame = Props.Ball(g.transform, "bulb", Vector3.up * .062f, new Vector3(.008f, .02f, .008f)); }
+            if (i.Kind == Gear.Motion) { v.led = Props.Ball(g.transform, "led_red", new Vector3(0, .044f, .004f), Vector3.one * .012f); v.idle = Props.Ball(g.transform, "led_green", new Vector3(.02f, .044f, .004f), Vector3.one * .006f); }
+            if (i.Kind == Gear.Listener) v.led = Props.Ball(g.transform, "led_green", new Vector3(-.012f, .128f, 0), Vector3.one * .012f);
+            if (i.Kind == Gear.Tripod) { v.head = g.transform.Find("head"); v.legs = g.transform.Find("legs"); v.led = Props.Ball(v.head, "led_red", new Vector3(0, .095f, .04f), Vector3.one * .012f); }
+            if (i.Kind == Gear.Photo) v.Label(new Vector3(-.018f, -.002f, -.027f), Quaternion.identity, .0032f);
+            if (v.led) v.led.SetActive(false); if (v.idle) v.idle.SetActive(false); v.Changed(-1, false); return v;
         }
         void Label(Vector3 p, Quaternion r, float s) { var g = new GameObject("text"); g.transform.SetParent(transform, false); g.transform.localPosition = p; g.transform.localRotation = r; text = g.AddComponent<TextMesh>(); text.characterSize = s; text.fontSize = 48; text.anchor = TextAnchor.MiddleCenter; text.alignment = TextAlignment.Center; text.color = new Color(.55f, 1, .62f); text.font = App.I.Type; g.GetComponent<MeshRenderer>().sharedMaterial = text.font.material; }
         Light Lamp(LightType t, Color c, float power, float range) { var g = new GameObject("lamp"); g.transform.SetParent(transform, false); return Gfx.Lamp(g, t, c, power, range, true, .012f); }
-        public void Show(bool on) { rend.enabled = on; foreach (var r in GetComponentsInChildren<Renderer>(true)) if (r != rend) r.enabled = on; }
+        public void Show(bool on) { foreach (var r in GetComponentsInChildren<Renderer>(true)) r.enabled = on; }
         /// <summary>Where the glove closes around each thing, from the camera's point of view.</summary>
-        public Vector3 Grip { get { switch (it.Kind) { case Gear.Emf: return new Vector3(.034f, -.075f, -.045f); case Gear.Thermometer: return new Vector3(0, -.035f, -.045f); case Gear.Radio: return new Vector3(.045f, -.065f, -.04f); case Gear.Book: return new Vector3(.02f, -.02f, -.07f); case Gear.Camcorder: return new Vector3(.03f, .0f, -.02f); case Gear.Uv: return new Vector3(0, 0, -.045f); case Gear.Ward: return new Vector3(0, -.12f, 0); case Gear.Candle: return new Vector3(0, .01f, 0); default: return new Vector3(0, -.01f, 0); } } }
+        public Vector3 Grip { get { switch (it.Kind) { case Gear.Emf: return new Vector3(.034f, -.075f, -.045f); case Gear.Thermometer: return new Vector3(0, -.035f, -.045f); case Gear.Radio: return new Vector3(.045f, -.065f, -.04f); case Gear.Book: return new Vector3(.02f, -.02f, -.07f); case Gear.Camcorder: return new Vector3(.03f, .0f, -.02f); case Gear.Uv: return new Vector3(0, 0, -.045f); case Gear.Ward: return new Vector3(0, -.12f, 0); case Gear.Candle: return new Vector3(0, .01f, 0); case Gear.Photo: return new Vector3(.058f, -.025f, -.015f); case Gear.Lighter: return new Vector3(0, -.015f, 0); case Gear.Tripod: return new Vector3(.03f, 0, -.02f); case Gear.Motion: return new Vector3(.02f, -.035f, -.02f); case Gear.Listener: return new Vector3(0, .02f, 0); default: return new Vector3(0, -.01f, 0); } } }
         public void HoldPose(out Vector3 p, out Quaternion r)
         {
-p = new Vector3(.16f, -.14f, .42f); r = Quaternion.identity; switch (it.Kind) { case Gear.Emf: p.y = -.11f; r = Quaternion.Euler(-52, 0, 0); break; case Gear.Thermometer: p = new Vector3(.15f, -.12f, .40f); break; case Gear.Radio: p = new Vector3(.16f, -.13f, .44f); r = Quaternion.Euler(-60, 0, 0); break; case Gear.Book: p = new Vector3(.13f, -.19f, .44f); r = Quaternion.Euler(-30, 0, 0); break; case Gear.Camcorder: p = new Vector3(.20f, -.15f, .42f); break; case Gear.Ward: p = new Vector3(.16f, -.06f, .44f); break; case Gear.Candle: case Gear.Salt: case Gear.Smoke: p = new Vector3(.16f, -.17f, .42f); break; }
+p = new Vector3(.16f, -.14f, .42f); r = Quaternion.identity; switch (it.Kind) { case Gear.Emf: p.y = -.11f; r = Quaternion.Euler(-52, 0, 0); break; case Gear.Thermometer: p = new Vector3(.15f, -.12f, .40f); break; case Gear.Radio: p = new Vector3(.16f, -.13f, .44f); r = Quaternion.Euler(-60, 0, 0); break; case Gear.Book: p = new Vector3(.13f, -.19f, .44f); r = Quaternion.Euler(-30, 0, 0); break; case Gear.Camcorder: p = new Vector3(.20f, -.15f, .42f); break; case Gear.Ward: p = new Vector3(.16f, -.06f, .44f); break; case Gear.Candle: case Gear.Salt: case Gear.Smoke: p = new Vector3(.16f, -.17f, .42f); break; case Gear.Photo: p = new Vector3(.13f, -.11f, .36f); break; case Gear.Lighter: p = new Vector3(.14f, -.13f, .34f); break; case Gear.Pills: p = new Vector3(.14f, -.15f, .36f); break; case Gear.Motion: p = new Vector3(.15f, -.13f, .40f); r = Quaternion.Euler(-12, 0, 0); break; case Gear.Listener: p = new Vector3(.16f, -.19f, .42f); break; case Gear.Tripod: p = new Vector3(.20f, -.17f, .44f); break; }
         }
+        float Rest => it.Kind switch { Gear.Camcorder => .08f, Gear.Emf => .026f, Gear.Radio => .03f, Gear.Uv => .03f, Gear.Thermometer => .09f, Gear.Ward => .02f, Gear.Smoke => .02f, Gear.Photo => .045f, Gear.Lighter => .029f, Gear.Motion => .029f, Gear.Tripod => it.On ? 0 : .09f, _ => 0 };
         public void Changed(int old, bool was)
         {
-            bool held = it.Holder >= 0; GetComponent<BoxCollider>().enabled = !held; bool mine = held && Match.I != null && it.Holder == Match.I.MeId; foreach (var q in GetComponentsInChildren<Renderer>(true)) Gfx.InHand(q, mine); Show(true); if (!held) { float up = it.Kind == Gear.Camcorder ? .08f : it.Kind == Gear.Emf ? .026f : it.Kind == Gear.Radio || it.Kind == Gear.Uv ? .03f : it.Kind == Gear.Thermometer ? .09f : it.Kind == Gear.Ward ? .02f : it.Kind == Gear.Smoke ? .02f : 0; transform.position = it.Pos + Vector3.up * up; transform.rotation = Quaternion.Euler(it.Kind == Gear.Ward || it.Kind == Gear.Smoke ? 90 : 0, it.Yaw, 0); }
-            if (old >= 0 != held && World.I != null) Art.Play("pickup", transform.position, .35f, 6); if (glow) glow.enabled = it.On; if (flame) flame.SetActive(it.On); if (it.On != was) Art.Play(it.Kind == Gear.Candle ? it.On ? "match" : "blow" : it.Kind == Gear.Smoke ? "match" : "switch", transform.position, .5f, 7); if (loop) { if (it.On && !loop.isPlaying) loop.Play(); if (!it.On) loop.Stop(); } if (smoke) { if (it.On) { smoke.Play(); puff = 6; } }
-            if (it.Kind == Gear.Salt && it.Spent && !held) { GetComponent<MeshFilter>().sharedMesh = Art.MeshOf("saltpile"); rend.sharedMaterials = new[] { Art.Mat("enamel") }; transform.position = it.Pos + Vector3.up * .004f; if (old >= 0) Art.Play("salt", it.Pos, .6f, 6); }
+            bool held = it.Holder >= 0, gone = it.Kind == Gear.Pills && it.Spent; var box = GetComponent<BoxCollider>(); box.enabled = !held && !gone; bool mine = held && Match.I != null && it.Holder == Match.I.MeId; foreach (var q in GetComponentsInChildren<Renderer>(true)) Gfx.InHand(q, mine); Show(!gone);
+            bool stand = it.Kind == Gear.Tripod && !held && it.On; if (legs) { legs.gameObject.SetActive(stand); head.localPosition = stand ? Vector3.up * 1.09f : Vector3.zero; box.center = stand ? Vector3.up * 1.08f : Vector3.zero; }
+            if (held) falling = 1;
+            else
+            {
+                var from = transform.position; transform.position = it.Pos + Vector3.up * Rest; transform.rotation = Quaternion.Euler(it.Kind == Gear.Ward || it.Kind == Gear.Smoke ? 90 : 0, it.Yaw, 0);
+                // It leaves your hand and lands, instead of jumping to the floor.
+                if (old >= 0 && !gone && !stand && !(it.Kind == Gear.Salt && it.Spent) && Vector3.Distance(from, transform.position) < 3) { fallFrom = from; fallTo = transform.position; falling = 0; transform.position = from; }
+            }
+            if (old >= 0 != held && World.I != null) Art.Play("pickup", transform.position, .35f, 6); if (glow) glow.enabled = it.On; if (flame) flame.SetActive(it.On); if (it.On != was && it.Kind != Gear.Salt) Art.Play(it.Kind == Gear.Candle ? it.On ? "match" : "blow" : it.Kind == Gear.Smoke || it.Kind == Gear.Lighter && it.On ? "match" : "switch", transform.position, .5f, 7); if (loop) { if (it.On && !loop.isPlaying) loop.Play(); if (!it.On) loop.Stop(); } if (smoke) { if (it.On && !was) { smoke.Play(); puff = 6; } }
+            if (it.Kind == Gear.Salt && it.Spent && !held) { GetComponent<MeshFilter>().sharedMesh = Art.MeshOf("saltpile"); rend.sharedMaterials = new[] { Art.Mat("enamel") }; transform.position = it.Pos + Vector3.up * .004f; if (it.On) transform.localScale = new Vector3(1.45f, .4f, 1.45f); if (old >= 0) Art.Play("salt", it.Pos, .6f, 6); }
             if (it.Kind == Gear.Ward && it.Spent) rend.sharedMaterials = rend.sharedMaterials.Select(_ => Art.Mat("bark")).ToArray(); if (it.Kind == Gear.Book && it.Spent && scrawl == null) Scrawl();
         }
         void Scrawl()
@@ -139,15 +188,24 @@ p = new Vector3(.16f, -.14f, .42f); r = Quaternion.identity; switch (it.Kind) { 
         void Update()
         {
             var m = Match.I; if (m == null || !m.Running || m.Ghost == null) return; float dt = Time.deltaTime; if (it.Holder >= 0 && it.Holder != m.MeId && m.Mates.TryGetValue(it.Holder, out var o) && o.View) { bool show = o.Held == it.Id && o.Alive; Show(show); var h = o.View.Hand; transform.position = h.position + h.up * .05f; transform.rotation = o.View.transform.rotation; }
+            if (falling < 1) { falling = Mathf.Min(1, falling + dt * 3.2f); var at = Vector3.Lerp(fallFrom, fallTo, falling); at.y = Mathf.Lerp(fallFrom.y, fallTo.y, falling * falling); transform.position = at; if (falling >= 1) Art.Play("thud", fallTo, .12f, 6, 1.8f); }
             var here = transform.position; var g = m.Ghost; bool wild = m.Hunting && Vector3.Distance(g.transform.position, here) < 9;
+            Stowed = it.Holder >= 0 && (it.Holder == m.MeId ? Player.I.Held != it.Id : !m.Mates.TryGetValue(it.Holder, out var keeper) || keeper.Held != it.Id);
+            if (flame) flame.SetActive(it.On && !Stowed); if (glow) glow.enabled = it.On && !Stowed;
             switch (it.Kind)
             {
                 case Gear.Emf: int e = it.On ? wild ? Random.Range(1, 5) : g.Emf(here) : 0; EmfNow = e; for (int k = 0; k < 5; k++) leds[k].SetActive(k < e); swing = Mathf.Lerp(swing, it.On ? e * 18 - 45 + Mathf.PerlinNoise(Time.time * 9, it.Id) * 5 : -52, dt * 9); needle.localRotation = Quaternion.Euler(0, swing, 0); beepT -= dt; if (e > 1 && beepT <= 0) { beepT = .62f - e * .1f; Art.Play("beep" + e, here, .45f, 7); } break;
-                case Gear.Thermometer: if (it.On) TempNow = Mathf.Lerp(TempNow, g.Temperature(here) + Mathf.Sin(Time.time * .7f) * .5f, dt * .5f); text.text = it.On ? (TempNow * 1.8f + 32).ToString("0") + "°F" : ""; text.color = TempNow < 0 ? new Color(.5f, .8f, 1) : new Color(.55f, 1, .62f); break;
-                case Gear.Radio: answerT -= dt; text.text = !it.On ? "" : wild ? "- - -\nNO SIGNAL" : answerT > 0 ? (Mathf.Repeat(answerT, .5f) > .1f ? answer : "") : "SCAN  " + (87.5f + Mathf.Repeat(Time.time * 3.1f, 20)).ToString("0.0") + "\n" + "|||||||||||||".Substring(0, 1 + (int)(Mathf.PerlinNoise(Time.time * 6, 2) * 12)); text.color = answerT > 0 ? new Color(1, .35f, .25f) : new Color(.55f, 1, .62f); if (loop) loop.volume = (wild ? .55f : answerT > 0 ? .12f : .3f) * Mix.Gain(Cue.Tool); break;
+                case Gear.Thermometer: if (it.On) TempNow = Mathf.Lerp(TempNow, g.Temperature(here) + Mathf.Sin(Time.time * .7f) * .5f, dt * .5f); text.text = it.On ? (TempNow * 1.8f + 32).ToString("0") + "°F" : ""; if (it.On && wild && Mathf.PerlinNoise(Time.time * 11, it.Id) > .55f) text.text = "--"; text.color = TempNow < 0 ? new Color(.5f, .8f, 1) : new Color(.55f, 1, .62f); break;
+                case Gear.Radio: answerT -= dt; askT -= dt; text.text = !it.On ? "" : wild ? "- - -\nNO SIGNAL" : answerT > 0 ? (Mathf.Repeat(answerT, .5f) > .1f ? answer : "") : askT > 1.1f ? "LISTENING\n" + "......".Substring(0, 1 + (int)Mathf.Repeat(Time.time * 6, 6)) : askT > 0 ? "NO ANSWER" : "SCAN  " + (87.5f + Mathf.Repeat(Time.time * 3.1f, 20)).ToString("0.0") + "\n" + "|||||||||||||".Substring(0, 1 + (int)(Mathf.PerlinNoise(Time.time * 6, 2) * 12)); text.color = answerT > 0 ? new Color(1, .35f, .25f) : new Color(.55f, 1, .62f); if (loop) loop.volume = (wild ? .55f : answerT > 0 ? .12f : askT > 1.1f ? .5f : .3f) * Mix.Gain(Cue.Tool); break;
                 case Gear.Candle: if (it.On) { float f = Mathf.PerlinNoise(Time.time * 6, it.Id); Gfx.Power(glow, 1.25f + f * .8f - (wild ? .8f : 0)); flame.transform.localScale = new Vector3(.009f, .026f + f * .012f, .009f); } break;
                 case Gear.Smoke: if (puff > 0 && (puff -= dt) <= 0) smoke.Stop(); break;
-                case Gear.Uv: if (glow) glow.enabled = it.On && !wild | Mathf.PerlinNoise(Time.time * 20, 7) > .5f; break;
+                // The flame gutters when something cold is close.
+                case Gear.Lighter: if (it.On) { bool near = Vector3.Distance(g.transform.position, here) < 3.5f; float f = Mathf.PerlinNoise(Time.time * (near ? 19 : 5), it.Id); Gfx.Power(glow, near ? .12f + f * .4f : .34f + f * .14f); flame.transform.localScale = new Vector3(.008f, near ? .006f + f * .026f : .018f + f * .006f, .008f); } break;
+                case Gear.Motion: tripT -= dt; led.SetActive(it.On && tripT > 0 && Mathf.Repeat(tripT, .3f) > .1f); idle.SetActive(it.On && tripT <= 0 && Mathf.Repeat(Time.time + it.Id * .37f, 2.4f) < .1f); break;
+                case Gear.Listener: blipT -= dt; led.SetActive(it.On && (blipT > 0 || Mathf.Repeat(Time.time + it.Id * .53f, 3) < .06f)); break;
+                case Gear.Tripod: led.SetActive(it.On && it.Holder < 0 && Mathf.Repeat(Time.time, 1.3f) < .7f); break;
+                case Gear.Photo: text.text = m.Album.Left.ToString(); break;
+                case Gear.Uv: if (glow) glow.enabled = it.On && !Stowed && (!wild || Mathf.PerlinNoise(Time.time * 20, 7) > .5f); break;
             }
         }
     }

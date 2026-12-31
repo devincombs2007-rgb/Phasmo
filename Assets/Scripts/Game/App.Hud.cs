@@ -11,10 +11,7 @@ namespace Phasmo
         bool journal, ask, paused; int jPick, jTab, notePick, askPick, noteFrame, guess = -1; readonly int[] marks = new int[6]; string note;
         readonly HashSet<int> notesRead = new HashSet<int>(); readonly bool[] goalSeen = new bool[3]; Tutorial tutorial; TutorialFacts facts; Vector3 lastAt; float lastYaw;
         static readonly string[] Questions = { "Is anyone here?", "Where are you?", "How old are you?", "How did you die?", "What is your name?", "What do you want?", "Give us a sign", "Knock on the wall", "Turn off the lights", "Write in the book", "Show yourself", "I am not scared of you", "I want to help you", "Say its name" };
-        static readonly string[] GearNames = { "EMF reader", "Thermometer", "Spirit radio", "UV light", "Camcorder", "Ghost book", "Candle", "Salt", "Smoke bundle", "Ward" }, Verbs = { "switch", "switch", "switch", "switch", "switch", "place", "light", "pour", "burn", "place" };
         static readonly string[] JournalTabs = { "The case", "The job", "Notes" }, NoteNames = { "Diary page", "Letter", "Newspaper cutting", "Child's note" };
-        static string GearName(Gear g) => (int)g >= 0 && (int)g < GearNames.Length ? GearNames[(int)g] : g.ToString();
-        static string Verb(Gear g) => (int)g >= 0 && (int)g < Verbs.Length ? Verbs[(int)g] : "use";
 
         void ResetJob(Vector3 at, float yaw)
         {
@@ -124,7 +121,8 @@ namespace Phasmo
             switch (p.Aim.Kind)
             {
                 case Use.Door: return World.I.Doors[p.Aim.Index].Open > .5f ? "Close door" : "Open door"; case Use.Light: return "Light switch"; case Use.Fuse: return World.I.Power ? "Turn the power off" : "Turn the power on";
-                case Use.Hide: return "Hide"; case Use.Leave: return "Drive away"; case Use.Note: return "Read"; default: return p.AimItem != null ? "Take " + GearName(p.AimItem.Kind).ToLowerInvariant() : "Take";
+                case Use.Hide: return "Hide"; case Use.Leave: return "Drive away"; case Use.Note: return "Read"; case Use.Gadget: return ((Gadget)p.Aim).Label();
+                default: var i = p.AimItem; return i == null ? "Take" : i.Spent && GearBook.StaysWhenSpent(i.Kind) ? GearBook.Name(i.Kind) + " (used)" : "Take " + GearBook.Name(i.Kind).ToLowerInvariant();
             }
         }
         /// <summary>The three things you can carry, with the one in your hand picked out.</summary>
@@ -136,12 +134,24 @@ namespace Phasmo
                 float x = 1140 + s * 226, y = 946; var it = s < mine.Count ? mine[s] : null; bool on = it != null && it.Id == p.Held;
                 Ui.Box(x, y, 216, 70, new Color(0, 0, 0, on ? .72f : .4f)); if (on) Ui.Box(x, y + 66, 216, 4, Ui.Red);
                 if (it == null) continue;
-                Ui.Text(GearName(it.Kind), x + 12, y + 8, 200, 23, on ? Ui.Bone : Ui.Dim);
-                Ui.Text(it.Spent ? "used up" : it.On ? it.Kind == Gear.Candle ? "lit" : "on" : it.Kind == Gear.Salt || it.Kind == Gear.Smoke || it.Kind == Gear.Ward || it.Kind == Gear.Book ? "ready" : "off", x + 12, y + 38, 200, 20, it.On && !it.Spent ? Ui.Green : Ui.Dim);
+                Ui.Text(GearBook.Name(it.Kind), x + 12, y + 8, 200, 23, on ? Ui.Bone : Ui.Dim);
+                Ui.Text(State(it, match), x + 12, y + 38, 200, 20, it.On && !it.Spent ? Ui.Green : Ui.Dim);
             }
             var held = mine.FirstOrDefault(i => i.Id == p.Held); if (held == null) return;
             float hx = 1140; void Tip(string key, string what) { hx += Ui.Glyph(key, hx, 918, .75f) + 10; Ui.Text(what, hx, 919, 200, 22, Ui.Dim, null, TextAnchor.MiddleLeft); hx += Ui.Width(what, 22) + 28; }
-            Tip("RT", Verb(held.Kind)); Tip("Y", "drop"); if (mine.Count > 1) Tip("RB", "next");
+            Tip("RT", GearBook.Verb(held.Kind)); Tip("Y", "drop"); if (mine.Count > 1) Tip("RB", "next");
+        }
+        static string State(Item it, Match m)
+        {
+            if (it.Spent) return "used up";
+            if (it.On) return it.Kind == Gear.Candle || it.Kind == Gear.Lighter ? "lit" : "on";
+            switch (it.Kind)
+            {
+                case Gear.Photo: return m.Album.Left + " shots left";
+                case Gear.Candle: case Gear.Lighter: return "unlit";
+                case Gear.Book: case Gear.Salt: case Gear.Smoke: case Gear.Ward: case Gear.Pills: case Gear.Motion: case Gear.Listener: case Gear.Tripod: return "ready";
+                default: return "off";
+            }
         }
         void AskList(VoiceChat v)
         {

@@ -50,6 +50,7 @@ namespace Phasmo
             foreach (var at in saltMarks) Tell(Seen(Act.SaltStep, at));
             if (Brain.Mood == Mood.Hunting) Tell(Seen(Act.StartHunt, Brain.Pos)); else if (Brain.Mood == Mood.Warning) Tell(Seen(Act.WarnHunt, Brain.Pos));
             if (Goals != null) Tell(new Fx { K = Msg.Goals, S = Goals.Pack() });
+            CatchUpGear(to);
         }
 
         void Joined(int id, string n)

@@ -26,11 +26,11 @@ static class ObjectivesTests
                 found.Add(g.Text);
                 sync &= copy.List[i].Text == g.Text && copy.List[i].Reward == g.Reward;
                 if (g.Text.Contains("two different")) valid &= players >= 2;
-                int e = o.Pack()[i + 1] - 'J';
+                int e = o.Pack()[i + 1] - 'L';
                 if (e >= 0) valid &= Array.IndexOf(ghost.Clues, (Evidence)e) >= 0 && ++clues <= 1;
             }
             o.Tick(.1f, 60);
-            foreach (string action in new[] { "film", "emf5", "freezing", "uv", "lights", "question" })
+            foreach (string action in new[] { "film", "emf5", "freezing", "uv", "lights", "question", "photo", "motion" })
                 o.Did(action, 0);
             if (players > 1) o.Did("question", 3);
             foreach (var act in new[] { Act.Knock, Act.Speak, Act.Writing, Act.CandleOut, Act.StartHunt,
@@ -40,7 +40,7 @@ static class ObjectivesTests
             copy.Unpack(o.Pack());
             for (int i = 0; i < 3; i++) complete &= o.List[i].Done && copy.List[i].Done;
         }
-        ok(valid && found.Count == 15, "eligible distinct picks across all ghosts and team sizes");
+        ok(valid && found.Count == 17, "eligible distinct picks across all ghosts and team sizes");
         ok(complete && sync, "texts, payouts and completed goals round-trip");
 
         var host = new Objectives(rng, GhostBook.All[0], 2);
@@ -60,7 +60,7 @@ static class ObjectivesTests
         host.See(new Happening { Act = Act.Repelled });
         host.See(new Happening { Act = Act.EndHunt });
         ok(host.Pack() == "1cdE", "later clean hunt restores eligibility");
-        foreach (var bad in new[] { null, "", "2CDE", "1AAa", "1BC?", "1JKL", "1ABO", "1ABCD" })
+        foreach (var bad in new[] { null, "", "2CDE", "1AAa", "1BC?", "1LMN", "1ABQ", "1ABCD" })
             host.Unpack(bad);
         ok(host.Pack() == "1cdE", "invalid snapshots leave all three intact");
 
