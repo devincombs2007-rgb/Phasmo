@@ -1,0 +1,8 @@
+bin/
+obj/
+[Ll]ibrary/
+[Tt]emp/
+[Ll]ogs/
+UserSettings/
+Build/
+*.blend1

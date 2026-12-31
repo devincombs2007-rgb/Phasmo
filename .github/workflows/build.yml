@@ -1,0 +1,80 @@
+name: Build PHASMO
+on:
+  workflow_dispatch:
+    inputs:
+      pc: { description: "Also build a Windows PC version", type: boolean, default: false }
+  push: { branches: [main], paths: ["Assets/**", "Packages/**", "ProjectSettings/**", ".github/workflows/**"] }
+concurrency: { group: build, cancel-in-progress: true }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 8.0.x }
+      - run: dotnet run -c Release --project Tests/Core
+      - run: dotnet build -c Release Tests/Compile
+  xbox:
+    needs: test
+    runs-on: windows-2022
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with: { path: Library, key: "lib-xbox-${{ hashFiles('Packages/manifest.json', 'ProjectSettings/ProjectVersion.txt') }}-${{ github.sha }}", restore-keys: "lib-xbox-${{ hashFiles('Packages/manifest.json', 'ProjectSettings/ProjectVersion.txt') }}-" }
+      - uses: RageAgainstThePixel/unity-setup@v3
+        with: { version-file: ProjectSettings/ProjectVersion.txt, build-targets: WSAPlayer, unity-cli-version: latest }
+      - uses: RageAgainstThePixel/activate-unity-license@v3
+        with: { license: personal, username: "${{ secrets.UNITY_EMAIL }}", password: "${{ secrets.UNITY_PASSWORD }}" }
+      - name: Set up the project, then build it
+        shell: pwsh
+        run: |
+          function Unity($method, $log) {
+            $p = Start-Process -FilePath $env:UNITY_EDITOR_PATH -PassThru -Wait -ArgumentList '-batchmode','-quit','-nographics','-projectPath',"`"$PWD`"",'-buildTarget','WSAPlayer','-executeMethod',$method,'-logFile',$log
+            Select-String -Path $log -Pattern 'error CS|Exception|Error building|PHASMO setup|Built ' | Select-Object -First 60 | ForEach-Object { $_.Line }
+            if ($p.ExitCode -ne 0) { Get-Content $log -Tail 120; exit $p.ExitCode }
+          }
+          Unity PhasmoBuild.Setup setup.log
+          Unity PhasmoBuild.Xbox build.log
+      - uses: microsoft/setup-msbuild@v2
+      - name: Make the Xbox package
+        shell: pwsh
+        run: |
+          $sln = Get-ChildItem Build/Xbox -Filter *.sln | Select-Object -First 1
+          msbuild $sln.FullName /m /nologo /v:minimal /p:Configuration=Master /p:Platform=x64 /p:AppxBundle=Never /p:UapAppxPackageBuildMode=SideloadOnly /p:AppxPackageSigningEnabled=false /p:GenerateAppxPackageOnBuild=true "/p:AppxPackageDir=$PWD\Build\Package\"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $pkg = Get-ChildItem Build/Package -Recurse -Include *.msix,*.appx | Where-Object { $_.FullName -notmatch 'Dependencies' } | Select-Object -First 1
+          $man = Get-ChildItem Build/Xbox -Recurse -Filter Package.appxmanifest | Select-Object -First 1
+          $who = ([xml](Get-Content $man.FullName)).Package.Identity.Publisher
+          $c = New-SelfSignedCertificate -Type Custom -Subject $who -KeyUsage DigitalSignature -FriendlyName PHASMO -CertStoreLocation Cert:\CurrentUser\My -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3','2.5.29.19={text}')
+          $sign = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\10.*\x64\signtool.exe' | Sort-Object FullName | Select-Object -Last 1
+          & $sign.FullName sign /fd SHA256 /sha1 $c.Thumbprint $pkg.FullName
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force out | Out-Null
+          Copy-Item $pkg.FullName "out/PHASMO$($pkg.Extension)"
+          Get-ChildItem Build/Package -Recurse -Include *.appx,*.msix | Where-Object { $_.FullName -match 'Dependencies\\x64' } | Copy-Item -Destination out
+          Get-ChildItem out
+      - uses: actions/upload-artifact@v4
+        with: { name: PHASMO-Xbox, path: out }
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with: { name: logs, path: "*.log" }
+  pc:
+    if: github.event_name == 'workflow_dispatch' && inputs.pc
+    needs: test
+    runs-on: windows-2022
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: RageAgainstThePixel/unity-setup@v3
+        with: { version-file: ProjectSettings/ProjectVersion.txt, build-targets: StandaloneWindows64 }
+      - uses: RageAgainstThePixel/activate-unity-license@v3
+        with: { license: personal, username: "${{ secrets.UNITY_EMAIL }}", password: "${{ secrets.UNITY_PASSWORD }}" }
+      - shell: pwsh
+        run: |
+          foreach ($m in 'PhasmoBuild.Setup','PhasmoBuild.Windows') {
+            $p = Start-Process -FilePath $env:UNITY_EDITOR_PATH -PassThru -Wait -ArgumentList '-batchmode','-quit','-nographics','-projectPath',"`"$PWD`"",'-executeMethod',$m,'-logFile',"$m.log"
+            if ($p.ExitCode -ne 0) { Get-Content "$m.log" -Tail 120; exit $p.ExitCode }
+          }
+      - uses: actions/upload-artifact@v4
+        with: { name: PHASMO-PC, path: Build/PC }

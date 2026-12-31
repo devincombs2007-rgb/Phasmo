@@ -1,0 +1,600 @@
+{
+ "ceiling": 2.7,
+ "wall": 0.16,
+ "doorHeight": 2.08,
+ "windowSill": 0.85,
+ "windowTop": 2.1,
+ "spawnX": 7,
+ "spawnZ": -7.2,
+ "truckX": 11.2,
+ "truckZ": -7.6,
+ "fuseX": 11.2,
+ "fuseZ": 5.8,
+ "rooms": [
+  {
+   "name": "Hallway",
+   "x0": 6,
+   "z0": 0,
+   "x1": 8,
+   "z1": 11,
+   "wall": "wallpaper_green",
+   "floor": "wood_floor"
+  },
+  {
+   "name": "Living Room",
+   "x0": 0,
+   "z0": 0,
+   "x1": 6,
+   "z1": 5,
+   "wall": "wallpaper_red",
+   "floor": "wood_floor"
+  },
+  {
+   "name": "Kitchen",
+   "x0": 0,
+   "z0": 5,
+   "x1": 6,
+   "z1": 11,
+   "wall": "plaster",
+   "floor": "tile"
+  },
+  {
+   "name": "Bedroom",
+   "x0": 8,
+   "z0": 0,
+   "x1": 14,
+   "z1": 4.5,
+   "wall": "wallpaper_blue",
+   "floor": "wood_floor"
+  },
+  {
+   "name": "Bathroom",
+   "x0": 8,
+   "z0": 4.5,
+   "x1": 11,
+   "z1": 7,
+   "wall": "tile",
+   "floor": "tile"
+  },
+  {
+   "name": "Utility",
+   "x0": 11,
+   "z0": 4.5,
+   "x1": 14,
+   "z1": 7,
+   "wall": "plaster",
+   "floor": "concrete"
+  },
+  {
+   "name": "Nursery",
+   "x0": 8,
+   "z0": 7,
+   "x1": 14,
+   "z1": 11,
+   "wall": "wallpaper_yellow",
+   "floor": "wood_floor"
+  }
+ ],
+ "doors": [
+  {
+   "name": "Front Door",
+   "x": 7,
+   "z": 0,
+   "axis": "x",
+   "a": "Hallway",
+   "b": "Outside",
+   "width": 1.0,
+   "arch": false
+  },
+  {
+   "name": "Living Door",
+   "x": 6,
+   "z": 2.5,
+   "axis": "z",
+   "a": "Living Room",
+   "b": "Hallway",
+   "width": 0.95,
+   "arch": false
+  },
+  {
+   "name": "Kitchen Door",
+   "x": 6,
+   "z": 8,
+   "axis": "z",
+   "a": "Kitchen",
+   "b": "Hallway",
+   "width": 0.95,
+   "arch": false
+  },
+  {
+   "name": "Bedroom Door",
+   "x": 8,
+   "z": 2.2,
+   "axis": "z",
+   "a": "Hallway",
+   "b": "Bedroom",
+   "width": 0.95,
+   "arch": false
+  },
+  {
+   "name": "Bathroom Door",
+   "x": 8,
+   "z": 5.7,
+   "axis": "z",
+   "a": "Hallway",
+   "b": "Bathroom",
+   "width": 0.95,
+   "arch": false
+  },
+  {
+   "name": "Nursery Door",
+   "x": 8,
+   "z": 9,
+   "axis": "z",
+   "a": "Hallway",
+   "b": "Nursery",
+   "width": 0.95,
+   "arch": false
+  },
+  {
+   "name": "Utility Door",
+   "x": 12.5,
+   "z": 4.5,
+   "axis": "x",
+   "a": "Bedroom",
+   "b": "Utility",
+   "width": 0.95,
+   "arch": false
+  },
+  {
+   "name": "Archway",
+   "x": 3,
+   "z": 5,
+   "axis": "x",
+   "a": "Living Room",
+   "b": "Kitchen",
+   "width": 1.5,
+   "arch": true
+  }
+ ],
+ "windows": [
+  {
+   "x": 2.9,
+   "z": 0,
+   "axis": "x",
+   "width": 1.6
+  },
+  {
+   "x": 0,
+   "z": 2.5,
+   "axis": "z",
+   "width": 1.2
+  },
+  {
+   "x": 0,
+   "z": 8.6,
+   "axis": "z",
+   "width": 1.2
+  },
+  {
+   "x": 3,
+   "z": 11,
+   "axis": "x",
+   "width": 1.2
+  },
+  {
+   "x": 11,
+   "z": 0,
+   "axis": "x",
+   "width": 1.5
+  },
+  {
+   "x": 14,
+   "z": 2.2,
+   "axis": "z",
+   "width": 1.2
+  },
+  {
+   "x": 14,
+   "z": 9,
+   "axis": "z",
+   "width": 1.2
+  },
+  {
+   "x": 11.2,
+   "z": 11,
+   "axis": "x",
+   "width": 1.2
+  },
+  {
+   "x": 7,
+   "z": 11,
+   "axis": "x",
+   "width": 0.9
+  }
+ ],
+ "furniture": [
+  {
+   "kind": "rug",
+   "x": 3,
+   "z": 2.5,
+   "rot": 0,
+   "sx": 0.0,
+   "sz": 0.0,
+   "hide": false
+  },
+  {
+   "kind": "sofa",
+   "x": 3,
+   "z": 1.0,
+   "rot": 0,
+   "sx": 2.1,
+   "sz": 0.9,
+   "hide": false
+  },
+  {
+   "kind": "armchair",
+   "x": 4.9,
+   "z": 3.9,
+   "rot": 225,
+   "sx": 0.8,
+   "sz": 0.8,
+   "hide": false
+  },
+  {
+   "kind": "coffee_table",
+   "x": 3,
+   "z": 2.4,
+   "rot": 0,
+   "sx": 1.1,
+   "sz": 0.6,
+   "hide": false
+  },
+  {
+   "kind": "fireplace",
+   "x": 0.35,
+   "z": 4.05,
+   "rot": 90,
+   "sx": 0.6,
+   "sz": 1.5,
+   "hide": false
+  },
+  {
+   "kind": "tv",
+   "x": 4.9,
+   "z": 0.6,
+   "rot": -25,
+   "sx": 0.8,
+   "sz": 0.6,
+   "hide": false
+  },
+  {
+   "kind": "bookshelf",
+   "x": 1.35,
+   "z": 4.75,
+   "rot": 180,
+   "sx": 1.3,
+   "sz": 0.4,
+   "hide": false
+  },
+  {
+   "kind": "clock",
+   "x": 0.35,
+   "z": 0.4,
+   "rot": 45,
+   "sx": 0.5,
+   "sz": 0.5,
+   "hide": false
+  },
+  {
+   "kind": "counter",
+   "x": 0.35,
+   "z": 6.9,
+   "rot": 90,
+   "sx": 0.7,
+   "sz": 2.2,
+   "hide": false
+  },
+  {
+   "kind": "stove",
+   "x": 0.35,
+   "z": 9.7,
+   "rot": 90,
+   "sx": 0.7,
+   "sz": 0.7,
+   "hide": false
+  },
+  {
+   "kind": "fridge",
+   "x": 0.4,
+   "z": 10.55,
+   "rot": 90,
+   "sx": 0.8,
+   "sz": 0.75,
+   "hide": false
+  },
+  {
+   "kind": "table",
+   "x": 3.7,
+   "z": 8.2,
+   "rot": 0,
+   "sx": 1.6,
+   "sz": 0.95,
+   "hide": false
+  },
+  {
+   "kind": "chair",
+   "x": 3.2,
+   "z": 7.45,
+   "rot": 0,
+   "sx": 0.45,
+   "sz": 0.45,
+   "hide": false
+  },
+  {
+   "kind": "chair",
+   "x": 4.3,
+   "z": 7.45,
+   "rot": 8,
+   "sx": 0.45,
+   "sz": 0.45,
+   "hide": false
+  },
+  {
+   "kind": "chair",
+   "x": 3.3,
+   "z": 8.95,
+   "rot": 178,
+   "sx": 0.45,
+   "sz": 0.45,
+   "hide": false
+  },
+  {
+   "kind": "chair",
+   "x": 4.9,
+   "z": 9.3,
+   "rot": 140,
+   "sx": 0.45,
+   "sz": 0.45,
+   "hide": false
+  },
+  {
+   "kind": "pantry",
+   "x": 5.3,
+   "z": 10.65,
+   "rot": 180,
+   "sx": 1.1,
+   "sz": 0.6,
+   "hide": true
+  },
+  {
+   "kind": "bed",
+   "x": 12.9,
+   "z": 1.6,
+   "rot": 270,
+   "sx": 2.1,
+   "sz": 1.7,
+   "hide": false
+  },
+  {
+   "kind": "nightstand",
+   "x": 13.7,
+   "z": 0.45,
+   "rot": 270,
+   "sx": 0.5,
+   "sz": 0.5,
+   "hide": false
+  },
+  {
+   "kind": "wardrobe",
+   "x": 9.3,
+   "z": 4.15,
+   "rot": 180,
+   "sx": 1.4,
+   "sz": 0.65,
+   "hide": true
+  },
+  {
+   "kind": "dresser",
+   "x": 9.4,
+   "z": 0.35,
+   "rot": 0,
+   "sx": 1.3,
+   "sz": 0.5,
+   "hide": false
+  },
+  {
+   "kind": "rug",
+   "x": 11,
+   "z": 2.3,
+   "rot": 90,
+   "sx": 0.0,
+   "sz": 0.0,
+   "hide": false
+  },
+  {
+   "kind": "tub",
+   "x": 10.55,
+   "z": 5.75,
+   "rot": 270,
+   "sx": 0.8,
+   "sz": 1.8,
+   "hide": false
+  },
+  {
+   "kind": "toilet",
+   "x": 9.7,
+   "z": 6.65,
+   "rot": 180,
+   "sx": 0.5,
+   "sz": 0.7,
+   "hide": false
+  },
+  {
+   "kind": "sink",
+   "x": 9.0,
+   "z": 4.8,
+   "rot": 0,
+   "sx": 0.6,
+   "sz": 0.5,
+   "hide": false
+  },
+  {
+   "kind": "washer",
+   "x": 13.6,
+   "z": 5.0,
+   "rot": 270,
+   "sx": 0.7,
+   "sz": 0.7,
+   "hide": false
+  },
+  {
+   "kind": "heater",
+   "x": 13.6,
+   "z": 6.6,
+   "rot": 270,
+   "sx": 0.6,
+   "sz": 0.6,
+   "hide": false
+  },
+  {
+   "kind": "fusebox",
+   "x": 11.12,
+   "z": 5.8,
+   "rot": 90,
+   "sx": 0.0,
+   "sz": 0.0,
+   "hide": false
+  },
+  {
+   "kind": "crib",
+   "x": 13.1,
+   "z": 10.3,
+   "rot": 180,
+   "sx": 1.3,
+   "sz": 0.75,
+   "hide": false
+  },
+  {
+   "kind": "rocking_chair",
+   "x": 13.1,
+   "z": 8.0,
+   "rot": 300,
+   "sx": 0.8,
+   "sz": 0.9,
+   "hide": false
+  },
+  {
+   "kind": "toy_chest",
+   "x": 9.0,
+   "z": 10.65,
+   "rot": 180,
+   "sx": 0.9,
+   "sz": 0.5,
+   "hide": false
+  },
+  {
+   "kind": "closet",
+   "x": 10.9,
+   "z": 7.35,
+   "rot": 0,
+   "sx": 1.3,
+   "sz": 0.6,
+   "hide": true
+  },
+  {
+   "kind": "dollhouse",
+   "x": 9.9,
+   "z": 10.6,
+   "rot": 180,
+   "sx": 0.6,
+   "sz": 0.45,
+   "hide": false
+  },
+  {
+   "kind": "hall_table",
+   "x": 6.25,
+   "z": 5.3,
+   "rot": 90,
+   "sx": 0.35,
+   "sz": 1.0,
+   "hide": false
+  },
+  {
+   "kind": "coat_rack",
+   "x": 7.7,
+   "z": 0.45,
+   "rot": 0,
+   "sx": 0.4,
+   "sz": 0.4,
+   "hide": false
+  },
+  {
+   "kind": "runner",
+   "x": 7,
+   "z": 5.5,
+   "rot": 0,
+   "sx": 0.0,
+   "sz": 0.0,
+   "hide": false
+  }
+ ],
+ "lights": [
+  {
+   "room": "Hallway",
+   "x": 7,
+   "z": 3.2,
+   "sx": 6.1,
+   "sz": 0.9,
+   "sr": 90
+  },
+  {
+   "room": "Living Room",
+   "x": 3,
+   "z": 2.5,
+   "sx": 5.9,
+   "sz": 3.3,
+   "sr": 270
+  },
+  {
+   "room": "Kitchen",
+   "x": 3.4,
+   "z": 8.1,
+   "sx": 5.9,
+   "sz": 7.2,
+   "sr": 270
+  },
+  {
+   "room": "Bedroom",
+   "x": 11,
+   "z": 2.4,
+   "sx": 8.1,
+   "sz": 1.4,
+   "sr": 90
+  },
+  {
+   "room": "Bathroom",
+   "x": 9.5,
+   "z": 5.7,
+   "sx": 8.1,
+   "sz": 6.5,
+   "sr": 90
+  },
+  {
+   "room": "Utility",
+   "x": 12.5,
+   "z": 5.8,
+   "sx": 13.2,
+   "sz": 4.6,
+   "sr": 0
+  },
+  {
+   "room": "Nursery",
+   "x": 11,
+   "z": 9,
+   "sx": 8.1,
+   "sz": 8.2,
+   "sr": 90
+  }
+ ]
+}

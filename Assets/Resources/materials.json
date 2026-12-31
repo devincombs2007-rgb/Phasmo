@@ -1,0 +1,611 @@
+{
+ "wood_floor": {
+  "tex": "wood_floor",
+  "meters": 1.15,
+  "metal": 0.0,
+  "color": [
+   1,
+   1,
+   1
+  ]
+ },
+ "dark_wood": {
+  "tex": "dark_wood",
+  "meters": 1.0,
+  "metal": 0.0,
+  "color": [
+   1,
+   1,
+   1
+  ]
+ },
+ "old_wood": {
+  "tex": "old_wood",
+  "meters": 1.2,
+  "metal": 0.0,
+  "color": [
+   1,
+   1,
+   1
+  ]
+ },
+ "white_paint": {
+  "tex": "white_paint",
+  "meters": 1.6,
+  "metal": 0.0,
+  "color": [
+   1,
+   1,
+   1
+  ]
+ },
+ "blue_paint": {
+  "tex": "blue_paint",
+  "meters": 1.6,
+  "metal": 0.0,
+  "color": [
+   1,
+   1,
+   1
+  ]
+ },
+ "green_paint": {
+  "tex": "green_paint",
+  "meters": 1.6,
+  "metal": 0.0,
+  "color": [
+   1,
+   1,
+   1
+  ]
+ },
+ "plaster": {
+  "tex": "plaster",
+  "meters": 2.4,
+  "metal": 0.0,
+  "color": [
+   1,
+   1,
+   1
+  ]
+ },
+ "wallpaper_green": {
+  "tex": "wallpaper_green",
+  "meters": 2.2,
+  "metal": 0.0,
+  "color": [
+   1,
+   1,
+   1
+  ]
+ },
+ "wallpaper_red": {
+  "tex": "wallpaper_red",
+  "meters": 2.2,
+  "metal": 0.0,
+  "color": [
+   1,
+   1,
+   1
+  ]
+ },
+ "wallpaper_blue": {
+  "tex": "wallpaper_blue",
+  "meters": 2.2,
+  "metal": 0.0,
+  "color": [
+   1,
+   1,
+   1
+  ]
+ },
+ "wallpaper_yellow": {
+  "tex": "wallpaper_yellow",
+  "meters": 2.2,
+  "metal": 0.0,
+  "color": [
+   1,
+   1,
+   1
+  ]
+ },
+ "tile": {
+  "tex": "tile",
+  "meters": 1.5,
+  "metal": 0.0,
+  "color": [
+   1,
+   1,
+   1
+  ]
+ },
+ "concrete": {
+  "tex": "concrete",
+  "meters": 2.5,
+  "metal": 0.0,
+  "color": [
+   1,
+   1,
+   1
+  ]
+ },
+ "fabric_red": {
+  "tex": "fabric_red",
+  "meters": 0.55,
+  "metal": 0.0,
+  "color": [
+   1,
+   1,
+   1
+  ]
+ },
+ "fabric_green": {
+  "tex": "fabric_green",
+  "meters": 0.55,
+  "metal": 0.0,
+  "color": [
+   1,
+   1,
+   1
+  ]
+ },
+ "fabric_cream": {
+  "tex": "fabric_cream",
+  "meters": 0.55,
+  "metal": 0.0,
+  "color": [
+   1,
+   1,
+   1
+  ]
+ },
+ "fabric_dark": {
+  "tex": "fabric_dark",
+  "meters": 0.55,
+  "metal": 0.0,
+  "color": [
+   1,
+   1,
+   1
+  ]
+ },
+ "canvas": {
+  "tex": "canvas",
+  "meters": 0.55,
+  "metal": 0.0,
+  "color": [
+   1,
+   1,
+   1
+  ]
+ },
+ "rug": {
+  "tex": "rug",
+  "meters": 1.0,
+  "metal": 0.0,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "fit": true
+ },
+ "leather": {
+  "tex": "leather",
+  "meters": 0.8,
+  "metal": 0.0,
+  "color": [
+   1,
+   1,
+   1
+  ]
+ },
+ "metal": {
+  "tex": "metal",
+  "meters": 1.0,
+  "metal": 0.85,
+  "color": [
+   1,
+   1,
+   1
+  ]
+ },
+ "rust": {
+  "tex": "rust",
+  "meters": 1.0,
+  "metal": 0.85,
+  "color": [
+   1,
+   1,
+   1
+  ]
+ },
+ "brass": {
+  "tex": "brass",
+  "meters": 1.0,
+  "metal": 0.85,
+  "color": [
+   1,
+   1,
+   1
+  ]
+ },
+ "black_metal": {
+  "tex": "black_metal",
+  "meters": 1.0,
+  "metal": 0.85,
+  "color": [
+   1,
+   1,
+   1
+  ]
+ },
+ "enamel": {
+  "tex": "enamel",
+  "meters": 1.0,
+  "metal": 0.0,
+  "color": [
+   1,
+   1,
+   1
+  ]
+ },
+ "black_plastic": {
+  "tex": "black_plastic",
+  "meters": 1.0,
+  "metal": 0.0,
+  "color": [
+   1,
+   1,
+   1
+  ]
+ },
+ "yellow_plastic": {
+  "tex": "yellow_plastic",
+  "meters": 1.0,
+  "metal": 0.0,
+  "color": [
+   1,
+   1,
+   1
+  ]
+ },
+ "red_plastic": {
+  "tex": "red_plastic",
+  "meters": 1.0,
+  "metal": 0.0,
+  "color": [
+   1,
+   1,
+   1
+  ]
+ },
+ "brick": {
+  "tex": "brick",
+  "meters": 1.3,
+  "metal": 0.0,
+  "color": [
+   1,
+   1,
+   1
+  ]
+ },
+ "siding": {
+  "tex": "siding",
+  "meters": 1.4,
+  "metal": 0.0,
+  "color": [
+   1,
+   1,
+   1
+  ]
+ },
+ "roof": {
+  "tex": "roof",
+  "meters": 2.0,
+  "metal": 0.0,
+  "color": [
+   1,
+   1,
+   1
+  ]
+ },
+ "grass": {
+  "tex": "grass",
+  "meters": 3.0,
+  "metal": 0.0,
+  "color": [
+   1,
+   1,
+   1
+  ]
+ },
+ "gravel": {
+  "tex": "gravel",
+  "meters": 2.0,
+  "metal": 0.0,
+  "color": [
+   1,
+   1,
+   1
+  ]
+ },
+ "bark": {
+  "tex": "bark",
+  "meters": 1.2,
+  "metal": 0.0,
+  "color": [
+   1,
+   1,
+   1
+  ]
+ },
+ "paper": {
+  "tex": "paper",
+  "meters": 0.5,
+  "metal": 0.0,
+  "color": [
+   1,
+   1,
+   1
+  ]
+ },
+ "wax": {
+  "tex": "wax",
+  "meters": 0.3,
+  "metal": 0.0,
+  "color": [
+   1,
+   1,
+   1
+  ]
+ },
+ "hair": {
+  "tex": "hair",
+  "meters": 0.25,
+  "metal": 0.0,
+  "color": [
+   1,
+   1,
+   1
+  ]
+ },
+ "gown": {
+  "tex": "gown",
+  "meters": 0.9,
+  "metal": 0.0,
+  "color": [
+   1,
+   1,
+   1
+  ]
+ },
+ "glass": {
+  "tex": "",
+  "meters": 1,
+  "metal": 0,
+  "color": [
+   0.35,
+   0.42,
+   0.42
+  ],
+  "smooth": 0.95,
+  "alpha": 0.14
+ },
+ "mirror": {
+  "tex": "",
+  "meters": 1,
+  "metal": 1.0,
+  "color": [
+   0.62,
+   0.65,
+   0.65
+  ],
+  "smooth": 0.97
+ },
+ "screen": {
+  "tex": "",
+  "meters": 1,
+  "metal": 0,
+  "color": [
+   0.012,
+   0.016,
+   0.015
+  ],
+  "smooth": 0.93
+ },
+ "bulb": {
+  "tex": "",
+  "meters": 1,
+  "metal": 0,
+  "color": [
+   1,
+   0.83,
+   0.55
+  ],
+  "smooth": 0.5,
+  "glow": [
+   1,
+   0.72,
+   0.38
+  ]
+ },
+ "led_red": {
+  "tex": "",
+  "meters": 1,
+  "metal": 0,
+  "color": [
+   0.6,
+   0.02,
+   0.02
+  ],
+  "smooth": 0.6,
+  "glow": [
+   2.2,
+   0.05,
+   0.03
+  ]
+ },
+ "led_green": {
+  "tex": "",
+  "meters": 1,
+  "metal": 0,
+  "color": [
+   0.02,
+   0.5,
+   0.08
+  ],
+  "smooth": 0.6,
+  "glow": [
+   0.05,
+   1.8,
+   0.25
+  ]
+ },
+ "uv_glass": {
+  "tex": "",
+  "meters": 1,
+  "metal": 0,
+  "color": [
+   0.25,
+   0.08,
+   0.6
+  ],
+  "smooth": 0.7,
+  "glow": [
+   0.35,
+   0.12,
+   1.6
+  ]
+ },
+ "lcd": {
+  "tex": "",
+  "meters": 1,
+  "metal": 0,
+  "color": [
+   0.1,
+   0.16,
+   0.1
+  ],
+  "smooth": 0.5,
+  "glow": [
+   0.14,
+   0.34,
+   0.18
+  ]
+ },
+ "lens": {
+  "tex": "",
+  "meters": 1,
+  "metal": 0,
+  "color": [
+   0.9,
+   0.95,
+   1
+  ],
+  "smooth": 0.9,
+  "glow": [
+   1.4,
+   1.5,
+   1.6
+  ]
+ },
+ "eye": {
+  "tex": "",
+  "meters": 1,
+  "metal": 0,
+  "color": [
+   0.55,
+   0.53,
+   0.47
+  ],
+  "smooth": 0.93
+ },
+ "mouth": {
+  "tex": "",
+  "meters": 1,
+  "metal": 0,
+  "color": [
+   0.018,
+   0.004,
+   0.004
+  ],
+  "smooth": 0.12
+ },
+ "teeth": {
+  "tex": "",
+  "meters": 1,
+  "metal": 0,
+  "color": [
+   0.34,
+   0.27,
+   0.15
+  ],
+  "smooth": 0.6
+ },
+ "blood": {
+  "tex": "",
+  "meters": 1,
+  "metal": 0,
+  "color": [
+   0.1,
+   0.006,
+   0.005
+  ],
+  "smooth": 0.82
+ },
+ "jacket": {
+  "tex": "",
+  "meters": 1,
+  "metal": 0,
+  "color": [
+   0.16,
+   0.2,
+   0.17
+  ],
+  "smooth": 0.18
+ },
+ "jeans": {
+  "tex": "",
+  "meters": 1,
+  "metal": 0,
+  "color": [
+   0.07,
+   0.09,
+   0.14
+  ],
+  "smooth": 0.12
+ },
+ "boots": {
+  "tex": "",
+  "meters": 1,
+  "metal": 0,
+  "color": [
+   0.05,
+   0.04,
+   0.035
+  ],
+  "smooth": 0.3
+ },
+ "skin_human": {
+  "tex": "",
+  "meters": 1,
+  "metal": 0,
+  "color": [
+   0.46,
+   0.29,
+   0.21
+  ],
+  "smooth": 0.42
+ },
+ "ghost_skin": {
+  "tex": "ghost_skin",
+  "meters": 0,
+  "metal": 0,
+  "color": [
+   1,
+   1,
+   1
+  ]
+ }
+}
