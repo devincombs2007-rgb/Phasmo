@@ -93,7 +93,8 @@ namespace Phasmo
             if (tab == 3) Meter(130, 620, 520);
             if (tab == 5 && Prefs.S.Subtitles > 0) CaptionLine("Radio: \"behind you\"", 850, 1, true);
             Ui.Text(Help(at) ?? "", 130, 868, 1000, 28, Ui.Dim);
-            Ui.Hints(130, Ui.HintLine, ("A", "Change"), ("Y", "Reset page"), ("B", "Back"));
+            if (tab == VoiceTab) Ui.Hints(130, Ui.HintLine, ("A", "Change"), ("B", "Back")); // nothing on that page to reset
+            else Ui.Hints(130, Ui.HintLine, ("A", "Change"), ("Y", "Reset page"), ("B", "Back"));
         }
         /// <summary>A live picture of one stick: the shaded middle is ignored.</summary>
         void Stick(float x, float y, string name, Vector2 raw, float dead)
