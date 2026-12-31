@@ -48,7 +48,10 @@ namespace Phasmo
             var lv = new GameObject("leave"); lv.layer = UsableLayer; lv.transform.SetParent(w.Van, false); lv.transform.localPosition = new Vector3(.55f, 1.4f, -2.2f); lv.AddComponent<BoxCollider>().size = new Vector3(.55f, .7f, .25f); lv.AddComponent<Usable>().Kind = Use.Leave;
             var vl = new GameObject("van light"); vl.transform.SetParent(w.Van, false); vl.transform.localPosition = new Vector3(0, 1.8f, -2.6f); Gfx.Lamp(vl, LightType.Point, new Color(.78f, .88f, 1), 1.8f, 8, true, .1f);
             var moon = new GameObject("moon"); moon.transform.SetParent(root, false); moon.transform.rotation = Quaternion.Euler(38, 28, 0); RenderSettings.sun = Gfx.Moon(moon);
-            Homestead.Create(w); Scarecrow.Create(root); w.Wind = Art.Loop(w.gameObject, "wind", .3f, true); w.Crickets = Art.Loop(w.gameObject, "crickets", .2f, true); w.Room = Art.Loop(w.gameObject, "house", 0, true); w.Wind.Play(); w.Crickets.Play(); w.Room.Play(); var ck = h.furniture.First(f => f.kind == "clock"); var ct = new GameObject("clock tick").AddComponent<Ticker>(); ct.transform.SetParent(root, false); ct.transform.position = new Vector3(ck.x, 1.6f, ck.z); return w;
+            Homestead.Create(w); Scarecrow.Create(root);
+            // The barn and the back of the van mirror themselves too, so their metal and glass don't show open sky.
+            Gfx.Mirror(root, new Vector3(-15.5f, 1.9f, 3.5f), new Vector3(9, 3.9f, 13)); Gfx.Mirror(root, w.Van.TransformPoint(new Vector3(0, 1.4f, -.2f)), new Vector3(2.8f, 1.9f, 4.4f));
+            w.Wind = Art.Loop(w.gameObject, "wind", .3f, true); w.Crickets = Art.Loop(w.gameObject, "crickets", .2f, true); w.Room = Art.Loop(w.gameObject, "house", 0, true); w.Wind.Play(); w.Crickets.Play(); w.Room.Play(); var ck = h.furniture.First(f => f.kind == "clock"); var ct = new GameObject("clock tick").AddComponent<Ticker>(); ct.transform.SetParent(root, false); ct.transform.position = new Vector3(ck.x, 1.6f, ck.z); return w;
         }
         /// <summary>Four scraps of the family's story, left where they would have been left.</summary>
         public void Notes(CaseFile c)
