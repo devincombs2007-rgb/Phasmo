@@ -25,7 +25,7 @@ def counter():
     return M("counter",*[A("painted_wooden_cabinet",loc=(s*.56,0,0),scale=(.935,1.0,.77),size=2048) for s in(-1,1)],p,A("vintage_microwave",loc=(-.72,-.04,.94),scale=.52),A("jug_01",loc=(.88,.05,.94)),A("russian_food_cans_01",loc=(-.2,-.12,.94)),A("bleach_bottle",loc=(.72,-.2,.94),tris=1500))
 def stove(): return M("stove",A("electric_stove",scale=(1.24,1.0,1.06),size=2048),A("pot_enamel_01",loc=(.13,-.1,.92),tris=5000))
 def table(): return M("table",A("WoodenTable_01",scale=(.89,1.38,1.36),size=2048),A("tea_set_01",loc=(.3,.05,.748),scale=.55,tris=9000),A("brass_candleholders",parts=["holder_01"],loc=(-.25,0,.748),scale=.7,tris=6000),A("wooden_bowl_01",loc=(-.58,.1,.748),tris=2500))
-def chair(): return M("chair",A("painted_wooden_chair_01",size=2048,tint=("old",(.70,.64,.54))))
+def chair(): return M("chair",A("painted_wooden_chair_01",size=2048,tint=("old",(.50,.45,.37))))
 def bed(): return M("bed",A("GothicBed_01",scale=(1.08,1.0,1.0),size=2048,tint=("old",(.74,.66,.56))))
 def nightstand(): return M("nightstand",A("ClassicNightstand_01",scale=(.86,1,.9)),A("vintage_oil_lamp",loc=(-.08,-.05,.63),scale=.62,tris=5000,drop=["flame"]),A("alarm_clock_01",loc=(.13,.06,.63),tris=3500))
 def dresser():
