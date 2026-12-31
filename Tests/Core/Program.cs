@@ -74,10 +74,10 @@ static class T
     static readonly HashSet<string> words = new HashSet<string>();
     static void Network()
     {
-        using var host = Net.Host("Dev", 47801); var cl = Enumerable.Range(0, 4).Select(i => Net.Client("P" + i)).ToArray(); var log = new List<string>[4]; int hostGot = 0, left = 0; var order = new int[8]; bool inOrder = true;
+        using var host = Net.Host("Dev", 0); var cl = Enumerable.Range(0, 4).Select(i => Net.Client("P" + i)).ToArray(); var log = new List<string>[4]; int hostGot = 0, left = 0; var order = new int[8]; bool inOrder = true;
         host.Got += (f, d) => { if (d[0] == 1) { int v = BitConverter.ToInt32(d, 1); if (v != order[f]++) inOrder = false; hostGot++; } }; host.Left += _ => left++;
         void Spin(int ms) { var w = System.Diagnostics.Stopwatch.StartNew(); while (w.ElapsedMilliseconds < ms) { host.Poll(); foreach (var c in cl) c?.Poll(); Thread.Sleep(2); } }
-        for (int i = 0; i < 4; i++) { log[i] = new List<string>(); int j = i; cl[i].Got += (f, d) => log[j].Add(System.Text.Encoding.UTF8.GetString(d)); cl[i].Join(Net.Address("127.0.0.1:47801")); Spin(120); }
+        for (int i = 0; i < 4; i++) { log[i] = new List<string>(); int j = i; cl[i].Got += (f, d) => log[j].Add(System.Text.Encoding.UTF8.GetString(d)); cl[i].Join(Net.Address("127.0.0.1:" + host.ListenPort)); Spin(120); }
         Spin(300); Ok(cl.Take(3).All(c => c.Connected) && cl.Take(3).Select(c => c.Me).OrderBy(x => x).SequenceEqual(new[] { 1, 2, 3 }), "three join"); Ok(!cl[3].Connected && cl[3].WasFull, "fifth player is told it is full");
         for (int n = 0; n < 500; n++) for (int i = 0; i < 3; i++) cl[i].Send(new byte[] { 1 }.Concat(BitConverter.GetBytes(n)).ToArray(), true); host.Send(System.Text.Encoding.UTF8.GetBytes("all"), true); host.Send(System.Text.Encoding.UTF8.GetBytes("two"), true, 2); Spin(900);
         Ok(hostGot == 1500 && inOrder, $"reliable in order {hostGot}"); Ok(log[0].SequenceEqual(new[] { "all" }) && log[1].SequenceEqual(new[] { "all", "two" }), "sent to the right people"); cl[2].Dispose(); cl[2] = null; Spin(200); Ok(left == 1, "leaving is noticed"); foreach (var c in cl) c?.Dispose();
