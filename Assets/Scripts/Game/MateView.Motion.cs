@@ -39,6 +39,7 @@ namespace Phasmo
                 if (turning) { bodyYaw = Mathf.MoveTowardsAngle(bodyYaw, aimYaw, dt * (130 + Mathf.Abs(off) * 2)); if (Mathf.Abs(Mathf.DeltaAngle(bodyYaw, aimYaw)) < 4) turning = false; }
                 backwards = false; still = turning || Mathf.Abs(off) > 12 ? 0 : still + dt;
             }
+            if (!pup.enabled) { bodyYaw = aimYaw; turning = false; }                    // something else is posing them (a jump shot): square to where they look
             transform.rotation = Quaternion.Euler(0, bodyYaw, 0);
             twist = Mathf.MoveTowards(twist, want, dt * 360); pup.Twist = twist;
 
@@ -55,9 +56,10 @@ namespace Phasmo
             pup.Skin.enabled = !m.Hidden; torch.enabled = m.Torch && !m.Hidden; torch.transform.position = pup.Head.position + transform.forward * .16f; torch.transform.rotation = Quaternion.Euler(aimPitch, aimYaw, 0);
 
             // A step sounds as the foot lands.
-            since += dt; int foot = going ? (int)(pup.Phase * 2) : -1;
-            if (foot >= 0 && foot != (int)step && since > .2f) { since = 0; Art.Play(Homestead.Step(transform.position), transform.position, m.Crouch ? .08f : running ? .6f : .32f, 9, Random.Range(.9f, 1.1f)); }
-            step = foot;
+            since += dt; bool landed;
+            if (pup.enabled) { int foot = going ? (int)(pup.Phase * 2) : -1; landed = foot >= 0 && foot != (int)step && since > .2f; step = foot; }
+            else { step += s * dt; landed = step > (s > 2.4f ? 1.15f : .8f); if (landed) step = 0; }
+            if (landed) { since = 0; Art.Play(Homestead.Step(transform.position), transform.position, m.Crouch ? .08f : running ? .6f : .32f, 9, Random.Range(.9f, 1.1f)); }
         }
 
         /// <summary>What is in their hand, how they hold it, and the little push when they work it.</summary>

@@ -48,4 +48,20 @@ namespace Phasmo
             glove.SetActive(any);
         }
     }
+
+    /// <summary>A dropped thing turns over to lie the way it lands, instead of snapping flat as it leaves your fingers.</summary>
+    public class Tumble : MonoBehaviour
+    {
+        Item item; Quaternion from, to; float t;
+        public static void Begin(GameObject on, Item item, Quaternion held)
+        {
+            var one = on.GetComponent<Tumble>(); if (one == null) one = on.AddComponent<Tumble>();
+            one.item = item; one.from = held; one.to = on.transform.rotation; one.t = 0; one.enabled = true; on.transform.rotation = held;
+        }
+        void LateUpdate()
+        {
+            if (item.Holder >= 0) { enabled = false; return; }
+            t = Mathf.Min(1, t + Time.deltaTime * 3.2f); transform.rotation = Quaternion.Slerp(from, to, t * t); if (t >= 1) enabled = false;   // in step with the fall
+        }
+    }
 }
