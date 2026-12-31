@@ -64,7 +64,10 @@ public static class PhasmoBuild
     }
     static void Player_()
     {
-        PlayerSettings.companyName = "Dev"; PlayerSettings.productName = "PHASMO"; PlayerSettings.colorSpace = ColorSpace.Linear; PlayerSettings.bundleVersion = "0.1.0"; PlayerSettings.runInBackground = true; var ps = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset")[0]); var ih = ps.FindProperty("activeInputHandler"); if (ih != null) { ih.intValue = 1; ps.ApplyModifiedPropertiesWithoutUndo(); }
+        PlayerSettings.companyName = "Dev"; PlayerSettings.productName = "PHASMO"; PlayerSettings.colorSpace = ColorSpace.Linear; PlayerSettings.bundleVersion = "0.1.0"; PlayerSettings.runInBackground = true;
+        // The one scene is empty and everything is made by code, so the build can't see what is used. Stripping would cut things the game asks for
+        // at run time (the sphere collider CreatePrimitive adds, for one), and the fields JsonUtility fills.
+        PlayerSettings.stripEngineCode = false; PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.WindowsStoreApps, ManagedStrippingLevel.Minimal); var ps = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset")[0]); var ih = ps.FindProperty("activeInputHandler"); if (ih != null) { ih.intValue = 1; ps.ApplyModifiedPropertiesWithoutUndo(); }
         var icon = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Icon.png"); if (icon != null) PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
         PlayerSettings.WSA.packageName = "PHASMO.Private"; PlayerSettings.WSA.applicationDescription = "A private ghost hunting game"; PlayerSettings.WSA.tileShortName = "PHASMO"; PlayerSettings.WSA.packageVersion = new Version(0, 1, Math.Max(0, int.TryParse(Environment.GetEnvironmentVariable("GITHUB_RUN_NUMBER"), out int n) ? n : 0), 0);
         foreach (var c in new[] { PlayerSettings.WSACapability.InternetClient, PlayerSettings.WSACapability.InternetClientServer, PlayerSettings.WSACapability.PrivateNetworkClientServer, PlayerSettings.WSACapability.Microphone }) PlayerSettings.WSA.SetCapability(c, true);
@@ -73,16 +76,27 @@ public static class PhasmoBuild
 
     public static void Xbox()
     {
-        Setup(); PlayerSettings.SetScriptingBackend(NamedBuildTarget.WindowsStoreApps, ScriptingImplementation.IL2CPP); PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.WSAPlayer, false); PlayerSettings.SetGraphicsAPIs(BuildTarget.WSAPlayer, new[] { GraphicsDeviceType.Direct3D12 }); EditorUserBuildSettings.wsaUWPBuildType = WSAUWPBuildType.D3D; EditorUserBuildSettings.wsaArchitecture = "x64";
+        Setup();
+#if ENABLE_INPUT_SYSTEM
+        Debug.Log("PHASMO setup: the Input System is on");
+#else
+        Debug.LogWarning("PHASMO setup: the Input System was OFF when this editor started; check the controller works");
+#endif
+        PlayerSettings.SetScriptingBackend(NamedBuildTarget.WindowsStoreApps, ScriptingImplementation.IL2CPP); PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.WSAPlayer, false); PlayerSettings.SetGraphicsAPIs(BuildTarget.WSAPlayer, new[] { GraphicsDeviceType.Direct3D12 }); EditorUserBuildSettings.wsaUWPBuildType = WSAUWPBuildType.D3D; EditorUserBuildSettings.wsaArchitecture = "x64";
         Check(BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { "Assets/Settings/Main.unity" }, locationPathName = "Build/Xbox", target = BuildTarget.WSAPlayer, targetGroup = BuildTargetGroup.WSA, options = BuildOptions.None })); Manifest("Build/Xbox");
     }
     public static void Windows() { Setup(); Check(BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { "Assets/Settings/Main.unity" }, locationPathName = "Build/PC/PHASMO.exe", target = BuildTarget.StandaloneWindows64, targetGroup = BuildTargetGroup.Standalone, options = BuildOptions.None })); }
 
-    /// <summary>Asks the Xbox for full game memory and power instead of the small app share.</summary>
+    /// <summary>Asks the Xbox for full game memory and power instead of the small app share, and makes sure the network and mic permissions are there.</summary>
     static void Manifest(string dir)
     {
         const string ns = "http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"; var f = Directory.GetFiles(dir, "Package.appxmanifest", SearchOption.AllDirectories).First(); var x = System.Xml.Linq.XDocument.Load(f); System.Xml.Linq.XNamespace r = ns; var root = x.Root; if (root.Attribute(System.Xml.Linq.XNamespace.Xmlns + "rescap") == null) root.Add(new System.Xml.Linq.XAttribute(System.Xml.Linq.XNamespace.Xmlns + "rescap", ns)); var ig = root.Attribute("IgnorableNamespaces"); if (ig == null) root.Add(new System.Xml.Linq.XAttribute("IgnorableNamespaces", "rescap")); else if (!ig.Value.Split(' ').Contains("rescap")) ig.Value += " rescap";
-        var caps = root.Elements().First(e => e.Name.LocalName == "Capabilities"); if (!caps.Elements(r + "Capability").Any(e => (string)e.Attribute("Name") == "expandedResources")) { var last = caps.Elements().LastOrDefault(e => e.Name.LocalName == "Capability"); var add = new System.Xml.Linq.XElement(r + "Capability", new System.Xml.Linq.XAttribute("Name", "expandedResources")); if (last != null) last.AddAfterSelf(add); else caps.AddFirst(add); } x.Save(f); Debug.Log("Xbox game resources turned on");
+        var caps = root.Elements().FirstOrDefault(e => e.Name.LocalName == "Capabilities"); if (caps == null) root.Add(caps = new System.Xml.Linq.XElement(root.Name.Namespace + "Capabilities"));
+        bool Has(string name) => caps.Elements().Any(e => (string)e.Attribute("Name") == name);
+        // The schema wants Capability elements first and DeviceCapability elements last.
+        foreach (var name in new[] { "internetClient", "internetClientServer", "privateNetworkClientServer" }) if (!Has(name)) caps.AddFirst(new System.Xml.Linq.XElement(root.Name.Namespace + "Capability", new System.Xml.Linq.XAttribute("Name", name)));
+        if (!Has("microphone")) caps.Add(new System.Xml.Linq.XElement(root.Name.Namespace + "DeviceCapability", new System.Xml.Linq.XAttribute("Name", "microphone")));
+        if (!caps.Elements(r + "Capability").Any(e => (string)e.Attribute("Name") == "expandedResources")) { var last = caps.Elements().LastOrDefault(e => e.Name.LocalName == "Capability"); var add = new System.Xml.Linq.XElement(r + "Capability", new System.Xml.Linq.XAttribute("Name", "expandedResources")); if (last != null) last.AddAfterSelf(add); else caps.AddFirst(add); } x.Save(f); Debug.Log("PHASMO setup: manifest asks for " + string.Join(", ", caps.Elements().Select(e => (string)e.Attribute("Name"))));
     }
 }
 

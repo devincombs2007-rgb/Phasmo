@@ -1,0 +1,29 @@
+// The trouble screens: the hold when the console runs it as an app, the readout on both sticks, and crash reports.
+using System; using System.Reflection; using Phasmo; using Phasmo.Core; using UnityEngine;
+namespace Harness
+{
+    public static partial class Rig
+    {
+        static object Watch(string method, params object[] args) => typeof(Health).GetMethod(method, BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, args);
+        static object TheHealth => typeof(Health).GetField("I", BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
+        static void Sticks(Box b, bool on) { b.Sim.Pad.leftStickButton.Want = on; b.Sim.Pad.rightStickButton.Want = on; }
+
+        static void Trouble()
+        {
+            var b = Boot("Ana", mic: true, before: () => { Watch("Watch"); Set(TheHealth, "asApp", true); });
+            Run(2f); Switch(b); Check(Page(b) == "Boot" && Health.Holding, "run as an app, it should wait before loading the house");
+            Check((string)b.Sim.Prefs["booting"] == "1", "no mark left while loading");
+            A(b); Run(1.5f); Switch(b); Check(Page(b) == "Title" && !Health.Holding, "A should carry on loading, page is " + Page(b));
+            Check((string)b.Sim.Prefs["booting"] == "", "loading finished but the mark stayed");
+
+            Sticks(b, true); Run(1.6f); Switch(b); Check(Get<bool>(TheHealth, "readout"), "both sticks should open the readout");
+            var report = Get<string>(TheHealth, "report"); Check(report.Contains("Controller connected") && report.Contains("Headset") && report.Contains("UDP port 47777"), "readout: " + report);
+            Run(1.5f); Switch(b); Check(Get<bool>(TheHealth, "readout"), "holding on should not toggle it straight back");
+            Sticks(b, false); Run(.2f); Sticks(b, true); Run(1.6f); Sticks(b, false); Switch(b); Check(!Get<bool>(TheHealth, "readout"), "both sticks again should close it");
+
+            for (int i = 0; i < TroubleLog.Burst; i++) Watch("Heard", "NullReferenceException: every frame", "at Somewhere.Update ()", LogType.Exception);
+            Switch(b); Check(Health.Log.Repeating((double)TheHealth.GetType().GetProperty("Now", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(TheHealth)) != null, "a crash storm went unnoticed");
+            Run(.3f);
+        }
+    }
+}

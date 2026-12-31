@@ -57,7 +57,22 @@ namespace Phasmo
         void StopMic() { if (mic != null) { Microphone.End(null); Destroy(mic); mic = null; } MicOk = false; hang = 0; before = null; }
 #if UNITY_WSA || UNITY_STANDALONE_WIN || UNITY_EDITOR_WIN
         KeywordRecognizer words;
-        void StartWords() { try { if (!PhraseRecognitionSystem.isSupported) return; words = new KeywordRecognizer(Speech.Phrases.ToArray(), ConfidenceLevel.Low); words.OnPhraseRecognized += a => { if (Prefs.S.MicOn) Said(a.text); }; words.Start(); Listening = words.IsRunning; } catch (Exception e) { Debug.LogWarning("Speech recognition is unavailable: " + e.Message); Listening = false; } }
+        void StartWords()
+        {
+            // Windows speech is native code. If starting it ever took the whole game down, the mark is still here: leave it off for this build.
+            var mark = "died in " + Application.buildGUID; if (PlayerPrefs.GetString("speech", "") == mark) { Debug.LogError("Word recognition is off: it closed the game last time."); return; }
+            PlayerPrefs.SetString("speech", mark); PlayerPrefs.Save();
+            try
+            {
+                if (PhraseRecognitionSystem.isSupported)
+                {
+                    PhraseRecognitionSystem.OnError += error => { Listening = false; Debug.LogError("Word recognition stopped: " + error); };
+                    words = new KeywordRecognizer(Speech.Phrases.ToArray(), ConfidenceLevel.Low); words.OnPhraseRecognized += a => { if (Prefs.S.MicOn) Said(a.text); }; words.Start(); Listening = words.IsRunning;
+                }
+            }
+            catch (Exception e) { Debug.LogWarning("Speech recognition is unavailable: " + e.Message); Listening = false; }
+            PlayerPrefs.SetString("speech", ""); PlayerPrefs.Save();
+        }
         void OnDestroy() { if (words != null) { words.Dispose(); words = null; } }
 #else
         void StartWords() { }

@@ -39,14 +39,15 @@ namespace Phasmo
             var g = new GameObject("Camera") { tag = "MainCamera" }; DontDestroyOnLoad(g); Cam = g.AddComponent<Camera>(); Cam.nearClipPlane = .04f; Cam.farClipPlane = 90; g.AddComponent<AudioListener>(); Gfx.Camera(Cam); Gfx.Look();
             drone = Art.Loop(gameObject, "house", 0, true); drone.ignoreListenerPause = true; drone.Play();
             ui = gameObject.AddComponent<AudioSource>(); ui.ignoreListenerPause = true; ui.spatialBlend = 0; ui.playOnAwake = false;
-            VoiceChat.Create(); Haunting.Create(); Prefs.Apply();
+            VoiceChat.Create(); Haunting.Create(); Prefs.Apply(); Health.Woke();
         }
         /// <summary>The house takes a moment to build, so the loading screen is shown first.</summary>
         System.Collections.IEnumerator Start()
         {
             yield return null; yield return null;
+            while (Health.Holding) yield return null;   // loading the house as an app would only get the game killed
             World.Build(); Player.Create(); Dust.Create(); TitleView(); Prefs.Apply();
-            Show(PlayerPrefs.GetInt("welcomed", 0) == 0 ? Page.Welcome : Page.Title);
+            Show(PlayerPrefs.GetInt("welcomed", 0) == 0 ? Page.Welcome : Page.Title); Health.Ready();
         }
 
         void TitleView() { Player.I.PutAway(); Player.I.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity); Cam.transform.SetPositionAndRotation(new Vector3(4.4f, 1.2f, -7.8f), Quaternion.Euler(-3, 12, 0)); World.I.Power = true; World.I.Lights[1].On = true; World.I.Lights[6].On = true; }
@@ -180,7 +181,7 @@ namespace Phasmo
             {
                 if (c.Frames < 3 || c.Age < c.Delay) return;   // let the card reach the screen before the game stalls
                 var work = c.Work; c.Work = null;
-                try { work(); } catch (Exception e) { Debug.LogError(e); Toast("Something went wrong: " + e.Message); if (card == c) card = null; }
+                try { work(); } catch (Exception e) { Debug.LogException(e); Toast("Something went wrong: " + e.Message); if (card == c) card = null; }
                 return;
             }
             if (c.Age > c.Max || c.Age > c.Min && (!c.Wait || nav.Ok)) { card = null; freed = Time.frameCount; }

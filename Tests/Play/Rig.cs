@@ -62,12 +62,12 @@ namespace Harness
         }
 
         /// <summary>A console switched on: the app starts and we wait for the title.</summary>
-        public static Box Boot(string name, bool welcomed = true, bool mic = false, bool tutorial = false)
+        public static Box Boot(string name, bool welcomed = true, bool mic = false, bool tutorial = false, Action before = null)
         {
             var b = new Box(name, Boxes.Count); b.Statics = (object[])pristine.Clone();
             for (int i = 0; i < fields.Length; i++) if (fields[i].Name == "S" && fields[i].DeclaringType == typeof(Prefs)) b.Statics[i] = new Settings(); else if (fields[i].Name == "rules" && fields[i].DeclaringType == typeof(Mix)) b.Statics[i] = new SoundRules();
             Boxes.Add(b); b.Sim.Prefs["welcomed"] = welcomed ? 1 : 0; b.Sim.Prefs["name"] = name; b.Sim.Prefs["tutorial"] = tutorial ? 0 : 1; b.Sim.MicPlugged = mic;
-            Switch(b); var app = new GameObject("PHASMO").AddComponent<App>(); UnityEngine.Object.DontDestroyOnLoad(app.gameObject);
+            Switch(b); before?.Invoke(); var app = new GameObject("PHASMO").AddComponent<App>(); UnityEngine.Object.DontDestroyOnLoad(app.gameObject);
             Run(.5f);
             return b;
         }

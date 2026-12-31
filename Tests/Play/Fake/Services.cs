@@ -52,7 +52,7 @@ namespace UnityEngine
         static float WavSeconds(byte[] b) { if (b.Length < 44 || b[0] != 'R') return 1; int rate = BitConverter.ToInt32(b, 28); return rate > 0 ? (b.Length - 44f) / rate : 1; }
         public static void UnloadAsset(Object o) { }
     }
-    public static class Application { public static int targetFrameRate; public static bool runInBackground; public static AsyncOperation RequestUserAuthorization(UserAuthorization u) => new AsyncOperation(); public static bool HasUserAuthorization(UserAuthorization u) => true; }
+    public enum LogType { Error, Assert, Warning, Log, Exception } public static class SystemInfo { public static string deviceModel, operatingSystem, graphicsDeviceName; public static Rendering.GraphicsDeviceType graphicsDeviceType; public static int graphicsShaderLevel; public static bool supportsComputeShaders; } public static class Application { public static string version = "0.1.0", unityVersion = "6000.7", buildGUID = "play"; public delegate void LogCallback(string condition, string stackTrace, LogType type); public static event LogCallback logMessageReceived { add { } remove { } } public delegate void LowMemoryCallback(); public static event LowMemoryCallback lowMemory { add { } remove { } } public static int targetFrameRate; public static bool runInBackground; public static AsyncOperation RequestUserAuthorization(UserAuthorization u) => new AsyncOperation(); public static bool HasUserAuthorization(UserAuthorization u) => true; }
     public enum UserAuthorization { Microphone = 2 }
     public static class QualitySettings { public static int vSyncCount; }
     public static class Screen { public static int width => 1920; public static int height => 1080; public static void SetResolution(int w, int h, bool f) { } }
@@ -66,9 +66,9 @@ namespace UnityEngine
         public static int GetPosition(string d) => Sim.Cur.MicPlugged ? Sim.Cur.MicAt % 16000 : 0;
         public static void GetDeviceCaps(string d, out int a, out int b) { a = b = 0; }
     }
-    public enum RuntimeInitializeLoadType { AfterSceneLoad } public class RuntimeInitializeOnLoadMethodAttribute : Attribute { public RuntimeInitializeOnLoadMethodAttribute(RuntimeInitializeLoadType t) { } }
+    public enum RuntimeInitializeLoadType { AfterSceneLoad, BeforeSceneLoad } public class RuntimeInitializeOnLoadMethodAttribute : Attribute { public RuntimeInitializeOnLoadMethodAttribute(RuntimeInitializeLoadType t) { } }
 }
-namespace UnityEngine.Windows.Speech { public enum ConfidenceLevel { High, Medium, Low } public struct PhraseRecognizedEventArgs { public readonly string text; } public static class PhraseRecognitionSystem { public static bool isSupported => false; } public class KeywordRecognizer : IDisposable { public delegate void D(PhraseRecognizedEventArgs a); public event D OnPhraseRecognized; public KeywordRecognizer(string[] k, ConfidenceLevel c) { } public void Start() { } public bool IsRunning; public void Dispose() { } } }
+namespace UnityEngine.Windows.Speech { public enum ConfidenceLevel { High, Medium, Low } public struct PhraseRecognizedEventArgs { public readonly string text; } public enum SpeechError { NoError } public static class PhraseRecognitionSystem { public static bool isSupported => false; public delegate void ErrorDelegate(SpeechError errorCode); public static event ErrorDelegate OnError { add { } remove { } } } public class KeywordRecognizer : IDisposable { public delegate void D(PhraseRecognizedEventArgs a); public event D OnPhraseRecognized; public KeywordRecognizer(string[] k, ConfidenceLevel c) { } public void Start() { } public bool IsRunning; public void Dispose() { } } }
 namespace UnityEngine.InputSystem
 {
     using Controls;
@@ -77,10 +77,10 @@ namespace UnityEngine.InputSystem
     {
         public static Gamepad current => Sim.Cur.Pad;
         public readonly StickControl leftStick = new StickControl(), rightStick = new StickControl();
-        public readonly ButtonControl buttonSouth = new ButtonControl(), buttonNorth = new ButtonControl(), buttonEast = new ButtonControl(), buttonWest = new ButtonControl(), rightTrigger = new ButtonControl(), leftTrigger = new ButtonControl(), rightShoulder = new ButtonControl(), leftShoulder = new ButtonControl(), leftStickButton = new ButtonControl(), selectButton = new ButtonControl(), startButton = new ButtonControl();
+        public readonly ButtonControl buttonSouth = new ButtonControl(), buttonNorth = new ButtonControl(), buttonEast = new ButtonControl(), buttonWest = new ButtonControl(), rightTrigger = new ButtonControl(), leftTrigger = new ButtonControl(), rightShoulder = new ButtonControl(), leftShoulder = new ButtonControl(), leftStickButton = new ButtonControl(), rightStickButton = new ButtonControl(), selectButton = new ButtonControl(), startButton = new ButtonControl();
         public readonly DpadControl dpad = new DpadControl();
         public void SetMotorSpeeds(float a, float b) { }
-        public IEnumerable<ButtonControl> Buttons => new[] { buttonSouth, buttonNorth, buttonEast, buttonWest, rightTrigger, leftTrigger, rightShoulder, leftShoulder, leftStickButton, selectButton, startButton, dpad.up, dpad.down, dpad.left, dpad.right };
+        public IEnumerable<ButtonControl> Buttons => new[] { buttonSouth, buttonNorth, buttonEast, buttonWest, rightTrigger, leftTrigger, rightShoulder, leftShoulder, leftStickButton, rightStickButton, selectButton, startButton, dpad.up, dpad.down, dpad.left, dpad.right };
         internal void Latch() { foreach (var b in Buttons) b.Latch(); }
     }
     public class Keyboard

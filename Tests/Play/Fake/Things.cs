@@ -164,7 +164,7 @@ namespace UnityEngine
 }
 namespace UnityEngine.Rendering
 {
-    public enum IndexFormat { UInt16, UInt32 } public enum ShadowCastingMode { Off, On, TwoSided } public enum AmbientMode { Trilight = 1, Flat = 3 } public enum DefaultReflectionMode { Skybox, Custom }
+    public enum GraphicsDeviceType { Direct3D11 = 2, Direct3D12 = 18 } public enum IndexFormat { UInt16, UInt32 } public enum ShadowCastingMode { Off, On, TwoSided } public enum AmbientMode { Trilight = 1, Flat = 3 } public enum DefaultReflectionMode { Skybox, Custom }
     public class VolumeParameter<T> { public T value; public void Override(T v) { value = v; } }
     public class VolumeComponent : ScriptableObject
     {

@@ -33,7 +33,7 @@ namespace Phasmo.Core
         static Socket Open(int port)
         {
             var s = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp) { Blocking = false, EnableBroadcast = true };
-            try { s.ReceiveBufferSize = 1 << 20; s.SendBufferSize = 1 << 19; } catch (SocketException) { }   // ride out a loading hitch without losing packets
+            try { s.ReceiveBufferSize = 1 << 20; s.SendBufferSize = 1 << 19; } catch (Exception) { }   // ride out a loading hitch without losing packets
             try { s.Bind(new IPEndPoint(IPAddress.Any, port)); } catch { s.Close(); throw; }
             return s;
         }

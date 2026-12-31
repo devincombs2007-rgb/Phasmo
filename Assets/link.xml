@@ -1,0 +1,4 @@
+<linker>
+  <!-- Nothing of the game's own is stripped from the build: JsonUtility fills fields that no code assigns. -->
+  <assembly fullname="Phasmo" preserve="all" />
+</linker>
