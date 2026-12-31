@@ -1,6 +1,7 @@
 
 === Models, surfaces, night sky: Poly Haven (polyhaven.com), CC0 1.0 ===
 === Sounds: OpenGameArt.org, CC0 1.0, listed one by one in Audio/SOURCES.txt ===
+Court sounds (ball, rim, backboard, net): Kenney (kenney.nl) "Impact Sounds" and "RPG Audio", CC0 1.0, via npm game-sound-effects 0.2.6; cut by Tools/court_sounds.py
 === Bodies, faces, hair and motion capture: Microsoft Rocketbox Avatar Library ===
 MIT License
 

@@ -35,7 +35,7 @@ namespace Phasmo
         readonly int[] ballIn = new int[HideoutCourt.Balls]; readonly Vector3[] drift = new Vector3[HideoutCourt.Balls]; readonly float[] ease = new float[HideoutCourt.Balls];
         int wasCount, wasSpot, wasLetters, wasTurn = -1, wasRound = -1; bool wasRunning;
         int aimBall = -1, dartSum, dartCount, myStreak; float held, moved, textTime; readonly HoopSim hoop = new HoopSim(); bool triggerWas, offDribble; string dartsShown = "";
-        AudioSource[] voices; int voice; readonly Dictionary<CourtCue, AudioClip> sounds = new Dictionary<CourtCue, AudioClip>(); AudioClip swish;
+        AudioSource[] voices; int voice; readonly Dictionary<CourtCue, AudioClip> sounds = new Dictionary<CourtCue, AudioClip>(); AudioClip swish; AudioClip[] bounces, boards;
 
         public static Hideout Create(Match match)
         {
@@ -357,29 +357,25 @@ namespace Phasmo
             room.Bank.text = App.I.Standing;
         }
 
-        // ---------- sounds, made up on the spot so nothing has to be shipped ----------
+        // ---------- sounds: real recordings (Tools/court_sounds.py); only the dart and a spare swish are made up ----------
         void Sounds()
         {
             voices = new AudioSource[8];
             for (int i = 0; i < voices.Length; i++) { var g = S.Empty(transform, "court sound"); var a = voices[i] = g.AddComponent<AudioSource>(); a.spatialBlend = 1; a.minDistance = 2.5f; a.maxDistance = 30; a.rolloffMode = AudioRolloffMode.Logarithmic; a.dopplerLevel = 0; a.playOnAwake = false; }
-            var rng = new System.Random(7); float Noise() => (float)rng.NextDouble() * 2 - 1;
-            AudioClip Make(string name, float seconds, Func<float, float> wave)
-            {
-                const int rate = 24000; var data = new float[(int)(seconds * rate)]; for (int i = 0; i < data.Length; i++) data[i] = Mathf.Clamp(wave((float)i / rate), -1, 1);
-                var c = AudioClip.Create(name, data.Length, 1, rate, false); c.SetData(data, 0); return c;
-            }
-            float Tone(float t, float hz, float decay) => Mathf.Sin(t * hz * 2 * Mathf.PI) * Mathf.Exp(-t * decay);
-            sounds[CourtCue.Bounce] = Make("bounce", .3f, t => Tone(t, 92, 18) * .9f + Tone(t, 190, 34) * .35f + Noise() * Mathf.Exp(-t * 180) * .3f);
-            sounds[CourtCue.Rim] = Make("rim", .9f, t => (Tone(t, 527, 7) + Tone(t, 843, 9) * .7f + Tone(t, 1336, 12) * .45f) * .34f);
-            sounds[CourtCue.Board] = Make("board", .35f, t => Tone(t, 168, 16) * .6f + Tone(t, 320, 26) * .35f + Noise() * Mathf.Exp(-t * 90) * .2f);
-            sounds[CourtCue.Make] = Make("drop", .5f, t => Noise() * Mathf.Sin(Mathf.Clamp01(t / .4f) * Mathf.PI) * .25f + Tone(t, 527, 10) * .2f);
+            AudioClip Real(string name) => Resources.Load<AudioClip>("Audio/court_" + name);
+            bounces = new[] { Real("bounce0"), Real("bounce1"), Real("bounce2") }; boards = new[] { Real("board0"), Real("board1") };
+            sounds[CourtCue.Bounce] = sounds[CourtCue.Miss] = bounces[0]; sounds[CourtCue.Board] = boards[0];
+            sounds[CourtCue.Rim] = Real("rim"); sounds[CourtCue.Make] = Real("drop");
             swish = Resources.Load<AudioClip>("Audio/swish");            // a real recording, if one is there
             if (!swish) { var made = HoopSim.Swish(24000); swish = AudioClip.Create("swish", made.Length, 1, 24000, false); swish.SetData(made, 0); }
-            sounds[CourtCue.Dart] = Make("dart", .15f, t => Noise() * Mathf.Exp(-t * 90) * .5f + Tone(t, 240, 40) * .5f);
-            sounds[CourtCue.Miss] = sounds[CourtCue.Bounce];
+            var rng = new System.Random(7); const int rate = 24000; var tap = new float[rate * 15 / 100];
+            for (int i = 0; i < tap.Length; i++) { float t = (float)i / rate; tap[i] = Mathf.Clamp(((float)rng.NextDouble() - .5f) * Mathf.Exp(-t * 90) + Mathf.Sin(t * 240 * 2 * Mathf.PI) * Mathf.Exp(-t * 40) * .5f, -1, 1); }
+            var dart = AudioClip.Create("dart", tap.Length, 1, rate, false); dart.SetData(tap, 0); sounds[CourtCue.Dart] = dart;
         }
         void Sound(AudioClip clip, Vector3 at, float loud)
         {
+            // more than one take of the sounds that come again and again
+            var takes = clip == bounces[0] ? bounces : clip == boards[0] ? boards : null; if (takes != null) clip = takes[Random.Range(0, takes.Length)];
             var a = voices[voice = (voice + 1) % voices.Length]; a.transform.position = at; a.pitch = Random.Range(.95f, 1.05f); a.volume = Mathf.Clamp01(loud) * Prefs.S.Effects; a.clip = clip; a.Play();
         }
     }
