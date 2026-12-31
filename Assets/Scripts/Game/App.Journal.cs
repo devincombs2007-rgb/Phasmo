@@ -1,0 +1,52 @@
+using System.Linq;
+using Phasmo.Core;
+using UnityEngine;
+namespace Phasmo
+{
+    /// <summary>The journal's first page: the clues you've found on the left, what it could be on the right.</summary>
+    public partial class App
+    {
+        const int Clues = 6;
+
+        void CaseInput(Nav nav)
+        {
+            int to = CaseGrid.Move(jPick, nav.Left ? -1 : nav.Right ? 1 : 0, nav.Up ? -1 : nav.Down ? 1 : 0, Clues, GhostBook.All.Length);
+            if (to != jPick) { jPick = to; Tick(); }
+            if (!nav.Ok) return;
+            Art.Play("scribble", Vector3.zero, .25f, 4, 1.8f, true);
+            if (jPick < Clues) marks[jPick] = (marks[jPick] + 1) % 3; else { guess = guess == jPick - Clues ? -1 : jPick - Clues; match.Do(new Fx { K = Msg.Guess, A = guess }); }
+        }
+
+        void CasePage()
+        {
+            Ink(match.Who.Full, 310, 120, 620, 46, Ui.Ink, Hand); Ink("The one they say is still here.", 310, 182, 620, 26, Ui.Pencil);
+            var found = Enumerable.Range(0, Clues).Where(i => marks[i] == 1).Select(i => (Evidence)i).ToList(); var no = Enumerable.Range(0, Clues).Where(i => marks[i] == 2).Select(i => (Evidence)i).ToList(); var can = GhostBook.Possible(found, no);
+            for (int i = 0; i < Clues; i++)
+            {
+                float y = 228 + i * 112; if (jPick == i) { Ui.Box(296, y - 6, 640, 108, Shade); Ui.Box(284, y - 6, 6, 108, Ui.Red); }
+                Ui.Frame(312, y + 8, 62, 46, 3, Ui.Ink); if (marks[i] != 0) Ink(marks[i] == 1 ? "yes" : "no", 312, y + 31, 62, 32, marks[i] == 1 ? Ui.Red : Ui.Pencil, Hand, TextAnchor.MiddleCenter);
+                Ink(GhostBook.EvidenceNames[i], 398, y, 530, 32, marks[i] == 2 ? Ui.Pencil : Ui.Ink); Ink(GhostBook.EvidenceHow[i], 398, y + 38, 535, 26, Ui.Pencil);
+            }
+            Ui.Glyph("A", 312, 932); Ink("found, ruled out, blank", 364, 933, 500, 26, Ui.Pencil, null, TextAnchor.MiddleLeft);
+
+            Ink("What is it?", 1010, 120, 400, 34, Ui.Ink); Ink(can.Count == 0 ? "Nothing fits." : can.Count + " still fit", 1330, 126, 300, 26, can.Count == 0 ? Ui.Red : Ui.Pencil, null, TextAnchor.UpperRight);
+            int down = CaseGrid.Rows(GhostBook.All.Length);
+            for (int i = 0; i < GhostBook.All.Length; i++)
+            {
+                var g = GhostBook.All[i]; float x = 1000 + i / down * 330, y = 180 + i % down * 44; bool ok = can.Contains(g);
+                if (jPick == i + Clues) { Ui.Box(x, y - 4, 312, 42, Shade); Ui.Box(x - 10, y - 4, 6, 42, Ui.Red); }
+                Ink(g.Name, x + 52, y, 270, 30, ok ? Ui.Ink : Struck); if (guess == i) Ui.Frame(x + 6, y + 2, 38, 30, 4, Ui.Red); if (!ok) Ui.Box(x + 50, y + 18, Ui.Width(g.Name, 30) + 4, 2, Ui.Pencil);
+            }
+            Ui.Box(1010, 456, 620, 2, Ui.Pencil);
+            int show = jPick >= Clues ? jPick - Clues : guess;
+            if (show >= 0 && show < GhostBook.All.Length)
+            {
+                var g = GhostBook.All[show];
+                float at = Ui.Para(string.Join(",  ", g.Clues.Select(c => GhostBook.EvidenceNames[(int)c])), 1010, 472, 620, 26, Ui.Red, null, false) + 12;
+                at = Ui.Para(g.Lore, 1010, at, 620, 26, Ui.Ink, null, false) + 12; at = Ui.Para(g.Strength, 1010, at, 620, 26, Ui.Ink, null, false) + 8; Ui.Para(g.Weakness, 1010, at, 620, 26, Ui.Ink, null, false);
+            }
+            else Ui.Para("Mark the clues you find. Names that can no longer be it are struck through. Press A on a name to circle your answer.", 1010, 480, 620, 28, Ui.Pencil, null, false);
+            Ink(guess < 0 ? "No answer circled yet." : "Your answer: " + GhostBook.All[guess].Name, 1010, 920, 620, 26, guess < 0 ? Ui.Pencil : Ui.Red);
+        }
+    }
+}

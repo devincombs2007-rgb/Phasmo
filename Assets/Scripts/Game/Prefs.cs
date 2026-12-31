@@ -15,7 +15,7 @@ namespace Phasmo
         public static void Save() { PlayerPrefs.SetString("settings", S.ToText()); PlayerPrefs.Save(); }
         public static void Apply()
         {
-            AudioListener.volume = S.Master; Gfx.Brightness = S.Brightness; Gfx.Blur(S.MotionBlur);
+            AudioListener.volume = S.Master; Gfx.Brightness = S.Brightness; Gfx.Blur(S.MotionBlur); Ui.Palette(S.ColourSafe);
             if (App.I != null && App.I.Cam != null) App.I.Cam.fieldOfView = S.Fov;
             if (VoiceChat.I != null) VoiceChat.I.Gain = S.Mic;
         }

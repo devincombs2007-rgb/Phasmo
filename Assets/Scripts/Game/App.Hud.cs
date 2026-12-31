@@ -36,7 +36,7 @@ namespace Phasmo
 
         // ---------- input ----------
         void Pause() { if (page != Page.Play || paused) return; paused = true; pick = 0; pageT = 0; journal = ask = false; note = null; }
-        void Resume() { paused = false; freed = Time.frameCount; }
+        void Resume() { BackSound(); paused = false; freed = Time.frameCount; }
         void PauseRows()
         {
             Add("Resume", Resume); Add("Settings", () => Open(Panel.Settings)); Add("How to play", () => Open(Panel.HowTo));
@@ -61,7 +61,7 @@ namespace Phasmo
         }
         void JournalInput(Nav nav)
         {
-            if (nav.Back) { journal = false; freed = Time.frameCount; return; }
+            if (nav.Back) { journal = false; freed = Time.frameCount; Art.Play("page", Vector3.zero, .5f, 4, .85f, true); return; }
             if (nav.Prev || nav.Next) { jTab = (jTab + (nav.Next ? 1 : JournalTabs.Length - 1)) % JournalTabs.Length; Art.Play("page", Vector3.zero, .5f, 4, 1, true); return; }
             if (jTab == 2)
             {
@@ -69,36 +69,33 @@ namespace Phasmo
                 if (nav.Down) { notePick = (notePick + 1) % NoteNames.Length; Tick(); }
                 return;
             }
-            if (jTab != 0) return;
-            int n = 6 + GhostBook.All.Length; if (nav.Up) { jPick = (jPick + n - 1) % n; Tick(); } if (nav.Down) { jPick = (jPick + 1) % n; Tick(); }
-            if (nav.Left && jPick >= 6) { jPick = Mathf.Min(5, jPick - 6); Tick(); } else if (nav.Right && jPick < 6) { jPick += 6; Tick(); }
-            if (!nav.Ok) return;
-            Art.Play("scribble", Vector3.zero, .25f, 4, 1.8f, true);
-            if (jPick < 6) marks[jPick] = (marks[jPick] + 1) % 3; else { guess = guess == jPick - 6 ? -1 : jPick - 6; match.Do(new Fx { K = Msg.Guess, A = guess }); }
+            if (jTab == 0) CaseInput(nav);
         }
 
         // ---------- the HUD ----------
         void DrawPlay()
         {
             var me = match ? match.Me : null; if (me == null) return; var p = Player.I; var v = VoiceChat.I;
-            if (!me.Alive) { float a = dieT < DeathScene.Length ? 0 : dieT < 3.2f ? 1 : Mathf.Clamp01(1 - (dieT - 3.2f) / 2.5f); /* its face first, then the dark */ if (a > 0) Ui.Box(-400, -200, 2720, 1480, new Color(.03f, 0, 0, a)); if (dieT > DeathScene.Length + .2f && dieT < 5.4f) Ui.Centre("You're one of them now.", 540, 60, new Color(.72f, .09f, .06f, a)); if (dieT > 5) Ui.Centre("Only the dead can hear you.", 1030, 28, Ui.Dim); }
+            if (!me.Alive) { float a = dieT < DeathScene.Length ? 0 : dieT < 3.2f ? 1 : Mathf.Clamp01(1 - (dieT - 3.2f) / 2.5f); /* its face first, then the dark */ if (a > 0) Ui.Box(-400, -200, 2720, 1480, new Color(.03f, 0, 0, a)); if (dieT > DeathScene.Length + .2f && dieT < 5.4f) Ui.Centre("You're one of them now.", 540, 60, new Color(.72f, .09f, .06f, a)); if (dieT > 5) Ui.Centre("Only the dead can hear you.", 990, 28, Ui.Dim); }
             if (NightVision) NightFrame();
             bool clear = !Busy;
             if (clear && me.Alive) Aim(p, v);
             if (v.Sending || Pad.Walkie || v.Level > .03f)
             {
-                Ui.Text(Pad.Walkie ? "Walkie on" : "Mic", 120, 944, 300, 26, Pad.Walkie ? Ui.Bone : Ui.Dim);
-                Ui.Bar(120, 988, 240, 8, v.Level * 2, v.Level > .22f ? Ui.Red : Ui.Bone); Ui.Box(225, 983, 2, 18, Ui.Dim);
+                Ui.Text(!Prefs.S.MicOn ? "Mic muted" : Pad.Walkie ? "Walkie on" : "Mic", 120, 916, 300, 26, Pad.Walkie ? Ui.Bone : Ui.Dim);
+                Ui.Bar(120, 958, 240, 8, v.Level * 2, v.Level > .22f ? Ui.Red : Ui.Bone); Ui.Box(225, 953, 2, 18, Ui.Dim);
             }
-            if (!v.MicOk && match.Clock < 25) Ui.Text(v.Problem, 120, 1012, 700, 24, Ui.Red);
+            if ((!v.MicOk || !Prefs.S.MicOn) && match.Clock < 25) Ui.Text(Prefs.S.MicOn ? v.Problem : "Your mic is muted.", 120, 976, 660, 26, Ui.Red);
             if (clear && me.Alive) Inventory(p);
             if (clear && me.Alive && p.Stamina01 < .99f) Ui.Bar(810, 1018, 300, 6, p.Stamina01, p.Stamina01 < .25f ? Ui.Red : Ui.Dim);
-            float ty = 160; foreach (var m in match.Mates.Values) if (m != me && v.Talking(m.Id)) { Ui.Dot(108, ty + 20, 22, Ui.Green); Ui.Text(m.Name + (m.Walkie ? "  (walkie)" : ""), 130, ty, 500, 30, Ui.Bone, Hand); ty += 46; }
+            float ty = 160; foreach (var m in match.Mates.Values) if (m != me && v.Talking(m.Id)) { Ui.Speaking(104, ty + 20, Ui.Green); Ui.Text(m.Name + (m.Walkie ? "  (walkie)" : ""), 140, ty, 500, 30, Ui.Bone, Hand); ty += 46; }
             if (ask) AskList(v);
             if (note != null) Paper();
             if (journal) DrawJournal();
             if (tutorial != null && !paused && note == null && me.Alive && card == null) Lesson();
-            if (!paused && !journal) Subtitles();
+            bool lesson = tutorial != null && tutorial.Text != null && me.Alive;
+            if (!paused && (!journal || !lesson)) Subtitles(journal ? Ui.Bottom : 824);
+            if (journal && !lesson) Ui.Hints(250, Ui.HintLine, ("B", "Close"));
             if (paused) DrawPause();
         }
         void NightFrame()
@@ -131,14 +128,14 @@ namespace Phasmo
             var mine = match.Items.Where(i => i.Holder == match.MeId).ToList(); if (mine.Count == 0) return;
             for (int s = 0; s < 3; s++)
             {
-                float x = 1140 + s * 226, y = 946; var it = s < mine.Count ? mine[s] : null; bool on = it != null && it.Id == p.Held;
-                Ui.Box(x, y, 216, 70, new Color(0, 0, 0, on ? .72f : .4f)); if (on) Ui.Box(x, y + 66, 216, 4, Ui.Red);
+                float x = 1096 + s * 244, y = 928; var it = s < mine.Count ? mine[s] : null; bool on = it != null && it.Id == p.Held;
+                Ui.Box(x, y, 236, 80, new Color(0, 0, 0, on ? .76f : .42f)); if (on) Ui.Box(x, y + 76, 236, 4, Ui.Red);
                 if (it == null) continue;
-                Ui.Text(GearBook.Name(it.Kind), x + 12, y + 8, 200, 23, on ? Ui.Bone : Ui.Dim);
-                Ui.Text(State(it, match), x + 12, y + 38, 200, 20, it.On && !it.Spent ? Ui.Green : Ui.Dim);
+                Ui.Text(GearBook.Name(it.Kind), x + 10, y + 8, 232, 26, on ? Ui.Bone : Ui.Dim);
+                Ui.Text(State(it, match), x + 10, y + 42, 232, 26, it.On && !it.Spent ? Ui.Green : Ui.Dim);
             }
             var held = mine.FirstOrDefault(i => i.Id == p.Held); if (held == null) return;
-            float hx = 1140; void Tip(string key, string what) { hx += Ui.Glyph(key, hx, 918, .75f) + 10; Ui.Text(what, hx, 919, 200, 22, Ui.Dim, null, TextAnchor.MiddleLeft); hx += Ui.Width(what, 22) + 28; }
+            float hx = 1096; void Tip(string key, string what) { hx += Ui.Glyph(key, hx, 898, .8f) + 10; Ui.Text(what, hx, 899, 400, 26, Ui.Dim, null, TextAnchor.MiddleLeft); hx += Ui.Width(what, 26) + 28; }
             Tip("RT", GearBook.Verb(held.Kind)); Tip("Y", "drop"); if (mine.Count > 1) Tip("RB", "next");
         }
         static string State(Item it, Match m)
@@ -170,30 +167,20 @@ namespace Phasmo
         void Lesson()
         {
             var text = tutorial.Text; if (text == null) return; bool done = tutorial.Ticked;
-            float w = Mathf.Min(1200, Ui.Width(text, 28) + 56), h = Ui.Height(text, w - 40, 28) + 28, y = journal ? 1004 : 70;
-            if (journal) h = Mathf.Min(h, 74);
+            float w = Mathf.Min(journal ? 1420 : 1200, Ui.Width(text, 28) + 56), h = Ui.Height(text, w - 40, 28) + (journal ? 14 : 28), y = journal ? Ui.Bottom - h : 70;
             Ui.Box(960 - w / 2, y, w, h, new Color(0, 0, 0, .74f)); Ui.Box(960 - w / 2, y, 5, h, done ? Ui.Green : Ui.Red);
-            Ui.Text(text, 960 - w / 2 + 24, y + 14, w - 40, 28, done ? Ui.Green : Ui.Bone);
-        }
-        void Subtitles()
-        {
-            var lines = Captions.Log.Lines; float y = 800;
-            for (int i = lines.Count - 1; i >= 0; i--)
-            {
-                var l = lines[i]; var s = l.Voice ? l.Text : "[" + l.Text + "]"; if (l.Side.Length > 0) s += "  (" + l.Side + ")";
-                float a = Mathf.Clamp01(l.Left * 2), w = Mathf.Min(1100, Ui.Width(s, 30) + 40);
-                Ui.Box(960 - w / 2, y - 23, w, 46, new Color(0, 0, 0, .68f * a)); Ui.Centre(s, y, 30, new Color(Ui.Bone.r, Ui.Bone.g, Ui.Bone.b, l.Voice ? a : a * .8f)); y -= 52;
-            }
+            Ui.Text(text, 960 - w / 2 + 24, y + (journal ? 7 : 14), w - 40, 28, done ? Ui.Green : Ui.Bone);
         }
         void DrawPause()
         {
             Fill(); Ui.Black(.78f); bool solo = match.Net == null;
             Ui.Text(solo ? "Paused" : "Menu", 130, 150, 700, 80, Ui.Bone); Ui.Box(130, 254, 560, 3, Ui.Red);
             Ui.Text(solo ? "The house is holding still." : "The game doesn't stop while this is open.", 130, 282, 800, 30, solo ? Ui.Dim : Ui.Red);
-            DrawRows(130, 380, 76, 44, Mathf.Clamp(pick, 0, Mathf.Max(0, rows.Count - 1)));
+            DrawRows(130, 380, 76, 44, Focused(pick));
+            Ui.Text("Find three clues, circle your answer in the journal, then get everyone to the van and drive away.", 130, 810, 800, 28, Ui.Dim);
             Ui.Text("Crew", 1100, 180, 500, 30, Ui.Dim); float y = 230;
-            foreach (var m in match.Mates.Values.OrderBy(m => m.Id)) { Ui.Text(m.Name, 1100, y, 460, 40, VoiceChat.I.Talking(m.Id) ? Ui.Green : Ui.Bone, Hand); Ui.Text(m.Alive ? "alive" : "dead", 1580, y + 8, 200, 26, m.Alive ? Ui.Dim : Ui.Red); y += 62; }
-            Ui.Hints(130, 1030, ("A", "Select"), ("B", "Resume"));
+            foreach (var m in match.Mates.Values.OrderBy(m => m.Id)) { if (VoiceChat.I.Talking(m.Id)) Ui.Speaking(1064, y + 24, Ui.Green); Ui.Text(m.Name, 1100, y, 460, 40, VoiceChat.I.Talking(m.Id) ? Ui.Green : Ui.Bone, Hand); Ui.Text(m.Alive ? "alive" : "dead", 1580, y + 8, 200, 26, m.Alive ? Ui.Dim : Ui.Red); y += 62; }
+            Ui.Hints(130, Ui.HintLine, ("A", "Select"), ("B", "Resume"));
         }
 
         // ---------- the journal ----------
@@ -203,33 +190,11 @@ namespace Phasmo
             float x = 960 - 330; Ui.Glyph("LB", x - 60, 56);
             for (int i = 0; i < JournalTabs.Length; i++) { Ui.Text(JournalTabs[i], x + i * 230, 57, 200, 30, i == jTab ? Ui.Bone : Ui.Dim, null, TextAnchor.MiddleCenter); if (i == jTab) Ui.Box(x + i * 230 + 30, 80, 140, 4, Ui.Red); }
             Ui.Glyph("RB", x + 700, 56);
-            Ui.Box(250, 100, 1420, 896, Ui.Paper); Ui.Box(955, 100, 10, 896, Ui.Fold); Ui.Box(250, 100, 1420, 8, Ui.Fold);
+            Ui.Box(250, 100, 1420, 866, Ui.Paper); Ui.Box(955, 100, 10, 866, Ui.Fold); Ui.Box(250, 100, 1420, 8, Ui.Fold);
             if (jTab == 0) CasePage(); else if (jTab == 1) JobPage(); else NotesPage();
         }
         void Ink(string s, float x, float y, float w, int size, Color c, Font f = null, TextAnchor a = TextAnchor.UpperLeft) => Ui.Text(s, x, y, w, size, c, f, a, false);
         static readonly Color Shade = new Color(.13f, .10f, .08f, .13f), Struck = new Color(.13f, .10f, .08f, .3f);
-        void CasePage()
-        {
-            Ink(match.Who.Full, 310, 128, 620, 46, Ui.Ink, Hand); Ink("The one they say is still here.", 310, 192, 620, 24, Ui.Pencil);
-            var found = Enumerable.Range(0, 6).Where(i => marks[i] == 1).Select(i => (Evidence)i).ToList(); var no = Enumerable.Range(0, 6).Where(i => marks[i] == 2).Select(i => (Evidence)i).ToList(); var can = GhostBook.Possible(found, no);
-            for (int i = 0; i < 6; i++)
-            {
-                float y = 244 + i * 106; bool on = jPick == i; if (on) Ui.Box(296, y - 8, 620, 98, Shade);
-                Ui.Frame(312, y + 6, 62, 46, 3, Ui.Ink); if (marks[i] != 0) Ink(marks[i] == 1 ? "yes" : "no", 312, y + 29, 62, 32, marks[i] == 1 ? Ui.Red : Ui.Pencil, Hand, TextAnchor.MiddleCenter);
-                Ink(GhostBook.EvidenceNames[i], 398, y, 520, 32, marks[i] == 2 ? Ui.Pencil : Ui.Ink); Ink(GhostBook.EvidenceHow[i], 398, y + 42, 510, 21, Ui.Pencil);
-            }
-            Ui.Glyph("A", 312, 942); Ink("found, ruled out, blank", 362, 943, 500, 24, Ui.Pencil, null, TextAnchor.MiddleLeft);
-            Ink("What is it?", 1010, 128, 400, 34, Ui.Ink); Ink(can.Count == 0 ? "Nothing fits. Check your marks." : can.Count + " still fit", 1300, 138, 330, 22, can.Count == 0 ? Ui.Red : Ui.Pencil, null, TextAnchor.UpperRight);
-            for (int i = 0; i < GhostBook.All.Length; i++)
-            {
-                var g = GhostBook.All[i]; float y = 184 + i * 41; bool on = jPick == i + 6, ok = can.Contains(g); if (on) Ui.Box(1000, y - 3, 640, 39, Shade);
-                Ink(g.Name, 1056, y, 400, 29, ok ? Ui.Ink : Struck); if (guess == i) Ui.Frame(1006, y + 2, 40, 30, 4, Ui.Red); if (!ok) Ui.Box(1054, y + 17, Ui.Width(g.Name, 29) + 4, 2, Ui.Pencil);
-            }
-            if (jPick < 6) { Ui.Glyph("A", 1010, 942); Ink(guess < 0 ? "on a name circles your answer" : "Your answer: " + GhostBook.All[guess].Name, 1060, 943, 560, 24, Ui.Pencil, null, TextAnchor.MiddleLeft); return; }
-            var sel = GhostBook.All[Mathf.Clamp(jPick - 6, 0, GhostBook.All.Length - 1)];
-            float at = Ui.Para(string.Join(",  ", sel.Clues.Select(c => GhostBook.EvidenceNames[(int)c])), 1010, 646, 610, 23, Ui.Red, null, false) + 10;
-            at = Ui.Para(sel.Lore, 1010, at, 610, 22, Ui.Ink, null, false) + 10; at = Ui.Para(sel.Strength, 1010, at, 610, 22, Ui.Ink, null, false) + 6; Ui.Para(sel.Weakness, 1010, at, 610, 22, Ui.Ink, null, false);
-        }
         void JobPage()
         {
             Ink("The call", 310, 128, 500, 34, Ui.Ink);

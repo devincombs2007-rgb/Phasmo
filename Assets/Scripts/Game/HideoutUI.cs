@@ -56,7 +56,7 @@ namespace Phasmo
         bool HideoutInput(Nav nav, float dt)
         {
             var h = Hideout.I; if (h == null) return false;
-            void To(Den d) { den = d; pick = 0; pageT = 0; freed = Time.frameCount; Click(); }
+            void To(Den d) { if (d == Den.Walk) BackSound(); else Click(); den = d; pick = 0; pageT = 0; freed = Time.frameCount; LetGo(); }
             switch (den)
             {
                 case Den.Crew:
@@ -127,13 +127,13 @@ namespace Phasmo
             foreach (var m in mates)
             {
                 bool me = m.Id == match.MeId, talk = v.Talking(m.Id) || me && v.Sending, on = m.Id != 0 && (me ? ready : match.Crew.Ready(m.Id));
-                Ui.Dot(62, y + 18, 26, talk ? Ui.Green : Ui.Fold);
-                Ui.Text(m.Name, 90, y, 400, 30, talk ? Ui.Green : Ui.Bone, Hand);
-                Ui.Text(m.Id == 0 ? "host" : on ? "ready" : "", 90 + Ui.Width(m.Name, 30, Hand) + 18, y + 4, 200, 24, on ? Ui.Green : Ui.Dim);
+                if (talk) Ui.Speaking(100, y + 18, Ui.Green); else Ui.Dot(112, y + 18, 26, Ui.Fold);
+                Ui.Text(m.Name, 138, y, 400, 30, talk ? Ui.Green : Ui.Bone, Hand);
+                Ui.Text(m.Id == 0 ? "host" : on ? "ready" : "", 138 + Ui.Width(m.Name, 30, Hand) + 18, y + 4, 200, 24, on ? Ui.Green : Ui.Dim);
                 y += 44;
             }
-            if (net != null && net.Hosting) Ui.Text("Friends on your network can Join: " + NetLink.LocalAddress(), 1060, 60, 800, 26, Ui.Dim, null, TextAnchor.UpperRight);
-            if (net != null && mates.Count < NetLink.MaxPlayers && net.Hosting) Ui.Text((NetLink.MaxPlayers - mates.Count) + " open seats", 1060, 96, 800, 24, Ui.Faint, null, TextAnchor.UpperRight);
+            if (net != null && net.Hosting) Ui.Text("Friends on your network can Join: " + NetLink.LocalAddress(), 1024, 60, 800, 26, Ui.Dim, null, TextAnchor.UpperRight);
+            if (net != null && mates.Count < NetLink.MaxPlayers && net.Hosting) Ui.Text((NetLink.MaxPlayers - mates.Count) + " open seats", 1024, 96, 800, 26, Ui.Dim, null, TextAnchor.UpperRight);
 
             var ball = h.InHand;
             Ui.Dot(960, 540, 8, Ui.Dim);
@@ -145,16 +145,17 @@ namespace Phasmo
             {
                 const float mx = 1110, my = 370, mh = 330; float window = Shooting.Window(h.Distance);
                 Ui.Box(mx - 3, my - 3, 30, mh + 6, new Color(0, 0, 0, .6f)); Ui.Box(mx, my + mh * (1 - h.Meter), 24, mh * h.Meter, Ui.Bone);
-                Ui.Box(mx, my + mh * (1 - Shooting.Sweet - window / 2), 24, mh * window, new Color(Ui.Green.r, Ui.Green.g, Ui.Green.b, .55f));
+                Ui.Box(mx, my + mh * (1 - Shooting.Sweet - window / 2), 24, mh * window, new Color(Ui.Green.r, Ui.Green.g, Ui.Green.b, .55f)); Ui.Frame(mx - 8, my + mh * (1 - Shooting.Sweet - window / 2) - 2, 40, mh * window + 4, 2, Ui.Green);
                 Ui.Text(h.Distance.ToString("0.0") + " m" + (h.Distance >= HideoutLayout.ThreeRadius ? "  three" : ""), mx - 40, my + mh + 14, 200, 24, Ui.Dim);
             }
             float since = Time.time - h.Pop;
             if (since < 1.8f) { var c = h.PopColour; Ui.Centre(h.PopText, 340 - since * 24, 46, new Color(c.r, c.g, c.b, Mathf.Clamp01((1.8f - since) * 2))); }
             var line = match.Court?.Of(match.MeId);
-            if (line != null && (ball != null || line.Tries > 0 && since < 6)) Ui.Text("Made " + line.Makes + " of " + line.Tries + (line.Streak > 1 ? "     streak " + line.Streak : ""), 1360, 960, 500, 30, Ui.Bone, null, TextAnchor.UpperRight);
+            if (line != null && (ball != null || line.Tries > 0 && since < 6)) Ui.Text("Made " + line.Makes + " of " + line.Tries + (line.Streak > 1 ? "     streak " + line.Streak : ""), 1324, 940, 500, 30, Ui.Bone, null, TextAnchor.UpperRight);
 
-            if (ball != null) Ui.Hints(130, 1030, ("RT", "Hold, let go in the green"), ("Y", "Put it down"), ("Menu", "Crew"));
-            else Ui.Hints(130, 1030, ("Menu", "Crew and settings"), ("B", "Crouch"));
+            HideoutGuide(h);
+            if (ball != null) Ui.Hints(130, Ui.HintLine, ("RT", "Hold, let go in the green"), ("Y", "Put it down"), ("Menu", "Crew"));
+            else Ui.Hints(130, Ui.HintLine, ("Menu", "Crew and settings"), ("B", "Crouch"));
         }
 
         void Sheet(float x, float w, string title)
@@ -180,8 +181,8 @@ namespace Phasmo
             Ui.Text("Going in on " + Rules.All[d].Name, 170, 790, 800, 34, Ui.Bone); Ui.Text(Describe(d), 170, 840, 900, 26, Ui.Dim);
             var mates = match.Mates.Values.OrderBy(m => m.Id).Where(m => m.Id != 0).ToList();
             float ry = 790; foreach (var m in mates) { bool on = m.Id == match.MeId ? ready : match.Crew.Ready(m.Id); Ui.Text(m.Name, 1150, ry, 420, 30, Ui.Bone, Hand); Ui.Text(on ? "ready" : "not ready", 1580, ry + 3, 200, 26, on ? Ui.Green : Ui.Dim); ry += 46; }
-            if (match.Hosting) Ui.Hints(130, 1030, ("A", "Start the job"), ("D-pad", "Contract and difficulty"), ("B", "Back"));
-            else Ui.Hints(130, 1030, ("A", ready ? "Not ready" : "I'm ready"), ("B", "Back"));
+            if (match.Hosting) Ui.Hints(130, Ui.HintLine, ("A", "Start the job"), ("D-pad", "Contract and difficulty"), ("B", "Back"));
+            else Ui.Hints(130, Ui.HintLine, ("A", ready ? "Not ready" : "I'm ready"), ("B", "Back"));
         }
 
         static readonly string[] ToolNames = { "Surge reader", "Thermometer", "Ghost box", "Blacklight", "Camcorder", "Writing book", "Candles", "Salt", "Smoke", "Ward" };
@@ -198,7 +199,7 @@ namespace Phasmo
                 Ui.Text(next.Level == 0 ? "top tier" : next.Value.ToString("0.#") + " at level " + next.Level + ", $" + next.Price, 1230, y + 3, 320, 24, Ui.Dim);
             }
             Ui.Text("Upgrades aren't on sale yet: the tools don't read their tiers.", 410, 880, 1100, 26, Ui.Dim);
-            Ui.Hints(130, 1030, ("B", "Back"));
+            Ui.Hints(130, Ui.HintLine, ("B", "Back"));
         }
 
         void DrawTrophies(TrophyBook book)
@@ -216,7 +217,7 @@ namespace Phasmo
             for (int i = 0; i < book.Photos.Count; i++) { var p = book.Photos[i]; Ui.Text(p.Title + "  " + new string('*', p.Stars), 1320, 300 + i * 62, 440, 28, Ui.Bone); Ui.Text("by " + p.By + ", $" + p.Pay, 1320, 332 + i * 62, 440, 22, Ui.Dim); }
             if (book.Photos.Count == 0) Ui.Text("Nothing on the wall yet. Take the photo camera in.", 1320, 300, 420, 26, Ui.Dim);
             Ui.Text("Shots " + book.Makes + " of " + book.Tries + "\nBest streak " + book.BestStreak + "\nLongest " + book.Longest.ToString("0.0") + " m\nBest three darts " + book.BestRound + "\nBest haul $" + book.BestHaul, 1320, 680, 440, 28, Ui.Bone);
-            Ui.Hints(130, 1030, ("B", "Back"));
+            Ui.Hints(130, Ui.HintLine, ("B", "Back"));
         }
     }
 }

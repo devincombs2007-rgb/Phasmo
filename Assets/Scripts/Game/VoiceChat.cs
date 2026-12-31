@@ -45,7 +45,7 @@ namespace Phasmo
         void StopMic() { if (mic != null) { Microphone.End(null); Destroy(mic); mic = null; } MicOk = false; hang = 0; before = null; }
 #if UNITY_WSA || UNITY_STANDALONE_WIN || UNITY_EDITOR_WIN
         KeywordRecognizer words;
-        void StartWords() { try { if (!PhraseRecognitionSystem.isSupported) return; words = new KeywordRecognizer(Speech.Phrases.ToArray(), ConfidenceLevel.Low); words.OnPhraseRecognized += a => Said(a.text); words.Start(); Listening = words.IsRunning; } catch (Exception e) { Debug.LogWarning("Speech recognition is unavailable: " + e.Message); Listening = false; } }
+        void StartWords() { try { if (!PhraseRecognitionSystem.isSupported) return; words = new KeywordRecognizer(Speech.Phrases.ToArray(), ConfidenceLevel.Low); words.OnPhraseRecognized += a => { if (Prefs.S.MicOn) Said(a.text); }; words.Start(); Listening = words.IsRunning; } catch (Exception e) { Debug.LogWarning("Speech recognition is unavailable: " + e.Message); Listening = false; } }
         void OnDestroy() { if (words != null) { words.Dispose(); words = null; } }
 #else
         void StartWords() { }
@@ -70,6 +70,7 @@ namespace Phasmo
         /// <summary>A 40 ms frame is ready. The one before speech was noticed goes too, or first syllables get clipped.</summary>
         void Push()
         {
+            if (!Prefs.S.MicOn) { before = null; Level = 0; hang = 0; return; }   // muted: nothing is sent, and nothing hears you
             Level = Mathf.Max(Level, filter.Level); if (filter.Talking) hang = .1f; var m = Match.I; var frame = VoiceCodec.Encode(hold, 0, hold.Length);
             if (Monitor && hang > 0) Hear(Myself, loop++, frame, false, false, true, Vector3.zero);   // the mic test in settings
             if (hang <= 0 || m == null || m.Net == null && !m.Running) { before = frame; return; }

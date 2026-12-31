@@ -14,7 +14,7 @@ namespace Phasmo
             if (Mathf.Abs(off.x) > 9 || Mathf.Abs(off.z) > 7 || Mathf.Abs(off.y) > 3) Place(home, heading);      // first frame, or somebody moved us
             if (free) { var l = Pad.Look(1); transform.Rotate(0, l.x * Prefs.S.LookX, 0); pitch = Mathf.Clamp(pitch - l.y * Prefs.S.LookY * (Prefs.S.InvertY ? -1 : 1), -82, 82); }
             if (free && Pad.Crouch) crouch = !crouch;
-            var mv = free && !rooted ? Pad.Move : Vector2.zero; bool run = free && Pad.Run && mv.y > .3f && !crouch; float sp = crouch ? .95f : run ? 3.6f : 2;
+            var mv = free && !rooted ? Pad.Move : Vector2.zero; if (Prefs.S.RunToggle) { if (free && Pad.RunPress) running = !running; if (mv.y <= .3f) running = false; } bool run = free && (Prefs.S.RunToggle ? running : Pad.Run) && mv.y > .3f && !crouch; float sp = crouch ? .95f : run ? 3.6f : 2;
             body.height = crouch ? 1.05f : 1.7f; body.center = new Vector3(0, body.height / 2 + .02f, 0); fall = body.isGrounded ? -1 : fall - 12 * dt;
             go = Vector3.MoveTowards(go, (transform.right * mv.x + transform.forward * mv.y) * sp, dt * (mv.sqrMagnitude > .01f ? 14 : 18)); body.Move(go * dt + Vector3.up * fall * dt);
             step += new Vector2(body.velocity.x, body.velocity.z).magnitude * dt; if (step > (run ? 1.15f : .78f)) { step = 0; Art.Play("step" + Random.Range(0, 5), transform.position, crouch ? .07f : run ? .4f : .2f, 6, Random.Range(.9f, 1.1f)); }
