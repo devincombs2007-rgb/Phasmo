@@ -44,7 +44,7 @@ static class T
         // voice
         { var pcm = new float[16000]; for (int i = 0; i < pcm.Length; i++) pcm[i] = .3f * MathF.Sin(i * .09f) * MathF.Sin(i * .0011f) + .1f * MathF.Sin(i * .31f); double err = 0, sig = 0; for (int a = 0; a + 640 <= pcm.Length; a += 640) { var d = VoiceCodec.Decode(VoiceCodec.Encode(pcm, a, 640)); for (int i = 0; i < 640; i++) { err += Math.Pow(d[i] - pcm[a + i], 2); sig += pcm[a + i] * pcm[a + i]; } } double snr = 10 * Math.Log10(sig / err); Ok(snr > 18, "voice quality " + snr); Console.WriteLine($"  voice quality {snr:0.0} dB");
           var m = new VoiceMemory(); for (int c = 0; c < 4; c++) { for (int i = 0; i < 25; i++) m.Add(1, new byte[] { (byte)c }, .1f); for (int i = 0; i < 12; i++) m.Add(1, new byte[1], 0); } Ok(m.Known.Contains(1) && m.Steal(1).Length >= 25 && m.Steal(2) == null, "voice memory"); m.Wipe(); Ok(m.Known.Count == 0 && m.Steal(1) == null, "voices wiped"); }
-        DreadTest(); Models(root); Network(); Console.WriteLine($"{good} passed, {bad} failed"); return bad;
+        DreadTest(); Models(root); Network(); foreach (var t in typeof(T).Assembly.GetTypes().Where(t => t.Name.EndsWith("Tests")).OrderBy(t => t.Name)) { var run = t.GetMethod("Run", new[] { typeof(Action<bool, string>) }); if (run == null) Ok(false, t.Name + " has no Run"); else { Action<bool, string> ok = (c, n) => Ok(c, t.Name + ": " + n); try { run.Invoke(null, new object[] { ok }); } catch (Exception e) { Ok(false, t.Name + " threw " + (e.InnerException ?? e)); } } } Console.WriteLine($"{good} passed, {bad} failed"); return bad;
     }
     static void DreadTest()
     {

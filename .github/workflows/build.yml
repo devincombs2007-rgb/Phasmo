@@ -3,8 +3,10 @@ on:
   workflow_dispatch:
     inputs:
       pc: { description: "Also build a Windows PC version", type: boolean, default: false }
-  push: { branches: [main], paths: ["Assets/**", "Packages/**", "ProjectSettings/**", ".github/workflows/**"] }
-concurrency: { group: build, cancel-in-progress: true }
+  push: { branches: [main] }
+  pull_request:
+permissions: { contents: read }
+concurrency: { group: "build-${{ github.event_name }}-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -16,6 +18,7 @@ jobs:
       - run: dotnet build -c Release Tests/Compile
   xbox:
     needs: test
+    if: github.event_name == 'workflow_dispatch'   # tests run on every push; the big build only when asked
     runs-on: windows-2022
     timeout-minutes: 180
     steps:
