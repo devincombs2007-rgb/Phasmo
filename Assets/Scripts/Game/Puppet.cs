@@ -27,7 +27,7 @@ namespace Phasmo
 
         // ---------- the arms laid over the top ----------
         int hold = -1; float rightWeight, leftWeight, poke = 1; int[] arms; bool[] rightArm, upperArm; Quaternion[] laid; bool laying;
-        Transform hips, spine, spine2, neck, leftClavicle, rightClavicle, rightForearm;
+        Transform hips, spine1, spine2, neck, leftClavicle, rightClavicle, rightForearm;
         static readonly Dictionary<Dam.Clip, float> strides = new Dictionary<Dam.Clip, float>();
 
         public void Setup(Dam d, Transform[] b, SkinnedMeshRenderer s)
@@ -37,7 +37,7 @@ namespace Phasmo
             for (int i = 0; i < n; i++)
             {
                 var t = b[i]; var name = t.name;
-                if (name == "head") Head = t; else if (name == "handR") Hand = t; else if (name == "hips") hips = t; else if (name == "Spine") spine = t; else if (name == "Spine2") spine2 = t;
+                if (name == "head") Head = t; else if (name == "handR") Hand = t; else if (name == "hips") hips = t; else if (name == "Spine1") spine1 = t; else if (name == "Spine2") spine2 = t;
                 else if (name == "Neck") neck = t; else if (name == "L Clavicle") leftClavicle = t; else if (name == "R Clavicle") rightClavicle = t;
                 if (name == "R Forearm") rightForearm = t;
                 bool right = name == "handR" || name == "R UpperArm" || name == "R Forearm" || name.StartsWith("R Finger"), left = name == "handL" || name == "L UpperArm" || name == "L Forearm" || name.StartsWith("L Finger");
@@ -116,7 +116,12 @@ namespace Phasmo
                 baseP[i] = p; baseR[i] = q; bones[i].localPosition = p; bones[i].localRotation = q;
             }
             if (mix >= 1) prev = -1;
-            if (Twist != 0 && hips != null && spine != null) { hips.rotation = Quaternion.AngleAxis(Twist, transform.up) * hips.rotation; spine.rotation = Quaternion.AngleAxis(-Twist, transform.up) * spine.rotation; }
+            if (Twist != 0 && hips != null && spine1 != null && spine2 != null)
+            {
+                // The legs hang from the lowest spine bone in this skeleton, so the chest is turned back above them.
+                hips.rotation = Quaternion.AngleAxis(Twist, transform.up) * hips.rotation;
+                spine1.rotation = Quaternion.AngleAxis(-Twist * .6f, transform.up) * spine1.rotation; spine2.rotation = Quaternion.AngleAxis(-Twist * .4f, transform.up) * spine2.rotation;
+            }
             Arms(dt); Aim();
         }
 
