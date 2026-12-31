@@ -15,11 +15,20 @@ def put(name,x=0,y=0,z=0,rot=0,sx=1):
     """Unity coordinates and yaw, the way World.cs places things."""
     if name not in meshes: meshes[name]=dam(name)
     o=D.objects.new(name,meshes[name]); o.location=(x,z,y); o.rotation_euler[2]=math.radians(-rot); o.scale.x=sx; sc.collection.objects.link(o); return o
-outdoors=shot.split("_")[0] in("yard","van","porch","barnout","back","swing"); barn=shot.startswith("barn")
+outdoors=shot.split("_")[0] in("yard","van","porch","barnout","back","swing","station","gear"); barn=shot.startswith("barn")
 for n in("shell","outside","farm"): put(n)
 if not outdoors: put("dressing")
 if outdoors and not os.environ.get("LIGHT"): put("grass"); put("corn")      # LIGHT=1 leaves out the fields when memory is short
 put("van",HOUSE["truckX"],-.4,HOUSE["truckZ"],160); put("scarecrow",2.2,-.42,-15.6)
+# the van fittings and the gear laid out on the tables, placed the way VanStation.cs places them
+def vanspot(lx,ly,lz): a=math.radians(160); return (HOUSE["truckX"]+lx*math.cos(a)+lz*math.sin(a),-.4+ly,HOUSE["truckZ"]-lx*math.sin(a)+lz*math.cos(a))
+if shot.split("_")[0] in("van","station","gear"):
+    put("vanrig",HOUSE["truckX"],-.4,HOUSE["truckZ"],160)
+    for side,tx in enumerate((-1.75,1.75)): t=vanspot(tx,0,-3.7); put("geartable",t[0],-.42,t[2],160)
+    items=("emf","thermometer","radio","uvlight","camcorder","book","photocam","lighter","lighter","candle","candle","candle","salt","salt","smoke","smoke","ward","ward","motion","motion","listener","listener","tripodcam","tripodcam","pills","pills","pills","pills")
+    rest=dict(camcorder=.08,emf=.026,radio=.03,uvlight=.03,thermometer=.09,ward=.02,smoke=.02,photocam=.045,lighter=.029,motion=.029,tripodcam=.09)
+    for i,n in enumerate(items):
+        side,k=i%2,i//2; t=vanspot((-1.75 if side==0 else 1.75)+(-.17 if k%2==0 else .17),0,-3.7+.93-(k//2)*.31); put(n,t[0],-.42+.76+rest.get(n,0),t[2],160+((i*37)%17-8))
 for f in HOUSE["furniture"]:
     if outdoors or barn: break
     put(f["kind"],f["x"],0,f["z"],f["rot"])
@@ -51,7 +60,7 @@ point((11.2-.0,1.8,-7.6),4,(.78,.88,1))
 a=math.radians(160); V_=lambda lx,ly,lz:(HOUSE["truckX"]+lx*math.cos(a)+lz*math.sin(a),-.4+ly,HOUSE["truckZ"]-lx*math.sin(a)+lz*math.cos(a))
 point(V_(0,1.8,-2.6),38,(.78,.88,1),.1); point(V_(0,1.9,-.7),26,(1,.86,.66),.05)
 point((7.85,1.9,-.33),22); point((-15.5,[p for p in HOUSE["props"] if p["kind"]=="barnlantern"][0]["y"]-1.2,1.5),45,(1,.6,.28),.03)
-S=dict(van=((8.9,1.6,-3.2),(11.3,1.0,-8.2),22,None),yard=((13.5,1.7,-12),(6,1.2,-2),22,((13.5,1.5,-11.8),(6,1,-3),160)),
+S=dict(station=((10.65,1.25,-4.1),(11.0,.85,-5.7),28,((10.6,1.2,-3.9),(11,.8,-5.7),12)),gear=((10.4,1.25,-3.4),(11.55,.3,-3.55),30,((10.3,1.3,-3.3),(11.6,.35,-3.55),18)),van=((8.9,1.6,-3.2),(11.3,1.0,-8.2),22,None),yard=((13.5,1.7,-12),(6,1.2,-2),22,((13.5,1.5,-11.8),(6,1,-3),160)),
  porch=((4.2,1.5,-6.0),(8.6,1.2,-.6),26,((4.4,1.4,-5.8),(8,1,-1),90)),swing=((7.2,1.45,-4.0),(9.4,.8,-.9),26,((7.2,1.3,-4),(9.4,.7,-1),60)),
  barnout=((-9.0,1.6,-9.5),(-14.8,2.0,-2),24,((-9.2,1.4,-9.3),(-14.6,1.2,-3),260)),barn=((-14.7,1.62,-2.5),(-16.2,1.2,6),18,((-14.6,1.4,-2.3),(-16,.8,7),90)),
  barnhide=((-16.0,1.5,8.45),(-19.0,.35,9.45),18,((-15.9,1.45,8.4),(-18.8,.3,9.4),45)),barnbench=((-14.6,1.6,3.4),(-11.3,1.0,1.4),22,((-14.5,1.4,3.2),(-11.3,.9,1.6),60)),
