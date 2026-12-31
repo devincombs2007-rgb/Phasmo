@@ -78,4 +78,5 @@ save("amb_rat0",trim(G(11,"squeaky-rat","qubodupSqueakyRatPain.flac")),.6); save
 save("amb_crow",trim(G(10,"crow-caw","crow_caw.wav")),.7); save("amb_crows",G(11,"crows-singing","Crows.ogg"),.7,cut=6,fade=.3)
 save("amb_dog",low(trim(G(11,"dog-barking-mono","dog_barking_mono.wav")),1800),.7)
 for i in range(2): save(f"amb_bat{i}",trim(G(9,"bat-screeches",f"bat_0{i+1}.flac")),.55)
-open(f"{OUT}/SOURCES.txt","w").write("Real recordings, all CC0, from OpenGameArt.org (page name, file):\n"+"".join(f"{k}: https://opengameart.org/content/{v[0]} ({v[1]})\n" for k,v in sorted(credits.items()))); print(len(credits),"sounds")
+court = "".join(l for l in open(f"{OUT}/SOURCES.txt") if l.startswith("court_")) if os.path.exists(f"{OUT}/SOURCES.txt") else ""   # from Tools/court_sounds.py
+open(f"{OUT}/SOURCES.txt","w").write("Real recordings, all CC0, from OpenGameArt.org (page name, file):\n"+"".join(f"{k}: https://opengameart.org/content/{v[0]} ({v[1]})\n" for k,v in sorted(credits.items()))+court); print(len(credits),"sounds")

@@ -12,6 +12,7 @@ static class HideoutTests
     public static void Run(Action<bool, string> ok)
     {
         Shots(ok); Meter(ok); Counting(ok); Chaos(ok); DartBoard(ok); Board(ok); Trophies(ok); Bytes(ok); Crew(ok);
+        Spots(ok); Shootout(ok); World(ok); Horse(ok); GameBytes(ok); GameCrew(ok);
     }
 
     static H3 Feet(float x, float z) => new H3(x, 0, z);
@@ -225,5 +226,145 @@ static class HideoutTests
         Spin(500, () => false, Pump);
         ok(joiners.All(j => j.court.Ball.All(b => (b.Pos - court.Ball[b.Id].Pos).Length < .5f && b.State == court.Ball[b.Id].State)), "and the balls are where the host says");
         foreach (var j in joiners) j.net.Dispose();
+    }
+
+    // ---------- the games ----------
+    static H3 At(int spot) => HoopGame.Spot(spot);
+    static void Run1(HideoutCourt c, float seconds) { for (float t = 0; t < seconds; t += 1f / 60) c.Tick(1f / 60); c.Events.Clear(); }
+    /// <summary>Shoot whatever this player holds from here, and wait for it to be judged. Good is a green release.</summary>
+    static bool Fire(HideoutCourt c, int player, H3 feet, bool good)
+    {
+        float yaw = Shooting.HoopYaw(feet); var from = Shooting.Release(feet, yaw);
+        var held = c.HeldBy(player); if (held == null) return false;
+        if (!c.Shoot(player, from, Shooting.Velocity(from, yaw, good ? Shooting.Sweet : .12f), feet)) return false;
+        for (int i = 0; i < 1200 && held.Counts; i++) c.Tick(1f / 120);
+        return true;
+    }
+    static HideoutCourt Court(HoopMode mode, params int[] players)
+    {
+        var c = new HideoutCourt(); c.Keep(players, _ => default); c.Start(players[0], mode); Run1(c, HoopGame.Countdown + .2f); return c;
+    }
+
+    static void Spots(Action<bool, string> ok)
+    {
+        for (int i = 0; i < HoopGame.Spots; i++)
+        {
+            var p = At(i);
+            ok(Math.Abs(p.X) < HideoutLayout.HalfX - .7f && Math.Abs(p.Z) < HideoutLayout.HalfZ - .4f && !HideoutLayout.Solids.Any(s => s.Min.Y < 1.5f && p.X > s.Min.X - .25f && p.X < s.Max.X + .25f && p.Z > s.Min.Z - .25f && p.Z < s.Max.Z + .25f), "ring " + i + " is somewhere you can stand");
+            ok(Shoot(new HideoutCourt(), p, 0, Shooting.Sweet, out _), "a green shot goes in from ring " + i);
+        }
+    }
+
+    static void Shootout(Action<bool, string> ok)
+    {
+        var c = new HideoutCourt(); c.Keep(new[] { 0, 1 }, _ => default);
+        ok(c.Start(1, HoopMode.Shootout) && c.Game.Running && c.Game.Seats.Count == 2, "anyone can start a shootout, and everyone is in it");
+        ok(!c.Start(0, HoopMode.World), "not while one is on");
+        c.Tick(.02f); ok(c.HeldBy(0) != null && c.HeldBy(1) != null, "a ball each to start");
+        var free = Feet(2.6f, 1.5f);
+        ok(c.Game.Refuses(0, free) != null && !Fire(c, 0, free, true), "nobody shoots before the whistle");
+        Run1(c, 3.1f); ok(c.Game.Wait == 0 && c.Game.Refuses(0, free) == null, "whistle");
+        for (int i = 0; i < 4; i++) { ok(Fire(c, 0, free, true), "shot " + i + " taken"); Run1(c, 1.3f); ok(c.HeldBy(0) != null, "the ball comes back after a make"); }
+        int score = c.Game.Of(0).Score; ok(c.Game.Of(0).Shots == 4 && score >= 8, "makes score: " + score);
+        Fire(c, 1, free, false); Run1(c, 1.3f); ok(c.Game.Of(1).Score == 0 && c.Game.Of(1).Shots == 1 && c.HeldBy(1) != null, "a miss scores nothing and the ball comes back");
+        var three = Feet(HideoutLayout.Rim.X - 7, HideoutLayout.HoopZ);
+        var d = Court(HoopMode.Shootout, 0); Fire(d, 0, three, true); int plain = d.Game.Of(0).Score;
+        ok(plain >= 3, "a long one is worth more: " + plain);
+        var m = Court(HoopMode.Shootout, 0); var gold = At(m.Game.Money); Fire(m, 0, gold, true); Run1(m, 1.3f);
+        var n = Court(HoopMode.Shootout, 0); Fire(n, 0, new H3(gold.X, 0, gold.Z + .9f), true);
+        ok(m.Game.Of(0).Score >= n.Game.Of(0).Score * 2 - 2 && m.Game.Of(0).Score >= 4, $"the gold ring is worth double: {m.Game.Of(0).Score} against {n.Game.Of(0).Score}");
+        Run1(c, HoopGame.ShootoutTime);
+        ok(!c.Game.Running && c.Game.Mode == HoopMode.Shootout && c.Game.Winner == 0, "time is called and the winner stands: " + c.Game.Winner);
+        Fire(c, 0, free, true); ok(c.Game.Of(0).Score == score, "shots after the buzzer don't count");
+        ok(c.StopGame(0) && c.Game.Mode == HoopMode.Free && c.Game.Seats.Count == 0, "the board is wiped");
+
+        // released just before the buzzer, lands after it
+        var b = Court(HoopMode.Shootout, 0); Run1(b, HoopGame.ShootoutTime - .5f - b.Game.Played);
+        Fire(b, 0, free, true); ok(b.Game.Of(0).Score > 0 && !b.Game.Running, "a buzzer beater counts: " + b.Game.Of(0).Score);
+    }
+
+    static void World(Action<bool, string> ok)
+    {
+        var c = Court(HoopMode.World, 0);
+        Fire(c, 0, At(3), true); Run1(c, 2.5f); ok(c.Game.Of(0).Spot == 0 && c.Game.Of(0).Shots == 0, "only your own ring counts");
+        ok(c.HeldBy(0) != null, "a practice shot comes back too");
+        ok(Fire(c, 0, At(0), false), "shoots from the first ring"); Run1(c, 1.3f); ok(c.Game.Of(0).Spot == 0 && c.Game.Of(0).Shots == 1, "miss and you stay");
+        for (int i = 0; i < HoopGame.Spots; i++)
+        {
+            if (c.HeldBy(0) == null) { ok(false, "a ball to shoot at ring " + i); return; }
+            ok(c.Game.Target(0, out var at) && (at - At(i)).Flat < .01f, "told where to go: " + i);
+            Fire(c, 0, At(i), true); Run1(c, 1.3f);
+        }
+        ok(!c.Game.Running && c.Game.Winner == 0 && c.Game.Of(0).Done && c.Game.Of(0).Shots == HoopGame.Spots + 1, "round the world: " + c.Game.Of(0).Shots + " shots");
+    }
+
+    static void Horse(Action<bool, string> ok)
+    {
+        ok(!new HideoutCourt().Start(0, HoopMode.Horse), "no HORSE on your own");
+        var c = Court(HoopMode.Horse, 0, 1);
+        var a = Feet(2.95f, 1.5f); var other = Feet(3.5f, -1f);
+        ok(c.Game.Turn == 0 && c.HeldBy(0) != null, "first shooter has the ball");
+        c.Pick(1, 3, HideoutLayout.Rack(3));
+        ok(c.Game.Refuses(1, a) == "Not your turn" && !Fire(c, 1, a, true), "wait your turn");
+        ok(Fire(c, 0, a, true) && c.Game.Matching && c.Game.Turn == 1, "a make sets the shot");
+        Run1(c, 1.3f); ok(c.Game.Refuses(1, other) == "Shoot from the ring" && !Fire(c, 1, other, true), "it has to be matched from the same spot");
+        ok(Fire(c, 1, a, false) && c.Game.Of(1).Letters == 1 && c.Game.Turn == 0 && !c.Game.Matching, "miss it and take a letter");
+        Run1(c, 1.5f); ok(c.HeldBy(0) != null, "the ball goes round");
+        Fire(c, 0, other, false); ok(!c.Game.Matching && c.Game.Turn == 1 && c.Game.Setter == 1 && c.Game.Of(0).Letters == 0, "a setter's miss passes it on, no letter");
+        Run1(c, 1.5f);
+        Fire(c, 1, a, true); Run1(c, 1.5f); Fire(c, 0, a, true); ok(c.Game.Of(0).Letters == 0 && c.Game.Turn == 1 && !c.Game.Matching, "match it and you're safe");
+        Run1(c, HoopGame.TurnTime + 1); ok(c.Game.Turn == 0, "dawdling loses the go");
+        for (int i = 0; i < 20 && c.Game.Running; i++)
+        {
+            Run1(c, 1.5f); int who = c.Game.Turn;
+            if (c.HeldBy(who) == null) { ok(false, "shooter " + who + " has no ball"); return; }
+            Fire(c, who, a, who == 0);
+        }
+        ok(!c.Game.Running && c.Game.Winner == 0 && c.Game.Of(1).Letters == 5, "five letters and you're out: " + c.Game.Of(1)?.Letters);
+
+        var three = Court(HoopMode.Horse, 0, 1, 2); Fire(three, 0, a, true); three.Keep(new[] { 1, 2 }, _ => a);
+        ok(three.Game.Running && three.Game.Seats.Count == 2 && three.Game.Turn == 1, "someone leaving doesn't stop it");
+        three.Keep(new[] { 2 }, _ => a); ok(!three.Game.Running && three.Game.Winner == 2, "the last one standing wins");
+    }
+
+    static void GameBytes(Action<bool, string> ok)
+    {
+        var c = Court(HoopMode.Shootout, 0, 1, 2, 3); Fire(c, 2, At(1), true);
+        var d = HideoutWire.Snapshot(c, 1, 0); var got = new HideoutCourt { Authority = false };
+        ok(HideoutWire.ReadSnapshot(got, d, 1, out _, out _) && got.Game.Mode == HoopMode.Shootout && got.Game.Running && got.Game.Seats.Count == 4 && got.Game.Of(2).Score == c.Game.Of(2).Score && Math.Abs(got.Game.Left - c.Game.Left) < .01f, "the game travels");
+        ok(d.Length < 1100, "and still fits one packet: " + d.Length);
+        float was = got.Game.Left; got.Tick(.2f); ok(got.Game.Left < was, "a joiner's clock runs between snapshots");
+        ok(!got.Start(1, HoopMode.World) && !got.StopGame(1), "a joiner can only ask");
+        ok(HideoutWire.Serve(c, HideoutWire.Request(HideoutWire.Do.Stop), 3, default) && c.Game.Mode == HoopMode.Free, "and the host listens");
+        ok(HideoutWire.Serve(c, HideoutWire.Request(HideoutWire.Do.Start, (int)HoopMode.World), 3, default) && c.Game.Mode == HoopMode.World && c.Game.Seats.Count == 4, "start over the wire");
+        ok(!HideoutWire.Serve(c, HideoutWire.Request(HideoutWire.Do.Start, 9), 3, default), "no such game");
+    }
+
+    // The same over real sockets: a joiner asks for HORSE, the host shoots, the joiner matches, both boards agree.
+    static void GameCrew(Action<bool, string> ok)
+    {
+        using var host = Net.Host("Dev", 0); var at = new IPEndPoint(IPAddress.Loopback, host.ListenPort);
+        var court = new HideoutCourt(); var a = Feet(2.95f, 1.5f); var mine = new HideoutCourt { Authority = false }; int me = 1;
+        host.Got += (id, d) => { if (HideoutWire.Mine(d)) HideoutWire.Serve(court, d, id, a); };
+        using var n = Net.Client("P1"); n.Got += (id, d) => { if (d[0] == HideoutWire.State) HideoutWire.ReadSnapshot(mine, d, n.Me, out _, out _); };
+        var tick = Stopwatch.StartNew(); double sent = 0, last = 0;
+        void Pump()
+        {
+            double now = tick.Elapsed.TotalSeconds; float dt = (float)Math.Min(.05, now - last); last = now;
+            host.Poll(); court.Keep(n.Connected ? new[] { 0, me } : new[] { 0 }, _ => a); court.Tick(dt); court.Events.Clear();
+            if (now - sent > .05) { sent = now; host.SendLatest(HideoutWire.Channel, HideoutWire.Snapshot(court, 1, 0)); }
+            n.Poll(); mine.Tick(dt); mine.Events.Clear();
+        }
+        n.Join(at); ok(Spin(1500, () => n.Connected, Pump), "joins"); me = n.Me;
+        n.Send(HideoutWire.Request(HideoutWire.Do.Start, (int)HoopMode.Horse), true);
+        ok(Spin(1500, () => mine.Game.Running && mine.Game.Mode == HoopMode.Horse && mine.Game.Seats.Count == 2, Pump), "the joiner's barn hears the game start");
+        ok(Spin(5000, () => court.Game.Wait == 0 && mine.Game.Wait == 0 && court.HeldBy(0) != null, Pump), "countdown");
+        float yaw = Shooting.HoopYaw(a); var from = Shooting.Release(a, yaw); var v = Shooting.Velocity(from, yaw, Shooting.Sweet);
+        ok(court.Shoot(0, from, v, a), "host shoots");
+        ok(Spin(5000, () => mine.Game.Matching && mine.Game.Turn == me && mine.HeldBy(me) != null, Pump), "the joiner is handed a ball and the shot to match");
+        ok(mine.Shoot(me, from, v, a), "the joiner shoots at once"); mine.Ball.First(b => b.State == BallState.Loose && b.Shooter == me).Pending = .6f;
+        n.Send(HideoutWire.Request(HideoutWire.Do.Shoot, 0, from, v), true);
+        ok(Spin(5000, () => court.Game.Turn == 0 && !court.Game.Matching && mine.Game.Turn == 0, Pump), "matched, and both boards agree");
+        ok(mine.Game.Of(me).Letters == 0, "no letter");
     }
 }

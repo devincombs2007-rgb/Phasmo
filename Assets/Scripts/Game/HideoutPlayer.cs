@@ -7,13 +7,13 @@ namespace Phasmo
     {
         public float LookPitch => pitch;
 
-        public void Stroll(float dt, bool free, Vector3 home, float heading, float lift, bool rooted)
+        public void Stroll(float dt, bool free, Vector3 home, float heading, float lift, bool rooted, bool standing)
         {
             Dead = false; Hiding = -1; Aim = null; AimItem = null; Pad.Tick();
             var off = transform.position - home;
             if (Mathf.Abs(off.x) > 9 || Mathf.Abs(off.z) > 7 || Mathf.Abs(off.y) > 3) Place(home, heading);      // first frame, or somebody moved us
             if (free) { var l = Pad.Look(1); transform.Rotate(0, l.x * Prefs.S.LookX, 0); pitch = Mathf.Clamp(pitch - l.y * Prefs.S.LookY * (Prefs.S.InvertY ? -1 : 1), -82, 82); }
-            if (free && Pad.Crouch) crouch = !crouch;
+            if (free && Pad.Crouch) crouch = !crouch; if (standing) crouch = false;       // nobody crouches with a ball in their hands
             var mv = free && !rooted ? Pad.Move : Vector2.zero; bool run = free && Pad.Run && mv.y > .3f && !crouch; float sp = crouch ? .95f : run ? 3.6f : 2;
             body.height = crouch ? 1.05f : 1.7f; body.center = new Vector3(0, body.height / 2 + .02f, 0); fall = body.isGrounded ? -1 : fall - 12 * dt;
             go = Vector3.MoveTowards(go, (transform.right * mv.x + transform.forward * mv.y) * sp, dt * (mv.sqrMagnitude > .01f ? 14 : 18)); body.Move(go * dt + Vector3.up * fall * dt);
