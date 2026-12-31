@@ -87,6 +87,7 @@ namespace Phasmo
                 if (clip == null || clip.Name != want) Start_(want, .15f);
                 speed = want == "walkball" ? Mathf.Clamp(pace / 1.35f, .7f, 1.8f) : 1;
             }
+            if (code == Empty && Shooting && pace > .4f && time > clip.Release + .5f) Stop();      // walking off ends the held follow-through
             if (clip == null) return;
             time += dt * speed; fade = Mathf.Min(1, fade + (blend > 0 ? dt / blend : 1));
             if (clip.Loop) { if (time >= clip.Frames / 30f) time -= clip.Frames / 30f; }

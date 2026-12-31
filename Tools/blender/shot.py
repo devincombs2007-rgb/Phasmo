@@ -9,13 +9,17 @@ from mathutils import Vector, Matrix, Quaternion
 import people
 
 SRC = os.environ.get("PHASMO_SHOT", "/home/claude/mocap/pose")
-FPS, BEFORE, AFTER, R_BALL = 30, .6, .75, .12
+FPS, BEFORE, AFTER, R_BALL = 30, .6, 1.6, .12
 LEAVES = 2 / 30          # the ball leaves at full reach, two frames after the set point the takes are lined up on
-# clip -> (pose file, release frame, facing, weights for (sideways, forward, up)); facing "left" = filmed side-on, facing image left
+# clip -> (pose file, release frame, facing, weights for (sideways, forward, up)). facing "right" = the clean side view
+# (shooter facing image right): it is read straight off the picture and leads the shot. The views from behind say what
+# the side view can't: how far in or out each limb is, and the turn of the hips and shoulders.
+SIDE = ("new", 31, "right")
 REPS = {
-    "shoot":  [("5806", 58, None, (.8, .2, .5)), ("side", 17, "left", (.2, .8, .5))],
-    "pullup": [("ac43", 35, None, (.5, .25, .35)), ("b26f", 62, None, (.5, .25, .35)), ("side", 17, "left", (0, .5, .3))],
+    "shoot":  [("5806", 58, None, (.8, .12, .12)), SIDE + ((0, 1, 1),)],
+    "pullup": [("ac43", 35, None, (.5, .12, .12)), ("b26f", 62, None, (.5, .12, .12)), SIDE + ((0, .8, .8),)],
 }
+UNSEEN_SIDE_ON = ("hipline", "shoulders", "palmL", "palmR", "handL", "handR")     # end-on or too small to read
 SEG = dict(thighL=(23, 25), thighR=(24, 26), calfL=(25, 27), calfR=(26, 28), footL=(29, 31), footR=(30, 32),
            upperL=(11, 13), upperR=(12, 14), foreL=(13, 15), foreR=(14, 16), handL=(15, (17, 19)), handR=(16, (18, 20)),
            palmL=(17, 19), palmR=(18, 20), torso=((23, 24), (11, 12)), shoulders=(11, 12), hipline=(23, 24))
@@ -24,8 +28,10 @@ def rep(name, release, facing):
     """Segment directions of one take in the shooter's own frame (x right, y forward, z up), by time from release."""
     d = np.load(f"{SRC}/{name}.npz"); w = d["world"][:, :, :3]; fps = float(d["fps"])
     P = np.stack([w[:, :, 0], w[:, :, 2], -w[:, :, 1]], -1)          # camera frame -> z up
+    if facing == "right":
+        im = d["image"][:, :, :2]; P = np.stack([np.zeros_like(im[:, :, 0]), im[:, :, 0], -im[:, :, 1]], -1)
     at = lambda i: P[:, list(i)].mean(1) if isinstance(i, tuple) else P[:, i]
-    if facing == "left": f = np.array([-1., 0, 0])
+    if facing == "right": f = np.array([0, 1., 0])
     else:
         a, b = max(0, release - 8), release + 6
         side = np.nanmean(at(24)[a:b] - at(23)[a:b], 0) + np.nanmean(at(12)[a:b] - at(11)[a:b], 0); side[2] = 0
@@ -43,17 +49,18 @@ def timeline(reps):
     T = np.arange(int(round((BEFORE + AFTER) * FPS)) + 1) / FPS - BEFORE
     sums = {k: np.zeros((len(T), 3)) for k in SEG}; wsum = {k: np.zeros((len(T), 3)) for k in SEG}
     for name, release, facing, weight in reps:
-        t, segs = rep(name, release, facing); inside = (T >= t[0] - .02) & (T <= t[-1] + .02)
+        t, segs = rep(name, release, facing)
         for k, v in segs.items():
-            r = np.stack([np.interp(T, t, v[:, i]) for i in range(3)], 1)
-            sums[k][inside] += r[inside] * weight; wsum[k][inside] += weight
+            if facing == "right" and k in UNSEEN_SIDE_ON: continue
+            r = np.stack([np.interp(T, t, v[:, i]) for i in range(3)], 1)     # a take that ends early holds its last pose
+            sums[k] += r * weight; wsum[k] += weight
     out = {}
     for k in SEG:
         v = sums[k] / np.maximum(wsum[k], 1e-6)
         # light smoothing, less of it around the release so the wrist snap survives
         s = v.copy()
         for i in range(len(T)):
-            sig = .6 if abs(T[i]) < .12 else 1.3
+            sig = .6 if abs(T[i]) < .12 else 1.3 if T[i] < .5 else 2.2
             g = np.exp(-.5 * ((np.arange(len(T)) - i) / sig) ** 2); s[i] = (g[:, None] * v).sum(0) / g.sum()
         out[k] = s / (np.linalg.norm(s, axis=1, keepdims=True) + 1e-9)
     return T, out
@@ -99,20 +106,21 @@ class Body:
                 X.turn(bone, q=q @ X.R[bone].inverted())
         X.put()
 
-    def follow(s, g, i, t):
-        """After the ball leaves: the shooting arm stays up with the wrist snapped over, the guide hand comes away."""
-        X = s.X; hold = int(round((LEAVES + BEFORE) * FPS)) + 1
-        k = smooth((t - LEAVES + .03) / .13); late = smooth((t - .5) / .25)
+    def follow(s, side, g, i, t):
+        """After the ball leaves, the arms are the ones in the side view: shooting arm held out with the wrist snapped
+        over, guide hand staying up beside it for most of a second and then dropping to the hip."""
+        X = s.X; k = smooth((t - LEAVES + .03) / .13)
         if k <= 0: return
-        up = V(g["upperR"][i]).lerp(V(g["upperR"][hold]), k).lerp(Vector((.18, .72, .42)).normalized(), late * .6).normalized()
-        fore = V(g["foreR"][i]).lerp(V(g["foreR"][hold]), k).lerp(Vector((.02, .70, .66)).normalized(), late * .6).normalized()
-        down = Vector((0, .5, -.87)); axis = fore.cross(down).normalized()
-        hand = V(g["handR"][i]).lerp(Quaternion(axis, math.radians(78)) @ fore, k).normalized()
+        flat = lambda key, x: Vector((x, float(side[key][i][1]), float(side[key][i][2]))).normalized()
+        up = V(g["upperR"][i]).lerp(flat("upperR", .12), k).normalized()
+        fore = V(g["foreR"][i]).lerp(flat("foreR", .0), k).normalized()
+        down = Vector((0, .25, -.97)); axis = fore.cross(down).normalized()
+        hand = V(g["handR"][i]).lerp(Quaternion(axis, math.radians(68)) @ fore, k).normalized()
         X.aim("R UpperArm", up).aim("R Forearm", fore).aim("handR", hand); s.hand_roll("R", Vector((-1, 0, 0)))
-        off = smooth((t - LEAVES) / .4)
-        upl = V(g["upperL"][i]).lerp(Vector((-.34, .34, -.74)).normalized(), off).normalized()
-        forel = V(g["foreL"][i]).lerp(Vector((.06, .86, .18)).normalized(), off).normalized()
-        X.aim("L UpperArm", upl).aim("L Forearm", forel).aim("handL", forel.lerp(Vector((0, .8, .5)), off * .4).normalized()); s.hand_roll("L", Vector((0, 0, 1)))
+        low = smooth((-float(side["upperL"][i][2]) - .1) / .7)              # 0 up beside the ball, 1 hanging
+        upl = V(g["upperL"][i]).lerp(flat("upperL", -.22), k).normalized()
+        forel = V(g["foreL"][i]).lerp(flat("foreL", .14 - .22 * low), k).normalized()
+        X.aim("L UpperArm", upl).aim("L Forearm", forel).aim("handL", forel.lerp(Vector((0, .5, -.3 if low > .5 else .8)).normalized(), .2).normalized()); s.hand_roll("L", Vector((1 - low, 0, 0)) + Vector((low, 0, 0)))
 
     def hand_roll(s, side, target):
         X = s.X; hand = "hand" + side; fore = f"{side} Forearm"
@@ -127,7 +135,7 @@ class Body:
                 X.turn(bone, q=Quaternion(about, ang))
             else: X.turn(hand, q=Quaternion(about, ang))
 
-    def pose(s, g, i, t, curl=(22, 14), follow=False):
+    def pose(s, g, i, t, curl=(22, 14), follow=None):
         X = s.X; X.start(); v = lambda k: V(g[k][i])
         hl = v("hipline"); sl = v("shoulders")
         hip_yaw = math.atan2(hl.y, hl.x); sh_yaw = math.atan2(sl.y, sl.x)
@@ -146,7 +154,7 @@ class Body:
             X.aim(f"{n} UpperArm", up).aim(f"{n} Forearm", v("fore" + n)).aim("hand" + n, v("hand" + n))
             s.hand_roll(n, v("palm" + n))
         X.sgn = 1
-        if follow: s.follow(g, i, t)
+        if follow: s.follow(follow, g, i, t)
         for n, c in zip("RL", curl): X.curl(n, c)
         # head stays level and looks a little up at the rim
         level = X.rest["head"] @ X.R["head"].inverted()
@@ -171,10 +179,11 @@ def curve(t, keys):
     for (a, u), (b, v) in zip(keys, keys[1:]):
         if t <= b: return u + (v - u) * smooth((t - a) / (b - a))
     return keys[-1][1]
-# Measured off the side-on clip, in seconds from the set point: a 16 cm dip, then up onto the toes, about 14 cm clear of the floor.
-def drop(t): return curve(t, [(-.6, -.07), (-.45, -.15), (-.33, -.17), (-.2, -.12), (-.08, -.02), (.03, 0), (.38, 0), (.47, -.07), (.75, -.015)])
-def air(t): return .14 * math.sin(math.pi * (t - .04) / .34) if .04 < t < .38 else 0.
-def toes(t): return curve(t, [(-.12, 0), (.04, 30), (.2, 34), (.32, 20), (.40, 0)])
+# Measured off the side view, in seconds from the set point. Hips against standing straight: a deep 22 cm load, up
+# through the toes, about 10 cm clear of the floor, toes pointed on the way, a soft landing, then tall and still.
+def drop(t): return curve(t, [(-.6, -.06), (-.43, -.07), (-.33, -.15), (-.23, -.22), (-.13, -.205), (-.03, -.09), (.07, 0), (.39, 0), (.48, -.045), (.66, -.008)])
+def air(t): return .10 * math.sin(math.pi * (t - .05) / .35) if .05 < t < .40 else 0.
+def toes(t): return curve(t, [(-.1, 0), (.06, 30), (.22, 34), (.33, 22), (.42, 0)])
 
 CM = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
 def keys(s):
@@ -210,13 +219,17 @@ def build():
     stance = None
     for name, reps in REPS.items():
         T, g = timeline(reps); frames = []
+        t0, segs = rep(*SIDE); side = {k: np.stack([np.interp(T, t0, v[:, j]) for j in range(3)], 1) for k, v in segs.items()}
+        for k in side:                                  # a little smoothing over the long hold
+            g2 = np.exp(-.5 * (np.arange(-4, 5) / 1.4) ** 2); g2 /= g2.sum(); pad = np.pad(side[k], ((4, 4), (0, 0)), "edge")
+            soft = np.stack([np.convolve(pad[:, j], g2, "valid") for j in range(3)], 1); side[k] = np.where((T < .3)[:, None], side[k], soft)
         gone = None
         for i, t in enumerate(T):
             after = smooth((t - LEAVES) / .1)
-            s.pose(g, i, float(t), curl=(20 - 12 * after, 14 - 4 * after), follow=True)
+            s.pose(g, i, float(t), curl=(20 - 12 * after, 14 - 4 * after), follow=side)
             if t < LEAVES + .001: ball = s.ball(); left = ball; gone = float(t)
             else:   # out of the hand and on its way: an ordinary free-throw arc
-                u = float(t) - gone; ball = left + Vector((0, 4.3 * u, 5.2 * u - 4.9 * u * u))
+                u = float(t) - gone; ball = left + Vector((0, 4.3 * u, 5.2 * u - 4.9 * u * u)); ball.z = max(R_BALL, ball.z)
             frames.append((keys(s), ball))
         clips.append((name, False, BEFORE + LEAVES, frames))
         if name == "shoot":
