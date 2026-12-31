@@ -51,7 +51,7 @@ namespace Phasmo
             Ui.Box(90, 778, 1120, 2, green);
             for (int i = 0; i < ActivityMeter.Samples; i++)
             {
-                int v = i == ActivityMeter.Samples - 1 ? Mathf.Max(meter.History[i], meter.Level) : meter.History[i]; float h = 4 + v * 14; float step = 1120f / ActivityMeter.Samples;
+                float v = i == ActivityMeter.Samples - 1 ? Mathf.Max(meter.History[i], meter.Level) : meter.History[i]; float h = 4 + v * 14; float step = 1120f / ActivityMeter.Samples;
                 Ui.Box(90 + i * step, 932 - h, step - 4, h, v >= 7 ? Ui.Red : green);
             }
             for (int i = 0; i < log.Count; i++) Ui.Text(log[i] + "  " + Mathf.RoundToInt(m.Clock - logAt[i]) + "s ago", 1270, 700 + i * 40, 580, 28, i == 0 ? Ui.Bone : Ui.Dim);
