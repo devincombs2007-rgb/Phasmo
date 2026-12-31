@@ -27,3 +27,4 @@ Left stick move, right stick look, press left stick to run, B crouch, A use/take
 - The host leaving ends the game for everyone.
 - Networking and the mic have not yet been tried on real consoles.
 - `Tests/Compile` checks the code against hand-written stand-ins for Unity's functions, not the real engine.
+- `dotnet run -c Release --project Tests/Play` runs the whole game headless, a host and three clients, on small working fakes of Unity (name a scenario to run one). It has no walls, mesh physics, rendering or sound, so it finds logic faults, not how things look or collide.
