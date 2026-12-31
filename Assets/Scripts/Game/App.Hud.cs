@@ -82,8 +82,8 @@ namespace Phasmo
         {
             var me = match ? match.Me : null; if (me == null) return; var p = Player.I; var v = VoiceChat.I;
             if (!me.Alive) { float a = dieT < (match.Terms.DeathCam ? DeathScene.Length : .15f) ? 0 : dieT < 3.2f ? 1 : Mathf.Clamp01(1 - (dieT - 3.2f) / 2.5f); /* its face first, then the dark */ if (a > 0) Ui.Box(-400, -200, 2720, 1480, new Color(.03f, 0, 0, a)); if (dieT > DeathScene.Length + .2f && dieT < 5.4f) Ui.Centre("You're one of them now.", 540, 60, new Color(.72f, .09f, .06f, a)); if (dieT > 5) Ui.Centre("Only the dead can hear you.", 1030, 28, Ui.Dim); }
-            if (NightVision) NightFrame();
-            bool clear = !Busy;
+            if (NightVision && !VanStation.Viewing) NightFrame();
+            bool clear = !Busy && !VanStation.Viewing;
             if (clear && me.Alive) Aim(p, v);
             if (v.Sending || Pad.Walkie || v.Level > .03f)
             {
@@ -112,7 +112,7 @@ namespace Phasmo
             if (p.Aim)
             {
                 var what = Prompt(p); float w = Ui.Width(what, 32) + 50, x = 960 - w / 2;
-                Ui.Box(x - 16, 596, w + 32, 52, new Color(0, 0, 0, .55f)); Ui.Glyph("A", x, 622); Ui.Text(what, x + 50, 623, w, 32, Ui.Bone, null, TextAnchor.MiddleLeft);
+                Ui.Box(x - 16, 596, w + 32, 52, new Color(0, 0, 0, .55f)); Ui.Glyph("A", x, 622); Ui.Text(what, x + 50, 623, w, 32, Ui.Bone, null, TextAnchor.MiddleLeft); CandleHint(p);
             }
             if (p.Hiding >= 0) { bool loud = v.Level > GhostBrain.Whisper; Ui.Centre(loud ? "It can hear you." : "Stay quiet.", 870, 34, loud ? Ui.Red : Ui.Dim); if (!p.Aim) { Ui.Glyph("A", 890, 922); Ui.Text("Get out", 938, 923, 300, 26, Ui.Dim, null, TextAnchor.MiddleLeft); } }
         }
@@ -128,7 +128,7 @@ namespace Phasmo
         /// <summary>The three things you can carry, with the one in your hand picked out.</summary>
         void Inventory(Player p)
         {
-            var mine = match.Items.Where(i => i.Holder == match.MeId).ToList(); if (mine.Count == 0) return;
+            var mine = Pockets(); if (mine.Count == 0) return;
             for (int s = 0; s < 3; s++)
             {
                 float x = 1140 + s * 226, y = 946; var it = s < mine.Count ? mine[s] : null; bool on = it != null && it.Id == p.Held;
@@ -137,7 +137,7 @@ namespace Phasmo
                 Ui.Text(GearBook.Name(it.Kind), x + 12, y + 8, 200, 23, on ? Ui.Bone : Ui.Dim);
                 Ui.Text(State(it, match), x + 12, y + 38, 200, 20, it.On && !it.Spent ? Ui.Green : Ui.Dim);
             }
-            var held = mine.FirstOrDefault(i => i.Id == p.Held); if (held == null) return;
+            Item held = null; for (int k = 0; k < mine.Count; k++) if (mine[k].Id == p.Held) held = mine[k]; if (held == null) return; Reading(held);
             float hx = 1140; void Tip(string key, string what) { hx += Ui.Glyph(key, hx, 918, .75f) + 10; Ui.Text(what, hx, 919, 200, 22, Ui.Dim, null, TextAnchor.MiddleLeft); hx += Ui.Width(what, 22) + 28; }
             Tip("RT", GearBook.Verb(held.Kind)); Tip("Y", "drop"); if (mine.Count > 1) Tip("RB", "next");
         }

@@ -61,7 +61,7 @@ namespace Phasmo.Core
         /// <summary>EMF 0..5. Five only ever shows for a ghost with Magnetic Surge.</summary>
         public int Emf(P p)
         {
-            if (surge > 0) { float d = P.Dist(p, surgeAt), range = Reach(CareerTool.Emf); if (d <= range) return Math.Min(surgeLevel, Math.Max(1, (int)(surgeLevel * (1.25f - d / range)))); }
+            if (surge > 0) { float d = P.Dist(p, surgeAt), range = Reach(CareerTool.Emf); if (d <= range) return Gauges.Emf(surgeLevel, d, range); }
             return P.Dist(p, Pos) < 1.3f ? 1 : 0;
         }
         void Wet() { Disturb(Pos); var r = house.RoomAt(Pos.x, Pos.z); if (r != null) wet.Add(r.name); }
@@ -174,7 +174,7 @@ namespace Phasmo.Core
             if (!anyIn || Clock < Rules.Grace || cooldown > 0 || team > HuntThreshold) return;
             if (rng.NextDouble() > dt / (Pacing == Beat.Quiet ? 40 : 14)) return;   // rarely out of a quiet stretch, often as the tension peaks
             if (Is("Burned") && s.Candles.Any(c => P.Dist(c, Pos) < 4)) { cooldown = 10; return; }
-            foreach (var w in s.Wards) if (P.Dist(w, Pos) < Reach(CareerTool.Ward) && usedWards.Add(w)) { cooldown = 25; Emit(Act.Repelled, w, "ward"); return; }
+            if (Warded(s)) return;
             if (Is("Hollow Child")) { humAt = 6; Emit(Act.Hum, Pos); return; }
             Warn(WarnSeconds, s);
         }
@@ -186,7 +186,7 @@ namespace Phasmo.Core
             if (lureLife > 0)
             {
                 lureLife -= dt; recall -= dt; Follow(dt, 1.6f); var v = s.Souls.FirstOrDefault(q => q.Id == lureFor); if (v == null || !v.Alive || !v.Inside) { lureLife = 0; return false; }
-                if (Clock > Rules.Grace && cooldown <= 0 && P.Dist(v.At, lureAt) < 2.4f && Alone(s, v) > 3.5f) { lureLife = 0; Pos = Nav.Nearest(lureAt); Emit(Act.Lure, Pos, "trap", false, v.Id, -1); Warn(Math.Min(1.3f, WarnSeconds), s); }
+                if (Clock > Rules.Grace && cooldown <= 0 && P.Dist(v.At, lureAt) < 2.4f && Alone(s, v) > 3.5f) { lureLife = 0; Pos = Nav.Nearest(lureAt); Emit(Act.Lure, Pos, "trap", false, v.Id, -1); if (!Warded(s)) Warn(Math.Min(1.3f, WarnSeconds), s); }
                 else if (recall <= 0 && lureLife > 3) { recall = Rnd(6, 9); Emit(Act.Lure, lureAt, null, false, lureFor, lureVoice); }
                 return true;
             }

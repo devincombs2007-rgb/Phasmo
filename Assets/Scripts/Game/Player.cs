@@ -70,14 +70,16 @@ namespace Phasmo
         }
         void Place2(Vector3 p) { body.enabled = false; transform.position = p; body.enabled = true; }
 
+        readonly List<Item> mine = new List<Item>();
+        bool Carried(int id) { for (int k = 0; k < mine.Count; k++) if (mine[k].Id == id) return true; return false; }
         void Hands(Match m, Mate me)
         {
             if (Pad.Torch) { TorchOn = !TorchOn; Art.Play("switch", Head, .4f, 4, 1.4f); } Aim = null; AimItem = null; if (Dead || Hiding >= 0) return;
             if (Physics.Raycast(Head, Cam.transform.forward, out var h, 2.1f, 1 << World.UsableLayer | 1 << World.SolidLayer, QueryTriggerInteraction.Collide)) { var u = h.collider.GetComponent<Usable>(); if (u != null) { Aim = u; if (u.Kind == Use.Item) AimItem = m.Items[u.Index]; } }
             if (Aim == null) { float best = .16f; foreach (var i in m.Items) if (i.Holder < 0) { var d = i.View.transform.position - Head; if (d.magnitude > 2.3f) continue; float off = Vector3.Cross(Cam.transform.forward, d).magnitude; if (Vector3.Dot(d, Cam.transform.forward) > 0 && off < best) { best = off; AimItem = i; Aim = i.View.GetComponent<Usable>(); } } }
-            var mine = m.Items.Where(i => i.Holder == m.MeId).ToList(); // Picked up: put it in hand only once the host agrees it is yours.
-            if (wanted >= 0) { if (mine.Any(i => i.Id == wanted)) { Held = wanted; wanted = -1; } else if (Time.time > wantedT) wanted = -1; }
-            if (Held >= 0 && !mine.Any(i => i.Id == Held)) Held = -1; if (Held < 0 && mine.Count > 0) Held = mine[mine.Count - 1].Id; if (Pad.Next && mine.Count > 1) { Held = mine[(mine.FindIndex(i => i.Id == Held) + 1) % mine.Count].Id; Art.Play("pickup", Head, .25f, 4); }
+            mine.Clear(); foreach (var i in m.Items) if (i.Holder == m.MeId) mine.Add(i); // Picked up: put it in hand only once the host agrees it is yours.
+            if (wanted >= 0) { if (Carried(wanted)) { Held = wanted; wanted = -1; } else if (Time.time > wantedT) wanted = -1; }
+            if (Held >= 0 && !Carried(Held)) Held = -1; if (Held < 0 && mine.Count > 0) Held = mine[mine.Count - 1].Id; if (Pad.Next && mine.Count > 1) { Held = mine[(mine.FindIndex(i => i.Id == Held) + 1) % mine.Count].Id; Art.Play("pickup", Head, .25f, 4); }
             if (Pad.Interact && Aim != null) switch (Aim.Kind)
             {
                 case Use.Door: m.Do(new Fx { K = Msg.Door, A = Aim.Index }); break; case Use.Light: m.Do(new Fx { K = Msg.Light, A = Aim.Index }); break; case Use.Fuse: m.Do(new Fx { K = Msg.Fuse }); break;
@@ -117,7 +119,8 @@ namespace Phasmo
         Vector3 Floor(out bool ok)
         {
             if (Physics.Raycast(Head, Cam.transform.forward, out var h, 3, 1 << World.SolidLayer) && h.normal.y > .7f) { ok = true; return h.point; }
-            ok = false; var ahead = transform.position + Vector3.up * .6f + transform.forward * .45f; return Physics.Raycast(ahead, Vector3.down, out h, 4, 1 << World.SolidLayer) ? h.point : transform.position;
+            // Never through a wall: if something solid is between you and the spot, it goes down at your feet.
+            ok = false; var chest = transform.position + Vector3.up * .6f; var ahead = chest + transform.forward * .45f; if (Physics.Linecast(chest, ahead, 1 << World.SolidLayer, QueryTriggerInteraction.Ignore)) return transform.position; return Physics.Raycast(ahead, Vector3.down, out h, 4, 1 << World.SolidLayer) ? h.point : transform.position;
         }
         void TorchLight(float dt, Match m, Mate me)
         {
@@ -137,9 +140,10 @@ namespace Phasmo
     {
         Item it; Renderer rend; Light glow; AudioSource loop; TextMesh text; Transform needle; float beepT, puff, swing; Cloud smoke; GameObject flame, led, idle; Transform head, legs; float askT, tripT, blipT, falling = 1; Vector3 fallFrom, fallTo; static readonly string[] Models = { "emf", "thermometer", "radio", "uvlight", "camcorder", "book", "candle", "salt", "smoke", "ward" }; public int EmfNow; public float TempNow = 15; /// <summary>Carried but not in the hand: it gives off no light.</summary>
         public bool Stowed; string answer = ""; float answerT; /// <summary>The word it just said, on the spirit radio's own screen.</summary>
-        public void Answer(string w) { answer = w.ToUpperInvariant(); answerT = Match.I ? Match.I.Reach(CareerTool.Radio) : 5; askT = 0; }
+        public void Answer(string w) { answer = w.ToUpperInvariant(); textKey = int.MinValue; answerT = Match.I ? Match.I.Reach(CareerTool.Radio) : 5; askT = 0; }
         /// <summary>A question was asked within earshot of this spirit radio.</summary>
-        public void Listen() { askT = 2.8f; answerT = 0; }
+        public void Listen(string question = null) { askT = 2.8f; answerT = 0; textKey = int.MinValue; asked = string.IsNullOrEmpty(question) || question.Length > 30 ? null : question.ToUpperInvariant(); }
+        string asked;
         /// <summary>A motion sensor saw something.</summary>
         public void Trip() { tripT = 1.8f; Art.Play("beep3", transform.position, .45f, 9, 1.2f); }
         /// <summary>A listening post picked up a noise.</summary>
@@ -161,7 +165,11 @@ namespace Phasmo
         }
         void Label(Vector3 p, Quaternion r, float s) { var g = new GameObject("text"); g.transform.SetParent(transform, false); g.transform.localPosition = p; g.transform.localRotation = r; text = g.AddComponent<TextMesh>(); text.characterSize = s; text.fontSize = 48; text.anchor = TextAnchor.MiddleCenter; text.alignment = TextAlignment.Center; text.color = new Color(.55f, 1, .62f); text.font = App.I.Type; g.GetComponent<MeshRenderer>().sharedMaterial = text.font.material; }
         Light Lamp(LightType t, Color c, float power, float range) { var g = new GameObject("lamp"); g.transform.SetParent(transform, false); return Gfx.Lamp(g, t, c, power, range, true, .012f); }
-        public void Show(bool on) { foreach (var r in GetComponentsInChildren<Renderer>(true)) r.enabled = on; }
+        public void Show(bool on) { if (parts == null) parts = GetComponentsInChildren<Renderer>(true); else if (on == shown) return; shown = on; foreach (var r in parts) r.enabled = on; }
+        Renderer[] parts; bool shown; int textKey = int.MinValue;
+        /// <summary>What a reading tool in the hand is saying, big enough for the sofa. Null for anything else. Only rebuilt when it changes.</summary>
+        public string Readout { get; private set; } public bool Alarm { get; private set; }
+        static readonly string[] EmfText = { "EMF 0", "EMF 1", "EMF 2", "EMF 3", "EMF 4", "EMF 5" };
         /// <summary>Where the glove closes around each thing, from the camera's point of view.</summary>
         public Vector3 Grip { get { switch (it.Kind) { case Gear.Emf: return new Vector3(.034f, -.075f, -.045f); case Gear.Thermometer: return new Vector3(0, -.035f, -.045f); case Gear.Radio: return new Vector3(.045f, -.065f, -.04f); case Gear.Book: return new Vector3(.02f, -.02f, -.07f); case Gear.Camcorder: return new Vector3(.03f, .0f, -.02f); case Gear.Uv: return new Vector3(0, 0, -.045f); case Gear.Ward: return new Vector3(0, -.12f, 0); case Gear.Candle: return new Vector3(0, .01f, 0); case Gear.Photo: return new Vector3(.058f, -.025f, -.015f); case Gear.Lighter: return new Vector3(0, -.015f, 0); case Gear.Tripod: return new Vector3(.03f, 0, -.02f); case Gear.Motion: return new Vector3(.02f, -.035f, -.02f); case Gear.Listener: return new Vector3(0, .02f, 0); default: return new Vector3(0, -.01f, 0); } } }
         public void HoldPose(out Vector3 p, out Quaternion r)
@@ -186,7 +194,23 @@ p = new Vector3(.16f, -.14f, .42f); r = Quaternion.identity; switch (it.Kind) { 
         }
         void Scrawl()
         {
-            scrawl = new GameObject("scrawl"); scrawl.transform.SetParent(transform, false); scrawl.transform.localPosition = new Vector3(.085f, .032f, 0); scrawl.transform.localRotation = Quaternion.Euler(90, 0, Random.Range(-9f, 9f)); var t = scrawl.AddComponent<TextMesh>(); var lines = new[] { "GET OUT", "MINE", "I SEE YOU", "HE LIED", "STILL HERE", "COLD COLD\nCOLD" }; t.text = lines[(GhostView.Seed % 9973 + it.Id) % lines.Length]; t.characterSize = .0075f; t.fontSize = 60; t.anchor = TextAnchor.MiddleCenter; t.alignment = TextAlignment.Center; t.font = App.I.Hand; t.color = new Color(.12f, .01f, .01f); scrawl.GetComponent<MeshRenderer>().sharedMaterial = t.font.material; Art.Play("scribble", transform.position, .8f, 9);
+            scrawl = new GameObject("scrawl"); scrawl.transform.SetParent(transform, false); scrawl.transform.localPosition = new Vector3(.085f, .032f, 0); scrawl.transform.localRotation = Quaternion.Euler(90, 0, Random.Range(-9f, 9f)); var t = scrawl.AddComponent<TextMesh>(); var lines = new[] { "GET OUT", "MINE", "I SEE YOU", "HE LIED", "STILL HERE", "COLD COLD\nCOLD" }; t.text = lines[(GhostView.Seed % 9973 + it.Id) % lines.Length]; t.characterSize = .0075f; t.fontSize = 60; t.anchor = TextAnchor.MiddleCenter; t.alignment = TextAlignment.Center; parts = null; t.font = App.I.Hand; t.color = new Color(.12f, .01f, .01f); scrawl.GetComponent<MeshRenderer>().sharedMaterial = t.font.material; Art.Play("scribble", transform.position, .8f, 9);
+        }
+        /// <summary>The thermometer's little screen.</summary>
+        void Degrees(bool wild)
+        {
+            bool lost = it.On && wild && Mathf.PerlinNoise(Time.time * 11, it.Id) > .55f, cold = TempNow < 0; int f = Mathf.RoundToInt(TempNow * 1.8f + 32), key = !it.On ? -1000 : lost ? -999 : f * 2 + (cold ? 1 : 0);
+            if (key == textKey) return; textKey = key; string shownAs = !it.On ? "" : lost ? "--" : f + "°F"; text.text = shownAs; text.color = cold ? new Color(.5f, .8f, 1) : new Color(.55f, 1, .62f); Alarm = cold && !lost; Readout = !it.On ? null : Alarm ? shownAs + "  FREEZING" : shownAs;
+        }
+        /// <summary>The spirit radio's little screen: scanning, listening, then the word or nothing.</summary>
+        void RadioScreen(bool wild)
+        {
+            bool said = answerT > 0, blank = said && Mathf.Repeat(answerT, .5f) <= .1f; int dots = 1 + (int)Mathf.Repeat(Time.time * 6, 6), sweep = (int)(Time.time * 8);
+            int key = !it.On ? -1 : wild ? -2 : said ? blank ? -3 : -4 : askT > 1.1f ? -10 - dots : askT > 0 ? -5 : sweep;
+            if (key == textKey) return; textKey = key; Alarm = it.On && !wild && said;
+            Readout = !it.On ? null : wild ? "NO SIGNAL" : said ? "\"" + answer + "\"" : askT > 1.1f ? asked != null ? asked + "  ..." : "LISTENING..." : askT > 0 ? "NO ANSWER" : "SCANNING";
+            text.text = !it.On ? "" : wild ? "- - -\nNO SIGNAL" : said ? blank ? "" : answer : askT > 1.1f ? "LISTENING\n" + "......".Substring(0, dots) : askT > 0 ? "NO ANSWER" : "SCAN  " + (87.5f + Mathf.Repeat(sweep * .39f, 20)).ToString("0.0") + "\n" + "|||||||||||||".Substring(0, 1 + Mathf.Clamp((int)(Mathf.PerlinNoise(sweep * .75f, 2) * 12), 0, 12));
+            text.color = said ? new Color(1, .35f, .25f) : new Color(.55f, 1, .62f);
         }
         void Update()
         {
@@ -197,9 +221,9 @@ p = new Vector3(.16f, -.14f, .42f); r = Quaternion.identity; switch (it.Kind) { 
             if (flame) flame.SetActive(it.On && !Stowed); if (glow) glow.enabled = it.On && !Stowed;
             switch (it.Kind)
             {
-                case Gear.Emf: int e = it.On ? wild ? Random.Range(1, 5) : g.Emf(here) : 0; EmfNow = e; for (int k = 0; k < 5; k++) leds[k].SetActive(k < e); swing = Mathf.Lerp(swing, it.On ? e * 18 - 45 + Mathf.PerlinNoise(Time.time * 9, it.Id) * 5 : -52, dt * 9); needle.localRotation = Quaternion.Euler(0, swing, 0); beepT -= dt; if (e > 1 && beepT <= 0) { beepT = .62f - e * .1f; Art.Play("beep" + e, here, .45f, 7); } break;
-                case Gear.Thermometer: if (it.On) TempNow = Mathf.Lerp(TempNow, g.Temperature(here) + Mathf.Sin(Time.time * .7f) * .5f, dt * m.Reach(CareerTool.Thermometer)); text.text = it.On ? (TempNow * 1.8f + 32).ToString("0") + "°F" : ""; if (it.On && wild && Mathf.PerlinNoise(Time.time * 11, it.Id) > .55f) text.text = "--"; text.color = TempNow < 0 ? new Color(.5f, .8f, 1) : new Color(.55f, 1, .62f); break;
-                case Gear.Radio: answerT -= dt; askT -= dt; text.text = !it.On ? "" : wild ? "- - -\nNO SIGNAL" : answerT > 0 ? (Mathf.Repeat(answerT, .5f) > .1f ? answer : "") : askT > 1.1f ? "LISTENING\n" + "......".Substring(0, 1 + (int)Mathf.Repeat(Time.time * 6, 6)) : askT > 0 ? "NO ANSWER" : "SCAN  " + (87.5f + Mathf.Repeat(Time.time * 3.1f, 20)).ToString("0.0") + "\n" + "|||||||||||||".Substring(0, 1 + (int)(Mathf.PerlinNoise(Time.time * 6, 2) * 12)); text.color = answerT > 0 ? new Color(1, .35f, .25f) : new Color(.55f, 1, .62f); if (loop) loop.volume = (wild ? .55f : answerT > 0 ? .12f : askT > 1.1f ? .5f : .3f) * Mix.Gain(Cue.Tool); break;
+                case Gear.Emf: int e = it.On ? wild ? 1 + Mathf.Clamp((int)(Mathf.PerlinNoise(Time.time * 7, it.Id + .5f) * 4), 0, 3) : g.Emf(here) : 0; EmfNow = e; Readout = it.On ? EmfText[Mathf.Clamp(e, 0, 5)] : null; Alarm = e == 5; for (int k = 0; k < 5; k++) leds[k].SetActive(k < e); swing = Mathf.Lerp(swing, it.On ? e * 18 - 45 + Mathf.PerlinNoise(Time.time * 9, it.Id) * 5 : -52, dt * 9); needle.localRotation = Quaternion.Euler(0, swing, 0); beepT -= dt; if (e > 1 && beepT <= 0) { beepT = .62f - e * .1f; Art.Play("beep" + e, here, .45f, 7); } break;
+                case Gear.Thermometer: if (it.On) TempNow = Mathf.Lerp(TempNow, g.Temperature(here) + Mathf.Sin(Time.time * .7f) * .5f, dt * m.Reach(CareerTool.Thermometer)); Degrees(wild); break;
+                case Gear.Radio: answerT -= dt; askT -= dt; RadioScreen(wild); if (loop) loop.volume = (wild ? .55f : answerT > 0 ? .12f : askT > 1.1f ? .5f : .3f) * Mix.Gain(Cue.Tool); break;
                 case Gear.Candle: if (it.On) { float f = Mathf.PerlinNoise(Time.time * 6, it.Id); Gfx.Power(glow, 1.25f + f * .8f - (wild ? .8f : 0)); flame.transform.localScale = new Vector3(.009f, .026f + f * .012f, .009f); } break;
                 case Gear.Smoke: if (puff > 0 && (puff -= dt) <= 0) smoke.Stop(); break;
                 // The flame gutters when something cold is close.
@@ -207,7 +231,7 @@ p = new Vector3(.16f, -.14f, .42f); r = Quaternion.identity; switch (it.Kind) { 
                 case Gear.Motion: tripT -= dt; led.SetActive(it.On && tripT > 0 && Mathf.Repeat(tripT, .3f) > .1f); idle.SetActive(it.On && tripT <= 0 && Mathf.Repeat(Time.time + it.Id * .37f, 2.4f) < .1f); break;
                 case Gear.Listener: blipT -= dt; led.SetActive(it.On && (blipT > 0 || Mathf.Repeat(Time.time + it.Id * .53f, 3) < .06f)); break;
                 case Gear.Tripod: led.SetActive(it.On && it.Holder < 0 && Mathf.Repeat(Time.time, 1.3f) < .7f); break;
-                case Gear.Photo: text.text = m.Album.Left.ToString(); break;
+                case Gear.Photo: if (textKey != m.Album.Left) { textKey = m.Album.Left; text.text = textKey.ToString(); } break;
                 case Gear.Uv: if (glow) glow.enabled = it.On && !Stowed && (!wild || Mathf.PerlinNoise(Time.time * 20, 7) > .5f); break;
             }
         }

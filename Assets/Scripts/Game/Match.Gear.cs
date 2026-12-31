@@ -42,8 +42,6 @@ namespace Phasmo
                     motionCool.TryGetValue(it.Id, out float cool); motionCool[it.Id] = cool -= dt; var at = new P(it.Pos.x, it.Pos.z);
                     if (cool <= 0 && Brain.Moving > .05f && Sensors.InBeam(at, it.Yaw, ghost) && w.Nav.Sees(at, ghost, w.DoorClosed)) { motionCool[it.Id] = 3.5f; Goals?.Did("motion", 0); Emit(new Fx { K = Msg.Gadget, A = 1, B = it.Id }); }
                 }
-                // Salt also takes footprints while it wanders, not only during a hunt.
-                else if (it.Kind == Gear.Salt && it.Spent && !it.On && !hunting && Brain.Moving > .05f && P.Dist(ghost, new P(it.Pos.x, it.Pos.z)) < Reach(CareerTool.Salt) - .08f) React(new Happening { Act = Act.SaltStep, At = new P(it.Pos.x, it.Pos.z), Clue = Brain.Has(Evidence.Handprints), Target = -1, Voice = -1 });
                 // A cold breath now and then puts the lighter out.
                 else if (it.Kind == Gear.Lighter && it.On && it.Holder >= 0 && Mates.TryGetValue(it.Holder, out var h) && P.Dist(ghost, new P(h.Pos.x, h.Pos.z)) < 1.6f && Random.value < dt * .3f) { it.On = false; SendItem(it); }
             }
@@ -81,7 +79,7 @@ namespace Phasmo
             {
                 case 0:   // the spirit radios near whoever spoke heard the question
                     if (!Mates.TryGetValue(f.B, out var who)) break; var at = f.B == MeId && Player.I ? Player.I.transform.position : who.Pos;
-                    foreach (var i in Items) if (i.Kind == Gear.Radio && i.On && i.View && (i.Holder == f.B || i.Holder < 0 && Vector3.Distance(i.Pos, at) < 3)) i.View.Listen(); break;
+                    foreach (var i in Items) if (i.Kind == Gear.Radio && i.On && i.View && (i.Holder == f.B || i.Holder < 0 && Vector3.Distance(i.Pos, at) < 3)) i.View.Listen(f.S); break;
                 case 1: if (f.B >= 0 && f.B < Items.Count) { Items[f.B].View.Trip(); if (Station) Station.Motion(Items[f.B].Pos); } break;
                 case 2: if (Mates.TryGetValue(f.B, out var m)) { Art.Play("salt", (f.B == MeId && Player.I ? Player.I.Head : m.Pos + Vector3.up * 1.5f), .3f, 4, 1.9f); if (f.B == MeId) Toast("Your hands stop shaking."); } break;
             }
