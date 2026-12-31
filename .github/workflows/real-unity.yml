@@ -1,0 +1,18 @@
+name: Check against real Unity
+on:
+  workflow_dispatch:
+  push: { branches: [main], paths: ["Assets/**.cs", "Packages/**", "ProjectSettings/**", "Tools/check_real.py", ".github/workflows/real-unity.yml"] }
+permissions: { contents: read }
+concurrency: { group: real-unity, cancel-in-progress: true }
+jobs:
+  check:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: RageAgainstThePixel/unity-setup@v3
+        with: { version-file: ProjectSettings/ProjectVersion.txt, build-targets: WSAPlayer, unity-cli-version: latest }
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 8.0.x }
+      - name: Type-check the game with the real engine
+        run: python Tools/check_real.py
