@@ -203,7 +203,7 @@ p = new Vector3(.16f, -.14f, .42f); r = Quaternion.identity; switch (it.Kind) { 
             if (key == textKey) return; textKey = key; string shownAs = !it.On ? "" : lost ? "--" : f + "°F"; text.text = shownAs; text.color = cold ? new Color(.5f, .8f, 1) : new Color(.55f, 1, .62f); Alarm = cold && !lost; Readout = !it.On ? null : Alarm ? shownAs + "  FREEZING" : shownAs;
         }
         /// <summary>The spirit radio's little screen: scanning, listening, then the word or nothing.</summary>
-        void Screen(bool wild)
+        void RadioScreen(bool wild)
         {
             bool said = answerT > 0, blank = said && Mathf.Repeat(answerT, .5f) <= .1f; int dots = 1 + (int)Mathf.Repeat(Time.time * 6, 6), sweep = (int)(Time.time * 8);
             int key = !it.On ? -1 : wild ? -2 : said ? blank ? -3 : -4 : askT > 1.1f ? -10 - dots : askT > 0 ? -5 : sweep;
@@ -223,7 +223,7 @@ p = new Vector3(.16f, -.14f, .42f); r = Quaternion.identity; switch (it.Kind) { 
             {
                 case Gear.Emf: int e = it.On ? wild ? 1 + Mathf.Clamp((int)(Mathf.PerlinNoise(Time.time * 7, it.Id + .5f) * 4), 0, 3) : g.Emf(here) : 0; EmfNow = e; Readout = it.On ? EmfText[Mathf.Clamp(e, 0, 5)] : null; Alarm = e == 5; for (int k = 0; k < 5; k++) leds[k].SetActive(k < e); swing = Mathf.Lerp(swing, it.On ? e * 18 - 45 + Mathf.PerlinNoise(Time.time * 9, it.Id) * 5 : -52, dt * 9); needle.localRotation = Quaternion.Euler(0, swing, 0); beepT -= dt; if (e > 1 && beepT <= 0) { beepT = .62f - e * .1f; Art.Play("beep" + e, here, .45f, 7); } break;
                 case Gear.Thermometer: if (it.On) TempNow = Mathf.Lerp(TempNow, g.Temperature(here) + Mathf.Sin(Time.time * .7f) * .5f, dt * m.Reach(CareerTool.Thermometer)); Degrees(wild); break;
-                case Gear.Radio: answerT -= dt; askT -= dt; Screen(wild); if (loop) loop.volume = (wild ? .55f : answerT > 0 ? .12f : askT > 1.1f ? .5f : .3f) * Mix.Gain(Cue.Tool); break;
+                case Gear.Radio: answerT -= dt; askT -= dt; RadioScreen(wild); if (loop) loop.volume = (wild ? .55f : answerT > 0 ? .12f : askT > 1.1f ? .5f : .3f) * Mix.Gain(Cue.Tool); break;
                 case Gear.Candle: if (it.On) { float f = Mathf.PerlinNoise(Time.time * 6, it.Id); Gfx.Power(glow, 1.25f + f * .8f - (wild ? .8f : 0)); flame.transform.localScale = new Vector3(.009f, .026f + f * .012f, .009f); } break;
                 case Gear.Smoke: if (puff > 0 && (puff -= dt) <= 0) smoke.Stop(); break;
                 // The flame gutters when something cold is close.
