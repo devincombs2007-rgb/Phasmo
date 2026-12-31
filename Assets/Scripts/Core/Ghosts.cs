@@ -25,13 +25,13 @@ namespace Phasmo.Core
             var l = new List<GhostType> {
                 T("Haint", S, V, G, "The common dead. Folks painted porch ceilings blue to keep these out.", "Knocks three times, like a neighbour. No other tricks.", "Salt stops it cold and ends a hunt sooner."),
                 T("Wailer", V, K, H, "You hear her down the holler before somebody dies.", "Hear her cry and your sanity drains twice as fast. She shrieks as she hunts.", "All that noise tells you exactly where she is."),
-                T("Coal Man", K, G, L, "He went down in the mine and never came up. He likes it dark.", "Puts lights out and goes for the fuse box. Fast in the dark.", "Slow while the power is on. He never turns a light on."),
+                T("Coal Man", K, G, L, "He went down in the mine and never came up. He likes it dark.", "Puts lights out and goes for the fuse box. Fast in the dark. His chain clinks as he hunts.", "Slow while the power is on. He never turns a light on."),
                 T("Drowned", K, H, L, "It leaves wet floors in dry rooms.", "Very fast where it has run the water.", "Wet footprints follow it everywhere."),
-                T("Mourner", S, K, G, "It only wants to be left alone with its grief.", "Say its name and every door slams. It can then hunt any time.", "Leave it be and it hardly ever hunts."),
+                T("Mourner", S, K, G, "It only wants to be left alone with its grief. It weeps even as it hunts.", "Say its name and every door slams. It can then hunt any time.", "Leave it be and it hardly ever hunts."),
                 T("Crooked Man", S, H, L, "Too tall for the doorways. It walks bent.", "Terribly fast once it sees you. Claws the walls up high.", "Slow when it can't, and doorways hold it up. Shut them."),
                 T("Listener", V, G, L, "It learned your voice before you came inside.", "Hears your mic anywhere. When its steps stop, it is listening.", "It is nearly blind. Stay silent and it will pass you."),
                 T("Hollow Child", V, H, L, "It thinks this is hide and seek.", "Hunts early and remembers where you hid. Never hide twice.", "It hums before every hunt."),
-                T("Burned", S, K, V, "It still smells like the fire that took it.", "Every candle it blows out brings a hunt closer. Scorches walls.", "It won't start a hunt near a lit candle."),
+                T("Burned", S, K, V, "It still smells like the fire that took it.", "Every candle it blows out brings a hunt closer. Scorches walls. Crackles as it hunts.", "It won't start a hunt near a lit candle."),
                 T("Visitor", S, V, H, "It was never a person.", "Switches rooms, lies, and is suddenly elsewhere mid-hunt.", "It can't stand questions, so it shows itself more."),
                 T("Borrower", V, G, H, "If you hear your friend call you from a dark room, look behind you first. They may be standing there.", "Calls you in your friends' own voices, even while it hunts.", "It can only repeat. Never answer a voice you can't see.") };
             GhostType N(string n) => l.First(g => g.Name == n);

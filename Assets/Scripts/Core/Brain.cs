@@ -6,7 +6,7 @@ namespace Phasmo.Core
     public enum Mood { Haunting, Showing, Warning, Hunting, Resting }
     // Sent over the network by number: only ever add to the end.
     public enum Act { Knock, Whisper, DoorMove, LightFlip, TapOn, Throw, Footsteps, Handprint, Writing, PowerCut, CandleOut, Cry, Hum, Show, WarnHunt, StartHunt, EndHunt, Kill, Repelled, SaltStep, Speak, Lure,
-        Vanish, Rap, Approach, DoorCreep, DoorShut, SlamAll, LightOut, BulbPop, Scratch, WetStep, DoorBang, DoorOpen, Listen, Check, Rip, Shriek, Blink }
+        Vanish, Rap, Approach, DoorCreep, DoorShut, SlamAll, LightOut, BulbPop, Scratch, WetStep, DoorBang, DoorOpen, Listen, Check, Rip, Shriek, Blink, Snarl }
     public struct Happening { public Act Act; public P At; public string Word; public bool Clue; public int Target, Voice; }
 
     /// <summary>One living (or dead) player as the ghost knows them.</summary>
@@ -76,17 +76,18 @@ namespace Phasmo.Core
             Anger = Math.Max(0, Math.Min(100, Anger + h.Anger * (Is("Listener") ? 1.5f : 1) + (Is("Visitor") ? 2 : 0))); if (h.Named) Named = true;
             if (Mood == Mood.Haunting) switch (h.Intent)
             {
-                case Intent.Knock: if (Chance(60)) Emit(Act.Knock, Pos); break;
+                case Intent.Knock: if (Chance(60)) KnockBack(h.Count); break;
                 case Intent.GiveSign: if (Chance(65)) Interact(s); break;
-                case Intent.Lights: if (Chance(55)) { Disturb(Pos); Emit(Act.LightFlip, Pos); } break;
+                case Intent.Lights: if (Chance(55)) FlipLight(); break;
                 case Intent.Door: if (Chance(55)) TouchDoor(); break;
                 case Intent.Write: if (s.BookNear && P.Dist(s.Book, Pos) < 4 && Has(Evidence.GraveScript) && Chance(60)) { Disturb(s.Book); Emit(Act.Writing, s.Book, null, true); } break;
                 case Intent.ShowYourself: if (Chance(Is("Visitor") ? 60 : 30)) Show(); break;
             }
-            if (Mood == Mood.Haunting) Answer(h, me, s);
-            if (!me.Radio || !Has(Evidence.SpiritVoice) || Mood == Mood.Hunting) return null;
+            if (Mood == Mood.Haunting) { if (Mimic(h, me, s)) return null; Answer(h, me, s); }
+            if (Mood == Mood.Hunting && (h.Intent == Intent.Taunt || h.Named)) Provoked(me, h.Intent == Intent.Taunt);
+            if (!me.Radio || !Has(Evidence.SpiritVoice) || Mood == Mood.Hunting || Mood == Mood.Warning || Replying) return null;
             bool same = house.RoomAt(me.At.x, me.At.z) == house.RoomAt(Pos.x, Pos.z); if (!same && d > 4 || me.RoomLit && Chance(75)) return null;   // it likes the dark
-            string w = Speech.Reply(h.Intent, Who, d, same, Is("Visitor") && Chance(50), rng); if (w != null) { Disturb(Pos); Emit(Act.Speak, Pos, w, true, speaker); }
+            string w = Speech.Reply(h.Intent, Who, d, same, Is("Visitor") && Chance(50), rng); if (w != null) Soon(Rnd(1.1f, 1.65f), Act.Speak, Pos, w, speaker, true);   // the radio says LISTENING, and then it answers
             return w;
         }
 
@@ -105,7 +106,7 @@ namespace Phasmo.Core
             if (s.BookNear && P.Dist(s.Book, Pos) < 3.5f && Has(Evidence.GraveScript) && Chance(45)) { Disturb(s.Book); Emit(Act.Writing, s.Book, null, true); return; }
             if (Tell(s)) return;
             int roll = rng.Next(100);
-            if (roll < 25) TouchDoor(); else if (roll < 42) { Disturb(Pos); Emit(Act.LightFlip, Pos); } else if (roll < 60) { Disturb(Pos); Emit(Act.Throw, Pos); }
+            if (roll < 25) TouchDoor(); else if (roll < 42) FlipLight(); else if (roll < 60) { Disturb(Pos); Emit(Act.Throw, Pos); }
             else if (roll < 74) Emit(Act.Knock, Pos); else if (roll < 84) Emit(Act.Whisper, Pos); else if (roll < 94) Emit(Act.Footsteps, Pos); else { Wet(); Emit(Act.TapOn, Pos); }
         }
         /// <summary>Habits that give a kind of ghost away, if you pay attention.</summary>
@@ -135,7 +136,9 @@ namespace Phasmo.Core
 
         public void Tick(float dt, Senses s)
         {
-            Clock += dt; surge -= dt; cooldown -= dt; Anger = Math.Max(0, Anger - dt * .06f); Moving = 0; if (!s.Living.Any()) return;
+            Clock += dt; surge -= dt; cooldown -= dt; Anger = Math.Max(0, Anger - dt * .06f); Moving = 0; voices = s.Voices;
+            // Nobody left: it still finishes what it was doing, so a hunt doesn't hang on the screens of the dead.
+            if (!s.Living.Any()) { Later(dt); if (Mood == Mood.Hunting && (modeTime -= dt) <= 0) EndHunt(s); return; }
             foreach (var q in s.Living) if (q.Inside)
             {
                 float rate = (q.RoomLit ? .02f : .11f) * Rules.DrainRate; if (s.Candles.Any(c => P.Dist(c, q.At) < 2.5f)) rate *= .4f;
@@ -186,7 +189,7 @@ namespace Phasmo.Core
                 else if (recall <= 0 && lureLife > 3) { recall = Rnd(6, 9); Emit(Act.Lure, lureAt, null, false, lureFor, lureVoice); }
                 return true;
             }
-            if (nextLure > 0 || s.Voices.Count == 0) return false; nextLure = Rnd(35, 80);
+            if (nextLure > 0) return false; nextLure = Rnd(35, 80); if (s.Voices.Count == 0) { Boots(s); return false; }
             var prey = s.Living.Where(q => q.Inside && Alone(s, q) > 5).OrderBy(q => q.Sanity).FirstOrDefault(); if (prey == null) return false;
             int voice = VoiceFor(s, prey);
             var dark = house.rooms.Where(r => !r.Has(prey.At.x, prey.At.z) && (s.Lit == null || !s.Lit(r))).Select(InRoom).Where(p => { float d = P.Dist(p, prey.At); return d > 2.5f && d < 10; }).ToList(); if (dark.Count == 0) return false;
