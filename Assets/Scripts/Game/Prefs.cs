@@ -9,7 +9,7 @@ namespace Phasmo
         public static void Load()
         {
             var text = PlayerPrefs.GetString("settings", ""); S = Settings.Parse(text);
-            if (text.Length == 0) { S.LookX = S.LookY = PlayerPrefs.GetFloat("sens", 1); S.Clamp(); }   // the one look speed older builds saved
+            if (text.Length == 0) { S.LookX = S.LookY = PlayerPrefs.GetFloat("sens", 1); S.Mic = PlayerPrefs.GetFloat("micgain", 1); S.Clamp(); }   // what older builds saved
         }
         /// <summary>Written at once, because the console can close an app without warning.</summary>
         public static void Save() { PlayerPrefs.SetString("settings", S.ToText()); PlayerPrefs.Save(); }

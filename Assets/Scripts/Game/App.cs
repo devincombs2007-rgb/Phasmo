@@ -73,6 +73,7 @@ namespace Phasmo
         public void ShowResults(int type)
         {
             CloseAll(); Freeze(false); Pad.Quiet(); var me = match.Me;
+            if (me != null) guess = me.Guess;   // the host's copy, which survives a dropped connection
             resultType = type; bool right = guess == type; died = me != null && !me.Alive; basePay = right ? (int)(120 * Rules.All[match.Difficulty].Pay) : 25;
             lostPay = died ? basePay - basePay / 2 : 0; sidePay = match.GoalPay; earned = basePay - lostPay + sidePay; jobTime = match.Clock;
             money += earned; PlayerPrefs.SetInt("money", money); if (tutorial != null) TutorialSeen(); PlayerPrefs.Save();
@@ -112,7 +113,7 @@ namespace Phasmo
                 }
                 if (n.WasFull) break; t += Time.unscaledDeltaTime; yield return null;
             }
-            if (net != n) yield break; Toast(n.WasFull ? "That game is full or already started." : "Couldn't reach that game."); joining = null; DropJoin();
+            if (net != n) yield break; Toast(n.Refused.Length > 0 ? n.Refused : "Couldn't reach that game."); joining = null; DropJoin();
         }
         void CancelJoin() { if (joining != null) StopCoroutine(joining); joining = null; DropJoin(); }
         void DropJoin() { if (match) Destroy(match.gameObject); match = null; net?.Dispose(); net = null; Browse(); }
