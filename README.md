@@ -12,6 +12,9 @@ Co-op ghost hunting for Xbox Series X|S Developer Mode. Unity 6.7 (6000.7.1f1), 
 
 Another AI helping out? Read `docs/FOR_GPT.md` first.
 
+## If something goes wrong on the console
+There is no log to read on an Xbox, so the game puts it on screen. A start that fails shows the error instead of a black screen, running with an app's 1 GB instead of a game's 5 GB stops before loading and says so, and a crash during play leaves a short note. **Hold both sticks in** for a second, anywhere, for the readout: memory used and allowed, frames a second, controller, mic, this console's address and the last errors. A photo of that screen is the most useful bug report.
+
 ## Controls
 Left stick move, right stick look, press left stick to run, B crouch, A use/take/hide, RT use what you're holding, Y drop, RB next item, LB flashlight, **LT walkie-talkie**, X question list, View journal, Menu pause. In menus the stick or d-pad moves, A picks, B goes back, LB and RB turn pages. A keyboard and mouse work too.
 
