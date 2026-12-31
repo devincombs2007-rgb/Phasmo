@@ -19,7 +19,7 @@ namespace Phasmo
 
         public void Begin(int difficulty)
         {
-            if (!Hosting || Running) return; jobSeed = NextSeed > 0 ? NextSeed : UnityEngine.Random.Range(1, int.MaxValue); NextSeed = 0; var start = new Fx { K = Msg.Start, A = jobSeed, B = difficulty };
+            if (!Hosting || Running) return; jobSeed = NextSeed > 0 ? NextSeed : UnityEngine.Random.Range(1, int.MaxValue); NextSeed = 0; var start = new Fx { K = Msg.Start, A = jobSeed, B = difficulty, S = CrewKit() };
             inJob.Clear(); inJob.Add(MeId); if (Net != null) foreach (var id in Mates.Keys) if (ready.Contains(id)) { inJob.Add(id); Net.Send(Pack(start), true, id); }
             Apply(start);                               // anyone not ready yet is caught up the moment they are
         }
@@ -27,7 +27,7 @@ namespace Phasmo
         /// <summary>A client says it is sitting in the lobby until the host answers with a job. Repeated once a second, so nothing depends on timing.</summary>
         void SayReady()
         {
-            if (Hosting || Running || Over || !Net.Connected || (readyT -= Time.unscaledDeltaTime) > 0) return; readyT = 1; Do(new Fx { K = Msg.Ready });
+            if (Hosting || Running || Over || !Net.Connected || (readyT -= Time.unscaledDeltaTime) > 0) return; readyT = 1; Do(new Fx { K = Msg.Ready, S = JobSetup.PackKit(MyKit()) });
         }
         void ClientReady(int id)
         {
@@ -40,7 +40,7 @@ namespace Phasmo
         {
             var w = World.I; void Tell(Fx f) => Net.Send(Pack(f), true, to);
             Fx Seen(Act a, P at, string word = null) => new Fx { K = Msg.Ghost, A = (int)a, B = -1, X = at.x, Z = at.z, W = 1, S = word };
-            Tell(new Fx { K = Msg.Start, A = jobSeed, B = Difficulty, X = Clock });
+            Tell(new Fx { K = Msg.Start, A = jobSeed, B = Difficulty, X = Clock, S = JobSetup.PackKit(kit) });
             Tell(new Fx { K = Msg.Power, A = w.Power ? 1 : 0, W = 1 });
             for (int i = 0; i < w.Doors.Count; i++) if (!w.Doors[i].Def.arch && w.Doors[i].Open > .01f) Tell(new Fx { K = Msg.DoorSet, A = i, X = w.Doors[i].Open, W = 1 });
             for (int i = 0; i < w.Lights.Count; i++) if (w.Lights[i].On) Tell(new Fx { K = Msg.LightSet, A = i, B = 1, W = 1 });

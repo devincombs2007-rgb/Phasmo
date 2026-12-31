@@ -33,7 +33,7 @@ namespace Phasmo
         {
             I = this; Application.targetFrameRate = 120; QualitySettings.vSyncCount = 0;   // runs free, never past 120
             Application.runInBackground = true; Type = Resources.Load<Font>("Fonts/type"); Hand = Resources.Load<Font>("Fonts/hand"); Ui.Init(Type);
-            Prefs.Load(); money = PlayerPrefs.GetInt("money", 0); playerName = PlayerPrefs.GetString("name", "");
+            Prefs.Load(); money = Bank(LoadCareer()); diff = JobSetup.Index(Phasmo.Core.Difficulty.Load(PlayerPrefs.GetString("difficulty", "1|P1"))); playerName = PlayerPrefs.GetString("name", "");
             if (playerName.Length == 0) { playerName = "Player " + UnityEngine.Random.Range(10, 99); PlayerPrefs.SetString("name", playerName); }
             foreach (var c in FindObjectsByType<Camera>()) Destroy(c.gameObject);
             var g = new GameObject("Camera") { tag = "MainCamera" }; DontDestroyOnLoad(g); Cam = g.AddComponent<Camera>(); Cam.nearClipPlane = .04f; Cam.farClipPlane = 90; g.AddComponent<AudioListener>(); Gfx.Camera(Cam); Gfx.Look();
@@ -67,16 +67,16 @@ namespace Phasmo
         {
             foreach (var l in World.I.Lights) l.On = false; Player.I.Place(at, yaw);
             CloseAll(); ready = false; dirty = true; dieT = -1; Cursor.lockState = CursorLockMode.Locked; Captions.Log.Clear(); ResetJob(at, yaw); Show(Page.Play);
-            card = new Card { Title = Rules.All[match.Difficulty].Name, Body = match.Case.Briefing, Voice = match.Case.Phone, Tip = Tips[UnityEngine.Random.Range(0, Tips.Length)], Wait = true, Min = 1, Max = 25 };
+            card = new Card { Title = match.Terms.Name, Body = match.Case.Briefing, Voice = match.Case.Phone, Tip = Tips[UnityEngine.Random.Range(0, Tips.Length)], Wait = true, Min = 1, Max = 25 };
         }
         public void Killed() { dieT = 0; journal = ask = false; note = null; }
         public void ShowResults(int type)
         {
             CloseAll(); Freeze(false); Pad.Quiet(); var me = match.Me;
             if (me != null) guess = me.Guess;   // the host's copy, which survives a dropped connection
-            resultType = type; bool right = guess == type; died = me != null && !me.Alive; basePay = right ? (int)(120 * Rules.All[match.Difficulty].Pay) : 25;
+            resultType = type; bool right = guess == type; died = me != null && !me.Alive; basePay = right ? (int)(120 * match.Terms.RewardMultiplier) : 25;
             lostPay = died ? basePay - basePay / 2 : 0; sidePay = match.GoalPay; earned = basePay - lostPay + sidePay; jobTime = match.Clock;
-            money += earned; PlayerPrefs.SetInt("money", money); if (tutorial != null) TutorialSeen(); PlayerPrefs.Save();
+            xpGained = 0; levelUp = false; if (tutorial != null) TutorialSeen(); PlayerPrefs.Save();   // Settle pays it in
             Captions.Log.Clear(); Show(Page.Results); Art.Play("gong", Vector3.zero, .7f, 9, 1, true);
         }
         public void ReadNote(int i) { note = match.Case.Notes[i]; noteFrame = Time.frameCount; notesRead.Add(i); Art.Play("page", Vector3.zero, .7f, 4, 1, true); }
@@ -127,7 +127,7 @@ namespace Phasmo
         }
         void Drive()
         {
-            match.Starting(); var m = match; var d = diff;
+            match.Starting(); var m = match; var d = diff; PlayerPrefs.SetString("difficulty", JobSetup.Terms(d).Save());
             card = new Card { Title = "Driving out", Delay = .45f, Work = () => { if (match == m) m.Begin(d); } };
         }
         void Again()

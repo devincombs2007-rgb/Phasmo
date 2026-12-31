@@ -41,13 +41,13 @@ namespace Phasmo
                     if (cool <= 0 && Brain.Moving > .05f && Sensors.InBeam(at, it.Yaw, ghost) && w.Nav.Sees(at, ghost, w.DoorClosed)) { motionCool[it.Id] = 3.5f; Goals?.Did("motion", 0); Emit(new Fx { K = Msg.Gadget, A = 1, B = it.Id }); }
                 }
                 // Salt also takes footprints while it wanders, not only during a hunt.
-                else if (it.Kind == Gear.Salt && it.Spent && !it.On && !hunting && Brain.Moving > .05f && P.Dist(ghost, new P(it.Pos.x, it.Pos.z)) < .42f) React(new Happening { Act = Act.SaltStep, At = new P(it.Pos.x, it.Pos.z), Clue = Brain.Has(Evidence.Handprints), Target = -1, Voice = -1 });
+                else if (it.Kind == Gear.Salt && it.Spent && !it.On && !hunting && Brain.Moving > .05f && P.Dist(ghost, new P(it.Pos.x, it.Pos.z)) < Reach(CareerTool.Salt) - .08f) React(new Happening { Act = Act.SaltStep, At = new P(it.Pos.x, it.Pos.z), Clue = Brain.Has(Evidence.Handprints), Target = -1, Voice = -1 });
                 // A cold breath now and then puts the lighter out.
                 else if (it.Kind == Gear.Lighter && it.On && it.Holder >= 0 && Mates.TryGetValue(it.Holder, out var h) && P.Dist(ghost, new P(h.Pos.x, h.Pos.z)) < 1.6f && Random.value < dt * .3f) { it.On = false; SendItem(it); }
             }
         }
         /// <summary>Host: a pile of salt was walked through.</summary>
-        void Trodden(Vector3 at) { var pile = Items.Where(i => i.Kind == Gear.Salt && i.Spent && !i.On && i.Holder < 0).OrderBy(i => (new Vector2(i.Pos.x - at.x, i.Pos.z - at.z)).sqrMagnitude).FirstOrDefault(); if (pile != null && Vector2.Distance(new Vector2(pile.Pos.x, pile.Pos.z), new Vector2(at.x, at.z)) < .7f) { pile.On = true; SendItem(pile); } }
+        void Trodden(Vector3 at) { var pile = Items.Where(i => i.Kind == Gear.Salt && i.Spent && !i.On && i.Holder < 0).OrderBy(i => (new Vector2(i.Pos.x - at.x, i.Pos.z - at.z)).sqrMagnitude).FirstOrDefault(); if (pile != null && Vector2.Distance(new Vector2(pile.Pos.x, pile.Pos.z), new Vector2(at.x, at.z)) < Reach(CareerTool.Salt) + .2f) { pile.On = true; SendItem(pile); } }
 
         static string Num(float v) => v.ToString("R", CultureInfo.InvariantCulture);
         static float Num(string s) => float.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out float v) ? v : 0;

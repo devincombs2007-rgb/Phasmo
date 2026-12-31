@@ -52,9 +52,9 @@ namespace Phasmo
             if (Dead || Held < 0 || Held >= m.Items.Count || !m.Ghost) return; var i = m.Items[Held]; if (!i.On) return; var g = m.Ghost.transform.position + Vector3.up * 1.4f; bool wild = m.Hunting && Vector3.Distance(g, Head) < 9;
             switch (i.Kind)
             {
-                case Gear.Camcorder: bool aim = Vector3.Angle(Cam.transform.forward, g - Head) < 26 && Vector3.Distance(g, Head) < 13 && !Physics.Linecast(Head, g, 1 << World.SolidLayer, QueryTriggerInteraction.Ignore); if (aim && m.Ghost.Seen) m.Did("film"); if (m.Ghost.OrbSeen(Head, Cam.transform.forward)) m.Did("lights"); break;
-                case Gear.Emf: if (!wild && i.View.EmfNow == 5) m.Did("emf5"); break; case Gear.Thermometer: if (i.View.TempNow < 0) m.Did("freezing"); break;
-                case Gear.Uv: foreach (var k in m.Prints) if (k.Value > Time.time && k.Key >= 0 && World.I.Doors[k.Key].Pivot && Vector3.Distance(World.I.Doors[k.Key].Pivot.position + Vector3.up, Head) < 2.6f && Vector3.Angle(Cam.transform.forward, World.I.Doors[k.Key].Pivot.position + Vector3.up - Head) < 45) m.Did("uv"); break;
+                case Gear.Camcorder: bool aim = Vector3.Angle(Cam.transform.forward, g - Head) < 26 && Vector3.Distance(g, Head) < m.Reach(CareerTool.Camcorder) && !Physics.Linecast(Head, g, 1 << World.SolidLayer, QueryTriggerInteraction.Ignore); if (aim && m.Ghost.Seen) m.Did("film"); if (m.Ghost.OrbSeen(Head, Cam.transform.forward)) m.Did("lights"); break;
+                case Gear.Emf: if (!wild && i.View.EmfNow == 5) m.Did("emf5"); break; case Gear.Thermometer: if (i.View.TempNow < 0 && m.Me.Inside) m.Did("freezing"); break;
+                case Gear.Uv: foreach (var k in m.Prints) if (k.Value > Time.time && k.Key >= 0 && World.I.Doors[k.Key].Pivot && Vector3.Distance(World.I.Doors[k.Key].Pivot.position + Vector3.up, Head) < m.Reach(CareerTool.Uv) && Vector3.Angle(Cam.transform.forward, World.I.Doors[k.Key].Pivot.position + Vector3.up - Head) < 45) m.Did("uv"); break;
             }
         }
 
@@ -134,7 +134,7 @@ namespace Phasmo
     {
         Item it; Renderer rend; Light glow; AudioSource loop; TextMesh text; Transform needle; float beepT, puff, swing; Cloud smoke; GameObject flame, led, idle; Transform head, legs; float askT, tripT, blipT, falling = 1; Vector3 fallFrom, fallTo; static readonly string[] Models = { "emf", "thermometer", "radio", "uvlight", "camcorder", "book", "candle", "salt", "smoke", "ward" }; public int EmfNow; public float TempNow = 15; /// <summary>Carried but not in the hand: it gives off no light.</summary>
         public bool Stowed; string answer = ""; float answerT; /// <summary>The word it just said, on the spirit radio's own screen.</summary>
-        public void Answer(string w) { answer = w.ToUpperInvariant(); answerT = 5; askT = 0; }
+        public void Answer(string w) { answer = w.ToUpperInvariant(); answerT = Match.I ? Match.I.Reach(CareerTool.Radio) : 5; askT = 0; }
         /// <summary>A question was asked within earshot of this spirit radio.</summary>
         public void Listen() { askT = 2.8f; answerT = 0; }
         /// <summary>A motion sensor saw something.</summary>
@@ -195,7 +195,7 @@ p = new Vector3(.16f, -.14f, .42f); r = Quaternion.identity; switch (it.Kind) { 
             switch (it.Kind)
             {
                 case Gear.Emf: int e = it.On ? wild ? Random.Range(1, 5) : g.Emf(here) : 0; EmfNow = e; for (int k = 0; k < 5; k++) leds[k].SetActive(k < e); swing = Mathf.Lerp(swing, it.On ? e * 18 - 45 + Mathf.PerlinNoise(Time.time * 9, it.Id) * 5 : -52, dt * 9); needle.localRotation = Quaternion.Euler(0, swing, 0); beepT -= dt; if (e > 1 && beepT <= 0) { beepT = .62f - e * .1f; Art.Play("beep" + e, here, .45f, 7); } break;
-                case Gear.Thermometer: if (it.On) TempNow = Mathf.Lerp(TempNow, g.Temperature(here) + Mathf.Sin(Time.time * .7f) * .5f, dt * .5f); text.text = it.On ? (TempNow * 1.8f + 32).ToString("0") + "°F" : ""; if (it.On && wild && Mathf.PerlinNoise(Time.time * 11, it.Id) > .55f) text.text = "--"; text.color = TempNow < 0 ? new Color(.5f, .8f, 1) : new Color(.55f, 1, .62f); break;
+                case Gear.Thermometer: if (it.On) TempNow = Mathf.Lerp(TempNow, g.Temperature(here) + Mathf.Sin(Time.time * .7f) * .5f, dt * m.Reach(CareerTool.Thermometer)); text.text = it.On ? (TempNow * 1.8f + 32).ToString("0") + "°F" : ""; if (it.On && wild && Mathf.PerlinNoise(Time.time * 11, it.Id) > .55f) text.text = "--"; text.color = TempNow < 0 ? new Color(.5f, .8f, 1) : new Color(.55f, 1, .62f); break;
                 case Gear.Radio: answerT -= dt; askT -= dt; text.text = !it.On ? "" : wild ? "- - -\nNO SIGNAL" : answerT > 0 ? (Mathf.Repeat(answerT, .5f) > .1f ? answer : "") : askT > 1.1f ? "LISTENING\n" + "......".Substring(0, 1 + (int)Mathf.Repeat(Time.time * 6, 6)) : askT > 0 ? "NO ANSWER" : "SCAN  " + (87.5f + Mathf.Repeat(Time.time * 3.1f, 20)).ToString("0.0") + "\n" + "|||||||||||||".Substring(0, 1 + (int)(Mathf.PerlinNoise(Time.time * 6, 2) * 12)); text.color = answerT > 0 ? new Color(1, .35f, .25f) : new Color(.55f, 1, .62f); if (loop) loop.volume = (wild ? .55f : answerT > 0 ? .12f : askT > 1.1f ? .5f : .3f) * Mix.Gain(Cue.Tool); break;
                 case Gear.Candle: if (it.On) { float f = Mathf.PerlinNoise(Time.time * 6, it.Id); Gfx.Power(glow, 1.25f + f * .8f - (wild ? .8f : 0)); flame.transform.localScale = new Vector3(.009f, .026f + f * .012f, .009f); } break;
                 case Gear.Smoke: if (puff > 0 && (puff -= dt) <= 0) smoke.Stop(); break;

@@ -74,7 +74,7 @@ namespace Phasmo
         void SendItem(Item i) => Emit(ItemFx(i));
         void Handle(Fx f, int from)
         {
-            if (!Mates.TryGetValue(from, out var m)) return; if (f.K == Msg.Ready) { ClientReady(from); return; } if (f.K == Msg.Guess) { m.Guess = f.A; return; } if (!Running || Over || !m.Alive) return; var w = World.I; Item it = (f.K == Msg.Take || f.K == Msg.Drop || f.K == Msg.Use) && f.A >= 0 && f.A < Items.Count ? Items[f.A] : null;
+            if (!Mates.TryGetValue(from, out var m)) return; if (f.K == Msg.Ready) { kits[from] = JobSetup.ReadKit(f.S); ClientReady(from); return; } if (f.K == Msg.Guess) { m.Guess = f.A; return; } if (!Running || Over || !m.Alive) return; var w = World.I; Item it = (f.K == Msg.Take || f.K == Msg.Drop || f.K == Msg.Use) && f.A >= 0 && f.A < Items.Count ? Items[f.A] : null;
             switch (f.K)
             {
                 case Msg.Take: if (it != null && it.Holder < 0 && Items.Count(i => i.Holder == from) < 3 && Vector3.Distance(it.Pos, m.Pos) < 4 && !(it.Spent && GearBook.StaysWhenSpent(it.Kind))) { it.Holder = from; if (GearBook.OffWhenTaken(it.Kind)) it.On = false; SendItem(it); } break;
@@ -165,7 +165,7 @@ namespace Phasmo
             var w = World.I; switch (f.K)
             {
                 case Msg.Names: { var keep = new HashSet<int>(); foreach (var line in f.S.Split('\n')) { var q = line.Split('\t'); int id = int.Parse(q[0]); keep.Add(id); if (!Mates.TryGetValue(id, out var m)) Mates[id] = m = new Mate { Id = id }; m.Name = q[1]; if (Running && id != MeId && m.Alive && m.View == null) { m.Pos = w.VanSpot; m.View = MateView.Create(m); } } foreach (var id in Mates.Keys.Where(k => !keep.Contains(k)).ToList()) { if (Mates[id].View) Destroy(Mates[id].View.gameObject); Mates.Remove(id); } break; }
-                case Msg.Start: if (!Running) { StartJob(f.A, f.B); Clock = f.X; } break;
+                case Msg.Start: if (!Running) { kit = JobSetup.ReadKit(f.S); StartJob(f.A, f.B); Clock = f.X; } break;
                 case Msg.Goals: if (!Hosting && Goals != null) Goals.Unpack(f.S); break;
                 case Msg.Shot: ApplyShot(f); break; case Msg.Gadget: ApplyGadget(f); break;
                 case Msg.Item: { var i = Items[f.A]; bool was = i.On; int old = i.Holder; i.Holder = (f.B & 63) - 1; i.On = (f.B & 64) != 0; i.Spent = (f.B & 128) != 0; i.Pos = new Vector3(f.X, f.Y, f.Z); i.Yaw = f.W; i.View.Changed(old, was); break; }
@@ -181,10 +181,10 @@ namespace Phasmo
         }
         void StartJob(int seed, int diff)
         {
-            HideoutLeave(); Difficulty = diff; var w = World.I; var spawn = w.VanSpot; var rules = Rules.All[diff]; Brain = Hosting ? new GhostBrain(w.House, w.Nav, rules, seed) : null; Who = new GhostBrain(w.House, w.Nav, rules, seed).Who; w.Power = diff == 0; Goals = new Objectives(new System.Random(seed ^ 77), Brain?.Type, Mates.Count); Case = new CaseFile(Who, null, new System.Random(seed ^ 991)); w.Notes(Case);
+            HideoutLeave(); Difficulty = diff; var w = World.I; var spawn = w.VanSpot; var known = Prepare(w, seed); var rules = known.Rules; Goals = new Objectives(new System.Random(seed ^ 77), Brain?.Shown, Mates.Count); Case = new CaseFile(Who, null, new System.Random(seed ^ 991)); w.Notes(Case);
             Album = new PhotoBook(); motionCool.Clear(); shots.Clear(); shotAt = -9; Station = VanStation.Create(this); var kinds = GearBook.Loadout();
             for (int i = 0; i < kinds.Length; i++) { var p = Station.Stock(i, out float facing); var it = new Item { Id = i, Kind = kinds[i], Pos = p, Yaw = facing }; it.View = ItemView.Create(it); Items.Add(it); }
-            foreach (var m in Mates.Values) { m.Sanity = rules.StartSanity; m.Pos = spawn; if (m.Id != MeId) m.View = MateView.Create(m); } GhostView.Seed = seed; Ghost = GhostView.Create(this); Running = true; Haunting.I.Begin(seed ^ (MeId * 7919)); App.I.StartPlaying(w.Van.TransformPoint(new Vector3(-1 + .7f * MeId, .1f, -4.2f)), w.Van.eulerAngles.y); Toast(diff == 0 ? "Get your gear. The power's on." : "Get your gear. The power's out. The fuse box is in the utility room.");
+            foreach (var m in Mates.Values) { m.Sanity = rules.StartSanity; m.Pos = spawn; if (m.Id != MeId) m.View = MateView.Create(m); } GhostView.Seed = seed; Ghost = GhostView.Create(this); Running = true; Haunting.I.Begin(seed ^ (MeId * 7919)); App.I.StartPlaying(w.Van.TransformPoint(new Vector3(-1 + .7f * MeId, .1f, -4.2f)), w.Van.eulerAngles.y); Toast(Terms.FuseStartsOn ? "Get your gear. The power's on." : "Get your gear. The power's out. The fuse box is in the utility room.");
         }
     }
 }

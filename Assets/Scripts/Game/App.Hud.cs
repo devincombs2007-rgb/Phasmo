@@ -250,7 +250,8 @@ namespace Phasmo
                 else { Ui.Box(1330, y + 16, 210, 12, Shade); Ui.Box(1330, y + 16, 2.1f * Mathf.Clamp(m.Sanity, 0, 100), 12, m.Sanity < 40 ? Ui.Red : Ui.Ink); Ink(Mathf.RoundToInt(m.Sanity) + "%", 1550, y + 6, 90, 24, Ui.Pencil); }
                 y += 62;
             }
-            Ink(Rules.All[match.Difficulty].Name + ", " + TimeSpan.FromSeconds(match.Clock).ToString(@"mm\:ss") + " on site", 1010, 940, 620, 24, Ui.Pencil);
+            int held = match.Terms.HiddenEvidence; if (held > 0) Ink(held == 1 ? "It's keeping one sign to itself." : "It's keeping two signs to itself.", 1010, 890, 620, 26, Ui.Red);
+            Ink(match.Terms.Name + ", " + TimeSpan.FromSeconds(match.Clock).ToString(@"mm\:ss") + " on site", 1010, 940, 620, 24, Ui.Pencil);
         }
         void NotesPage()
         {

@@ -63,7 +63,7 @@ namespace Phasmo
                     {
                         var others = match.Mates.Count - 1; var start = Add("Start the job", TryStart);
                         if (others > 0) start.Value = (others - match.Crew.Waiting(match.Mates.Keys).Count) + " of " + others + " ready";
-                        Choose("Difficulty", Rules.All[diff].Name, d => diff = (diff + d + Rules.All.Length) % Rules.All.Length, Describe(diff));
+                        int n = Phasmo.Core.Difficulty.Presets.Count; Choose("Difficulty", JobSetup.Terms(diff).Name, d => diff = (diff + d + n) % n, Describe(diff));
                     }
                     else Toggle("I'm ready", ready, v => ready = v, "The host starts the job.", "Yes", "Not yet");
                     Add("Settings", () => Open(Panel.Settings)); Add(net == null ? "Back" : "Leave", AskLeave); break;
@@ -74,8 +74,10 @@ namespace Phasmo
         }
         static string Describe(int d)
         {
-            var r = Rules.All[d];
-            return (r.Grace > 0 ? "It can't hunt for the first " + r.Grace + " seconds." : "It can hunt from the moment you arrive.") + (d == 0 ? " The power is on." : " The power is out.") + (r.StartSanity < 100 ? " You start shaken." : "") + " Pays x" + r.Pay + ".";
+            var t = JobSetup.Terms(d);
+            var harder = t.HiddenEvidence == 0 ? "" : t.GhostSpeedPercent > 100 ? " It's faster, your nerves fray sooner and it keeps " + (t.HiddenEvidence == 1 ? "one sign" : "two signs") + " to itself." : " It keeps a sign to itself.";
+            return (t.SetupSeconds > 0 ? "It can't hunt for the first " + t.SetupSeconds + " seconds." : "It can hunt the moment you arrive.") + (t.FuseStartsOn ? " The power is on." : " The power is out.")
+                + " " + t.GraceSeconds + (t.GraceSeconds == 1 ? " second" : " seconds") + " of warning." + harder + (t.DeathCam ? "" : " No last look if you die.") + " Pays x" + t.RewardMultiplier.ToString("0.##") + ".";
         }
         void AskLeave()
         {
@@ -283,7 +285,7 @@ namespace Phasmo
         {
             Ui.Black(.68f); if (match == null) return; var v = VoiceChat.I;
             Ui.Text(net == null ? "Your job" : "Lobby", 130, 130, 700, 80, Ui.Bone); Ui.Box(130, 234, 560, 3, Ui.Red);
-            Ui.Text(Rules.All[match.Crew.Difficulty].Name, 130, 260, 700, 40, Ui.Bone); Ui.Text(Describe(match.Crew.Difficulty), 130, 316, 640, 26, Ui.Dim);
+            Ui.Text(JobSetup.Terms(match.Crew.Difficulty).Name, 130, 260, 700, 40, Ui.Bone); Ui.Text(Describe(match.Crew.Difficulty), 130, 316, 640, 26, Ui.Dim);
             DrawRows(130, 480, 72, 40, at, 370); Ui.Text(match.Hosting ? "" : Help(at) ?? "", 130, 800, 640, 26, Ui.Dim);
             Ui.Text("Crew", 920, 140, 500, 30, Ui.Dim);
             var mates = match.Mates.Values.OrderBy(m => m.Id).ToList();
@@ -336,8 +338,9 @@ namespace Phasmo
             if (died) Line("You died, half the fee", "-$" + lostPay, Ui.Red);
             Line("Side jobs", "$" + (sidePay - photos), Ui.Bone); if (photos > 0) Line("Photographs", "$" + photos, Ui.Bone); if (contractBonus > 0) Line("Contract bonus", "$" + contractBonus, Ui.Bone); Ui.Box(980, r, end - 980, 2, Ui.Faint); r += 16;
             Line("Paid", "$" + earned, Ui.Bone, 36); Line("In the bank", "$" + money, Ui.Dim, 26);
-            Line("Time on the job", TimeSpan.FromSeconds(jobTime).ToString(@"mm\:ss"), Ui.Dim, 26);
+            Line("Time, " + match.Terms.Name, TimeSpan.FromSeconds(jobTime).ToString(@"mm\:ss"), Ui.Dim, 26);
             if (prints) van.Prints(1420, 640);
+            if (xpGained > 0) Ui.Text("Level " + Books.Level + "      +" + xpGained + " experience" + (levelUp ? "      level up" : ""), 130, 842, 740, 28, levelUp ? Ui.Green : Ui.Dim);
             if (pageT < 1.2f) return;
             DrawRows(130, 900, 62, 38, at); if (!match.Hosting) Ui.Text("Waiting for the host to head back.", 130, 970, 700, 26, Ui.Dim);
             Ui.Hints(980, 1030, ("A", "Select"));

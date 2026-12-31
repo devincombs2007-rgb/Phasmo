@@ -55,7 +55,7 @@ namespace Phasmo
                 case Act.StartHunt: transform.position = target = at; showFor = 0; listenT = checkT = 0; apparition = null; style = Kind == "Crooked Man" || Kind == "Hollow Child" ? "run" : Random.value < .3f ? "crawl" : "run"; Art.Play("scream", at + up * 1.7f, 1, 34, Kind == "Hollow Child" ? 1.3f : Kind == "Crooked Man" ? .8f : 1); drone.Play(); break;
                 case Act.EndHunt: showFor = 0; listenT = checkT = 0; break;
                 case Act.Kill:
-                    killT = 2.6f; pup.Play("kill", .05f, true); w.Flicker(at, 12, 2); if (e.Target == m.MeId) DeathScene.Play(at, Model, Build); else Art.Play("scream", at + up * 1.5f, .8f, 30, 1.15f); break;
+                    killT = 2.6f; pup.Play("kill", .05f, true); w.Flicker(at, 12, 2); if (e.Target == m.MeId && m.Terms.DeathCam) DeathScene.Play(at, Model, Build); else Art.Play("scream", at + up * 1.5f, .8f, 30, 1.15f); break;
                 case Act.Repelled: Art.Play(e.Word == "ward" ? "crash" : "blow", at + up, .8f, 14, .8f); w.Flicker(at, 9, 1.5f); break;
                 case Act.Lure:
                     if (e.Word == "trap" && e.Target == m.MeId) { Haunting.I.Jolt(1); Art.Play("sting", Vector3.zero, .9f, 9, 1.15f, true); showFor = 1.3f; transform.position = target = at; pup.Play("stand", 0, true); }

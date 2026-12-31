@@ -71,14 +71,13 @@ namespace Phasmo
                     if (match.Hosting)
                     {
                         if ((nav.Left || nav.Right) && h.Postings.Count > 0) { match.Posting = (match.Posting + (nav.Left ? 2 : 1)) % 3; diff = h.Postings[match.Posting].Difficulty; Tick(); }
-                        if (nav.Up || nav.Down) { diff = (diff + (nav.Down ? 1 : Rules.All.Length - 1)) % Rules.All.Length; Tick(); }
+                        if (nav.Up || nav.Down) { int n = Phasmo.Core.Difficulty.Presets.Count; diff = (diff + (nav.Down ? 1 : n - 1)) % n; Tick(); }
                         if (nav.Ok) { To(Den.Walk); TryStart(); }
                     }
                     else if (nav.Ok) { ready = !ready; Click(); }
                     return true;
                 case Den.Gear:
-                    if (nav.Back || nav.Start) To(Den.Walk);
-                    else if (nav.Up || nav.Down) { gearPick = (gearPick + (nav.Down ? 1 : 9)) % 10; Tick(); }
+                    if (nav.Back || nav.Start) To(Den.Walk); else ShopInput(nav);
                     return true;
                 default:
                     if (nav.Back || nav.Start || nav.Ok) To(Den.Walk);
@@ -92,11 +91,8 @@ namespace Phasmo
             if (booked || match == null || match.Me == null) return; booked = true;
             bool right = guess == resultType, allOut = match.Mates.Values.All(m => m.Alive), side = match.Goals != null && match.Goals.List.All(g => g.Done);
             contractBonus = contract?.Earned(right, allOut, side) ?? 0;
-            if (contractBonus > 0) { money += contractBonus; earned += contractBonus; PlayerPrefs.SetInt("money", money); }
             var shots = match.Album.Shots.Where(s => s.What != Subject.Nothing).ToList();
-            var c = Career.Load(PlayerPrefs.GetString("career", ""));
-            c.Finish(right, died, match.Goals?.List, shots.Count, Rules.All[match.Difficulty].Pay, match.Album.Total, contractBonus);
-            PlayerPrefs.SetString("career", c.Save()); career = c;
+            Settle(right, shots.Count);
             var book = TrophyBook.Load(PlayerPrefs.GetString("trophies", ""));
             book.Job(GhostBook.All[resultType].Name, right, died, earned);
             foreach (var s in shots) book.AddPhoto(PhotoBook.Title(s.What), s.Stars, s.Pay, match.Mates.TryGetValue(s.Player, out var by) ? by.Name : "the crew");
@@ -114,7 +110,7 @@ namespace Phasmo
             {
                 case Den.Crew: return false;
                 case Den.Board: DrawBoard(h); return true;
-                case Den.Gear: DrawGear(); return true;
+                case Den.Gear: DrawShop(); return true;
                 case Den.Trophies: DrawTrophies(h.Book); return true;
                 default: DrawWalk(h); return true;
             }
@@ -173,32 +169,15 @@ namespace Phasmo
                 y = Ui.Para(p.Place, x + 26, y, 460, 24, Ui.Pencil, null, false) + 20;
                 Ui.Para("\"" + p.Call + "\"", x + 26, y, 460, 32, Ui.Ink, Hand, false);
                 Ui.Text("$" + p.BonusPay + " extra: " + p.BonusText, x + 26, 640, 460, 24, Ui.Ink, null, TextAnchor.UpperLeft, false);
-                Ui.Text(Rules.All[Mathf.Clamp(p.Difficulty, 0, 2)].Name, x + 26, 706, 460, 24, Ui.Pencil, null, TextAnchor.UpperLeft, false);
+                Ui.Text(JobSetup.Terms(p.Difficulty).Name + "      " + JobSetup.Name(JobSetup.Forecast(p.NightSeed)), x + 26, 706, 460, 24, Ui.Pencil, null, TextAnchor.UpperLeft, false);
             }
             if (!posted) Ui.Centre("Waiting for the host's board...", 480, 30, Ui.Dim);
             int d = match.Hosting ? diff : match.Crew.Difficulty;
-            Ui.Text("Going in on " + Rules.All[d].Name, 170, 790, 800, 34, Ui.Bone); Ui.Text(Describe(d), 170, 840, 900, 26, Ui.Dim);
+            Ui.Text("Going in on " + JobSetup.Terms(d).Name, 170, 790, 800, 34, Ui.Bone); Ui.Text(Describe(d), 170, 840, 900, 26, Ui.Dim);
             var mates = match.Mates.Values.OrderBy(m => m.Id).Where(m => m.Id != 0).ToList();
             float ry = 790; foreach (var m in mates) { bool on = m.Id == match.MeId ? ready : match.Crew.Ready(m.Id); Ui.Text(m.Name, 1150, ry, 420, 30, Ui.Bone, Hand); Ui.Text(on ? "ready" : "not ready", 1580, ry + 3, 200, 26, on ? Ui.Green : Ui.Dim); ry += 46; }
             if (match.Hosting) Ui.Hints(130, 1030, ("A", "Start the job"), ("D-pad", "Contract and difficulty"), ("B", "Back"));
             else Ui.Hints(130, 1030, ("A", ready ? "Not ready" : "I'm ready"), ("B", "Back"));
-        }
-
-        static readonly string[] ToolNames = { "Surge reader", "Thermometer", "Ghost box", "Blacklight", "Camcorder", "Writing book", "Candles", "Salt", "Smoke", "Ward" };
-        void DrawGear()
-        {
-            Sheet(360, 1200, "Gear shelf"); var c = career ?? (career = Career.Load(PlayerPrefs.GetString("career", "")));
-            Ui.Text("Level " + c.Level + "      " + c.Xp + " experience      " + c.Contracts + " contracts", 410, 240, 1000, 30, Ui.Bone);
-            for (int i = 0; i < ToolNames.Length; i++)
-            {
-                var tool = (CareerTool)i; int tier = c.Owned(tool); var now = Career.Offer(tool, tier); var next = Career.Offer(tool, tier + 1); float y = 300 + i * 56;
-                if (i == gearPick) Ui.Box(396, y - 8, 1130, 50, Ui.Faint);
-                Ui.Text(ToolNames[i], 410, y, 300, 30, Ui.Bone); Ui.Text("tier " + tier, 720, y + 3, 100, 26, Ui.Dim);
-                Ui.Text(now.Stat + " " + now.Value.ToString("0.#"), 840, y + 3, 380, 24, Ui.Dim);
-                Ui.Text(next.Level == 0 ? "top tier" : next.Value.ToString("0.#") + " at level " + next.Level + ", $" + next.Price, 1230, y + 3, 320, 24, Ui.Dim);
-            }
-            Ui.Text("Upgrades aren't on sale yet: the tools don't read their tiers.", 410, 880, 1100, 26, Ui.Dim);
-            Ui.Hints(130, 1030, ("B", "Back"));
         }
 
         void DrawTrophies(TrophyBook book)
