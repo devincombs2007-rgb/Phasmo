@@ -2,7 +2,7 @@
 import sys,os,random; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); from kit import *; import house,props
 shot,out=sys.argv[1:3]; w,h,spp=[int(v) for v in (sys.argv[3:6] or (1280,720,72))]; reset(); D=bpy.data; sc=bpy.context.scene
 def add(part,x=0,y=0,z=0,rz=0): o=part.obj((x,y,z),rz); sharp(o); return o
-add(house.shell()); add(house.outside()); add(house.van(),HOUSE["truckX"],HOUSE["truckZ"],-.4,-160)
+add(house.shell()); add(house.outside()); add(house.dressing()); add(house.grass()); add(house.van(),HOUSE["truckX"],HOUSE["truckZ"],-.4,-160)
 openness={"Front Door":0,"Living Door":80,"Kitchen Door":20,"Bedroom Door":12,"Bathroom Door":-75,"Nursery Door":62,"Utility Door":50}
 for d in HOUSE["doors"]:
     if d["arch"]: continue
@@ -35,8 +35,15 @@ if shot.startswith("kitchen"): torch((5.3,5.6,1.4),(1.4,9.5,.8),300)
 if shot.startswith("bedroom"): torch((8.6,1.0,1.4),(12.6,2.6,.7),230)
 if shot.startswith("nursery"): torch((8.6,8.1,1.4),(12.8,9.6,.7),240); mode=="ghost" and ghost(11.9,10.2,155,"crawl",.35)
 if shot.startswith("bath"): torch((8.5,6.5,1.4),(10.5,5.4,.4),150)
-if shot.startswith("outside"): lamp_on("Living Room",60); lamp_on("Nursery",30); light("POINT",(9.4,-5.3,1.9),22,(.75,.85,1),shadow_soft_size=.2); sun.data.energy=.6; mode=="ghost" and ghost(7,.9,180,"stand",.2)
+if shot.startswith("outside"): lamp_on("Living Room",60); lamp_on("Nursery",30); light("POINT",(9.4,-5.3,1.9),22,(.75,.85,1),shadow_soft_size=.2); sun.data.energy=.9; mode=="ghost" and ghost(7,.9,180,"stand",.2)
 if "haze" in sys.argv:
     hz=Part("haze"); hz.box("plaster",(7,5,1.3),(26,30,6),bevel=0); ho=hz.obj(); vm=D.materials.new("vol"); vm.use_nodes=True; vt=vm.node_tree; vt.nodes.clear(); vs=vt.nodes.new("ShaderNodeVolumeScatter"); vs.inputs["Density"].default_value=.045; vs.inputs["Anisotropy"].default_value=.5; vo=vt.nodes.new("ShaderNodeOutputMaterial"); vt.links.new(vs.outputs[0],vo.inputs["Volume"]); ho.data.materials[0]=vm; sc.cycles.volume_bounces=0
+if "hand" in sys.argv:
+    cm=Matrix.LocRotScale(Vector(v["cam"]),(Vector(v["at"])-Vector(v["cam"])).to_track_quat("-Z","Y"),None); at=cm@Vector((.17,-.17,-.40)); fw=(Vector(v["at"])-Vector(v["cam"])); yw=math.degrees(math.atan2(-fw.x,fw.y))
+    hs=[(props.fphand(),0,Vector((.018,-.055,.03))),(props.radio().obj(),60,Vector((0,0,0)))]; col=D.collections.new('nohand'); [col.objects.link(q) for q in sc.objects if q.type=='MESH' and q not in [h[0] for h in hs]]
+    for q in sc.objects:
+        if q.type=='LIGHT' and q.data.type=='SPOT': q.light_linking.receiver_collection=col; q.light_linking.blocker_collection=col
+    hc=D.collections.new('hand'); [hc.objects.link(h[0]) for h in hs]; hl=light('POINT',cm@Vector((-.05,.16,-.12)),.9,(1,.93,.82),shadow_soft_size=.05); hl.light_linking.receiver_collection=hc
+    for o,rot,off in hs: o.location=cm@(Vector((.16,-.13,-.44))+off); o.rotation_euler=(math.radians(rot+math.degrees(math.atan2(fw.z,math.hypot(fw.x,fw.y)))),0,math.radians(yw))
 c=D.cameras.new("c"); c.lens=v["fl"]; co=D.objects.new("c",c); co.location=v["cam"]; co.rotation_euler=(Vector(v["at"])-Vector(v["cam"])).to_track_quat("-Z","Y").to_euler(); bpy.context.collection.objects.link(co); sc.camera=co
 r=sc.render; r.engine="CYCLES"; sc.cycles.samples=spp; sc.cycles.use_denoising=True; sc.cycles.max_bounces=5; sc.cycles.sample_clamp_indirect=3; r.resolution_x,r.resolution_y=w,h; sc.view_settings.view_transform="AgX"; sc.view_settings.look="AgX - Medium High Contrast"; sc.view_settings.exposure=1.9; r.filepath=out; bpy.ops.render.render(write_still=True)

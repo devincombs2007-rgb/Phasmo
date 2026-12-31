@@ -15,7 +15,7 @@ using UnityEngine.Rendering.HighDefinition;
 /// <summary>Turns the project into an Xbox app with no clicking: makes materials, graphics settings and the scene, then builds.</summary>
 public static class PhasmoBuild
 {
-    [Serializable] class MatDef { public string tex; public float meters, metal, smooth, alpha; public float[] color, glow; }
+    [Serializable] class MatDef { public string tex; public float meters, metal, smooth, alpha; public string cut; public float[] color, glow; }
     const string S = "Assets/Settings/";
 
     [MenuItem("PHASMO/Set up project")] public static void Setup()
@@ -25,7 +25,7 @@ public static class PhasmoBuild
     static void Pipeline()
     {
         const string ap = S + "Phasmo_HDRP.asset"; var asset = AssetDatabase.LoadAssetAtPath<HDRenderPipelineAsset>(ap); if (asset == null) { asset = ScriptableObject.CreateInstance<HDRenderPipelineAsset>(); AssetDatabase.CreateAsset(asset, ap); }
-        var r = asset.currentPlatformRenderPipelineSettings; r.supportSSR = true; r.supportSSGI = true; r.supportSSAO = true; r.supportSubsurfaceScattering = true; r.supportVolumetrics = true; r.supportMotionVectors = true; r.supportShadowMask = false; r.supportRayTracing = false; r.supportWater = false; r.supportDecals = false; r.supportDistortion = false; r.supportVolumetricClouds = false; r.supportCustomPass = false; r.supportScreenSpaceLensFlare = false; r.supportDataDrivenLensFlare = false; r.supportTransparentBackface = false; r.lightProbeSystem = RenderPipelineSettings.LightProbeSystem.LegacyLightProbes;
+        var r = asset.currentPlatformRenderPipelineSettings; r.supportSSR = true; r.supportSSGI = true; r.supportSSAO = true; r.supportSubsurfaceScattering = true; r.supportVolumetrics = true; r.supportMotionVectors = true; r.supportShadowMask = false; r.supportRayTracing = false; r.supportLightLayers = true; r.supportWater = false; r.supportDecals = false; r.supportDistortion = false; r.supportVolumetricClouds = false; r.supportCustomPass = false; r.supportScreenSpaceLensFlare = false; r.supportDataDrivenLensFlare = false; r.supportTransparentBackface = false; r.lightProbeSystem = RenderPipelineSettings.LightProbeSystem.LegacyLightProbes;
         r.colorBufferFormat = RenderPipelineSettings.ColorBufferFormat.R16G16B16A16; r.supportedLitShaderMode = RenderPipelineSettings.SupportedLitShaderMode.DeferredOnly; var h = r.hdShadowInitParams; h.punctualShadowFilteringQuality = HDShadowFilteringQuality.High; h.directionalShadowFilteringQuality = HDShadowFilteringQuality.Medium; h.supportContactShadows = true; h.punctualLightShadowAtlas.shadowAtlasResolution = 8192; r.hdShadowInitParams = h; asset.currentPlatformRenderPipelineSettings = r; EditorUtility.SetDirty(asset);
         GraphicsSettings.defaultRenderPipeline = asset; for (int q = 0; q < QualitySettings.names.Length; q++) { QualitySettings.SetQualityLevel(q, false); QualitySettings.renderPipeline = asset; QualitySettings.anisotropicFiltering = AnisotropicFiltering.ForceEnable; }
         typeof(HDRenderPipelineAsset).Assembly.GetType("UnityEngine.Rendering.HighDefinition.HDRenderPipelineGlobalSettings").GetMethod("Ensure", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public).Invoke(null, new object[] { true });
@@ -40,7 +40,8 @@ public static class PhasmoBuild
         foreach (Match x in Regex.Matches(json, "\"(\\w+)\":\\s*(\\{[^}]*\\})"))
         {
             var d = JsonUtility.FromJson<MatDef>(x.Groups[2].Value); string n = x.Groups[1].Value; var m = Make(n, "HDRP/Lit"); m.SetColor("_BaseColor", new Color(d.color[0], d.color[1], d.color[2], d.alpha > 0 ? d.alpha : 1));
-            if (!string.IsNullOrEmpty(d.tex)) { m.SetTexture("_BaseColorMap", Tex(d.tex)); m.SetTexture("_NormalMap", Tex(d.tex + "_n")); m.SetFloat("_NormalScale", 1); m.SetTexture("_MaskMap", Tex(d.tex + "_m")); m.SetFloat("_Metallic", 1); m.SetFloat("_MetallicRemapMin", 0); m.SetFloat("_MetallicRemapMax", 1); m.SetFloat("_SmoothnessRemapMin", 0); m.SetFloat("_SmoothnessRemapMax", 1); m.SetFloat("_AORemapMin", 0); m.SetFloat("_AORemapMax", 1); }
+            if (!string.IsNullOrEmpty(d.cut)) { m.SetTexture("_BaseColorMap", Tex(d.tex)); m.SetFloat("_Smoothness", d.smooth); if (d.cut == "clip") { HDMaterial.SetAlphaClipping(m, true); HDMaterial.SetAlphaCutoff(m, .5f); } if (d.cut == "blend") { HDMaterial.SetSurfaceType(m, true); m.SetFloat("_BlendMode", 0); m.SetFloat("_ReceivesSSRTransparent", 0); } }
+            else if (!string.IsNullOrEmpty(d.tex)) { m.SetTexture("_BaseColorMap", Tex(d.tex)); m.SetTexture("_NormalMap", Tex(d.tex + "_n")); m.SetFloat("_NormalScale", 1); m.SetTexture("_MaskMap", Tex(d.tex + "_m")); m.SetFloat("_Metallic", 1); m.SetFloat("_MetallicRemapMin", 0); m.SetFloat("_MetallicRemapMax", 1); m.SetFloat("_SmoothnessRemapMin", 0); m.SetFloat("_SmoothnessRemapMax", 1); m.SetFloat("_AORemapMin", 0); m.SetFloat("_AORemapMax", 1); }
             else { m.SetFloat("_Metallic", d.metal); m.SetFloat("_Smoothness", d.smooth); }
             if (n == "ghost_skin" || n == "skin_human" || n == "wax" || n == "eye") { m.SetMaterialType(MaterialId.LitSSS); HDMaterial.SetDiffusionProfile(m, skin); m.SetFloat("_SubsurfaceMask", n == "ghost_skin" ? .8f : 1); m.SetFloat("_TransmissionEnable", 0); }
             if (d.glow != null && d.glow.Length == 3) { HDMaterial.SetUseEmissiveIntensity(m, false); HDMaterial.SetEmissiveColor(m, new Color(d.glow[0], d.glow[1], d.glow[2]) * 4); }
@@ -80,7 +81,7 @@ class PhasmoImport : AssetPostprocessor
 {
     void OnPreprocessTexture()
     {
-        if (!assetPath.Contains("Resources/Textures")) return; var t = (TextureImporter)assetImporter; var n = Path.GetFileNameWithoutExtension(assetPath); t.mipmapEnabled = true; t.anisoLevel = 8; t.maxTextureSize = 2048; t.textureCompression = TextureImporterCompression.CompressedHQ; if (n.EndsWith("_m")) t.sRGBTexture = false; else if (n.EndsWith("_n")) t.textureType = TextureImporterType.NormalMap; else { t.sRGBTexture = true; t.alphaIsTransparency = n.StartsWith("fx_"); if (n.StartsWith("fx_")) t.wrapMode = TextureWrapMode.Clamp; }
+        if (!assetPath.Contains("Resources/Textures")) return; var t = (TextureImporter)assetImporter; var n = Path.GetFileNameWithoutExtension(assetPath); t.mipmapEnabled = true; t.anisoLevel = 8; t.maxTextureSize = 2048; t.textureCompression = TextureImporterCompression.CompressedHQ; if (n.EndsWith("_m")) t.sRGBTexture = false; else if (n.EndsWith("_n")) t.textureType = TextureImporterType.NormalMap; else { t.sRGBTexture = true; bool over = n.StartsWith("fx_") || n.StartsWith("dc_"); t.alphaIsTransparency = over; if (over) t.wrapMode = TextureWrapMode.Clamp; if (n == "dc_leaf" || n == "dc_hole") { t.mipMapsPreserveCoverage = true; t.alphaTestReferenceValue = .5f; } }
     }
     void OnPreprocessAudio() { var a = (AudioImporter)assetImporter; a.forceToMono = true; var s = a.defaultSampleSettings; s.loadType = AudioClipLoadType.CompressedInMemory; s.compressionFormat = AudioCompressionFormat.Vorbis; s.quality = .75f; a.defaultSampleSettings = s; }
 }

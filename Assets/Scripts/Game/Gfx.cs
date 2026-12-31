@@ -2,6 +2,7 @@ using System;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.HighDefinition;
+using Layer = UnityEngine.Rendering.HighDefinition.RenderingLayerMask;
 namespace Phasmo
 {
     /// <summary>All the HDRP work in one place: real fog, bounced light, reflections, soft shadows and the camera look.</summary>
@@ -12,14 +13,24 @@ namespace Phasmo
 
         public static Light Lamp(GameObject g, LightType type, Color c, float power, float range, bool shadows, float size = .03f, float haze = 1)
         {
-            var d = g.AddHDLight(type); var l = g.GetComponent<Light>(); l.color = c; l.useColorTemperature = false; l.intensity = power * Pi; l.range = range; d.affectsVolumetric = haze > 0; d.volumetricDimmer = haze; l.shapeRadius = size; d.shadowNearPlane = .08f; d.SetShadowResolutionOverride(false); d.SetShadowResolutionLevel(type == LightType.Spot ? 3 : 2); d.EnableShadows(shadows); return l;
+            var d = g.AddHDLight(type); var l = g.GetComponent<Light>(); l.color = c; l.useColorTemperature = false; l.intensity = power * Pi; l.range = range; d.affectsVolumetric = haze > 0; d.volumetricDimmer = haze; l.shapeRadius = size; d.shadowNearPlane = .08f; d.SetShadowResolutionOverride(false); d.SetShadowResolutionLevel(type == LightType.Spot ? 3 : 2); d.EnableShadows(shadows); d.lightlayersMask = Layer.RenderingLayer1 | Layer.RenderingLayer2; return l;
         }
         public static void Power(Light l, float p) => l.intensity = p * Pi;
         public static Light Torch(GameObject g, float power)
         {
-            var l = Lamp(g, LightType.Spot, new Color(1, .94f, .82f), power, 24, true, .012f, 1.25f); l.spotAngle = 58; l.innerSpotAngle = 10; g.GetComponent<HDAdditionalLightData>().SetCookie(Beam()); return l;
+            var l = Lamp(g, LightType.Spot, new Color(1, .94f, .82f), power, 24, true, .012f, 1.25f); l.spotAngle = 58; l.innerSpotAngle = 10; var d = g.GetComponent<HDAdditionalLightData>(); d.SetCookie(Beam()); d.lightlayersMask = Layer.RenderingLayer1; return l;
         }
         public static Light Moon(GameObject g) { var l = Lamp(g, LightType.Directional, new Color(.55f, .68f, 1), .24f, 10, true, 0, .8f); var d = g.GetComponent<HDAdditionalLightData>(); d.angularDiameter = .8f; d.interactsWithSky = false; return l; }
+        /// <summary>What you hold gets a dim light of its own, because the flashlight is far too close to it.</summary>
+        public static Light HandLight(GameObject g) { var l = Lamp(g, LightType.Point, new Color(1, .93f, .82f), .05f, 1.6f, false, .1f, 0); g.GetComponent<HDAdditionalLightData>().lightlayersMask = Layer.RenderingLayer2; return l; }
+        public static void InHand(Renderer r, bool held) { r.renderingLayerMask = held ? 2u : 1u; r.shadowCastingMode = held ? ShadowCastingMode.Off : ShadowCastingMode.On; }
+
+        /// <summary>Every room mirrors itself, so shiny things show the wallpaper behind you and not the night sky. Redrawn only when its light changes.</summary>
+        public static HDAdditionalReflectionData Mirror(Transform root, Vector3 centre, Vector3 size)
+        {
+            var g = new GameObject("room mirror"); g.transform.SetParent(root, false); g.transform.position = centre; g.AddComponent<ReflectionProbe>(); var p = g.AddComponent<HDAdditionalReflectionData>(); p.mode = ProbeSettings.Mode.Realtime; p.realtimeMode = ProbeSettings.RealtimeMode.OnDemand; p.influenceVolume.shape = InfluenceShape.Box; p.influenceVolume.boxSize = size; p.influenceVolume.boxBlendDistancePositive = p.influenceVolume.boxBlendDistanceNegative = Vector3.one * .08f; p.useInfluenceVolumeAsProxyVolume = true; p.RequestRenderNextUpdate(); return p;
+        }
+
         /// <summary>The uneven rings and scratches a cheap flashlight throws on the wall.</summary>
         static Texture2D Beam()
         {
@@ -29,7 +40,7 @@ namespace Phasmo
         public static void Camera(Camera c)
         {
             var d = c.gameObject.AddComponent<HDAdditionalCameraData>(); d.clearColorMode = HDAdditionalCameraData.ClearColorMode.Sky; d.antialiasing = HDAdditionalCameraData.AntialiasingMode.TemporalAntialiasing; d.TAAQuality = HDAdditionalCameraData.TAAQualityLevel.High; d.taaSharpenStrength = .55f; d.dithering = true; d.volumeLayerMask = ~0; d.customRenderingSettings = true;
-            foreach (var f in new[] { FrameSettingsField.SSGI, FrameSettingsField.SSR, FrameSettingsField.SSAO, FrameSettingsField.Volumetrics, FrameSettingsField.ReprojectionForVolumetrics, FrameSettingsField.ContactShadows, FrameSettingsField.SubsurfaceScattering }) { d.renderingPathCustomFrameSettingsOverrideMask.mask[(uint)f] = true; d.renderingPathCustomFrameSettings.SetEnabled(f, true); }
+            foreach (var f in new[] { FrameSettingsField.SSGI, FrameSettingsField.SSR, FrameSettingsField.SSAO, FrameSettingsField.Volumetrics, FrameSettingsField.ReprojectionForVolumetrics, FrameSettingsField.ContactShadows, FrameSettingsField.SubsurfaceScattering, FrameSettingsField.LightLayers }) { d.renderingPathCustomFrameSettingsOverrideMask.mask[(uint)f] = true; d.renderingPathCustomFrameSettings.SetEnabled(f, true); }
         }
 
         public static void Look()
@@ -60,5 +71,12 @@ namespace Phasmo
         public void Play() { want = 1; f.enabled = true; } public void Stop() => want = 0;
         void Set() { var q = f.parameters; q.albedo = new Color(.86f, .84f, .80f); q.meanFreePath = Mathf.Lerp(40, .55f, Mathf.Sqrt(amount)); q.size = Vector3.one * Mathf.Lerp(.5f, 3.4f, amount); q.positiveFade = q.negativeFade = Vector3.one * .48f; q.blendingMode = LocalVolumetricFogBlendingMode.Additive; q.distanceFadeStart = 40; q.distanceFadeEnd = 50; f.parameters = q; }
         void Update() { if (!f.enabled) return; amount = Mathf.MoveTowards(amount, want, Time.deltaTime * (want > 0 ? .5f : .14f)); transform.rotation = Quaternion.identity; Set(); if (amount <= 0 && want <= 0) f.enabled = false; }
+    }
+
+    /// <summary>Dust hanging in the air. It only shows where light hits it, so it lives inside your flashlight beam.</summary>
+    public class Dust : MonoBehaviour
+    {
+        const float Box = 5; readonly Transform[] cells = new Transform[8]; public static void Create() { var d = new GameObject("dust").AddComponent<Dust>(); for (int i = 0; i < 8; i++) { var g = Art.Make("motes", d.transform); g.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off; d.cells[i] = g.transform; } }
+        void LateUpdate() { var c = UnityEngine.Camera.main; if (!c) return; float t = Time.time; var drift = new Vector3(t * .021f + Mathf.Sin(t * .13f) * .3f, -t * .009f, t * .014f + Mathf.Sin(t * .11f) * .3f); var p = c.transform.position - drift - Vector3.one * Box * .5f; var o = new Vector3(Mathf.Floor(p.x / Box), Mathf.Floor(p.y / Box), Mathf.Floor(p.z / Box)) * Box + drift; for (int i = 0; i < 8; i++) cells[i].position = o + new Vector3(i & 1, i >> 1 & 1, i >> 2) * Box; }
     }
 }

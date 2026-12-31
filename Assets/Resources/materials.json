@@ -200,6 +200,16 @@
    1
   ]
  },
+ "glove": {
+  "tex": "glove",
+  "meters": 0.5,
+  "metal": 0.0,
+  "color": [
+   1,
+   1,
+   1
+  ]
+ },
  "metal": {
   "tex": "metal",
   "meters": 1.0,
@@ -483,15 +493,15 @@
   "meters": 1,
   "metal": 0,
   "color": [
-   0.1,
-   0.16,
-   0.1
+   0.05,
+   0.09,
+   0.055
   ],
   "smooth": 0.5,
   "glow": [
-   0.14,
-   0.34,
-   0.18
+   0.022,
+   0.06,
+   0.03
   ]
  },
  "lens": {
@@ -509,6 +519,50 @@
    1.5,
    1.6
   ]
+ },
+ "grass_blade": {
+  "tex": "",
+  "meters": 1,
+  "metal": 0,
+  "color": [
+   0.16,
+   0.17,
+   0.075
+  ],
+  "smooth": 0.18
+ },
+ "grass_dry": {
+  "tex": "",
+  "meters": 1,
+  "metal": 0,
+  "color": [
+   0.3,
+   0.25,
+   0.13
+  ],
+  "smooth": 0.15
+ },
+ "sheet_cloth": {
+  "tex": "",
+  "meters": 1,
+  "metal": 0,
+  "color": [
+   0.6,
+   0.58,
+   0.52
+  ],
+  "smooth": 0.08
+ },
+ "mote": {
+  "tex": "",
+  "meters": 1,
+  "metal": 0,
+  "color": [
+   0.85,
+   0.82,
+   0.76
+  ],
+  "smooth": 0.1
  },
  "eye": {
   "tex": "",
@@ -607,5 +661,221 @@
    1,
    1
   ]
+ },
+ "dc_grime": {
+  "tex": "dc_grime",
+  "meters": 1,
+  "metal": 0,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 0.12,
+  "cut": "blend"
+ },
+ "dc_damp": {
+  "tex": "dc_damp",
+  "meters": 1,
+  "metal": 0,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 0.22,
+  "cut": "blend"
+ },
+ "dc_drip": {
+  "tex": "dc_drip",
+  "meters": 1,
+  "metal": 0,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 0.3,
+  "cut": "blend"
+ },
+ "dc_crack": {
+  "tex": "dc_crack",
+  "meters": 1,
+  "metal": 0,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 0.05,
+  "cut": "blend"
+ },
+ "dc_hole": {
+  "tex": "dc_hole",
+  "meters": 1,
+  "metal": 0,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 0.06,
+  "cut": "clip"
+ },
+ "dc_drag": {
+  "tex": "dc_drag",
+  "meters": 1,
+  "metal": 0,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 0.55,
+  "cut": "blend"
+ },
+ "dc_spatter": {
+  "tex": "dc_spatter",
+  "meters": 1,
+  "metal": 0,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 0.62,
+  "cut": "blend"
+ },
+ "dc_web": {
+  "tex": "dc_web",
+  "meters": 1,
+  "metal": 0,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 0.2,
+  "cut": "blend"
+ },
+ "dc_scratch": {
+  "tex": "dc_scratch",
+  "meters": 1,
+  "metal": 0,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 0.05,
+  "cut": "blend"
+ },
+ "dc_tally": {
+  "tex": "dc_tally",
+  "meters": 1,
+  "metal": 0,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 0.05,
+  "cut": "blend"
+ },
+ "dc_drawing0": {
+  "tex": "dc_drawing0",
+  "meters": 1,
+  "metal": 0,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 0.12,
+  "cut": "solid"
+ },
+ "dc_drawing1": {
+  "tex": "dc_drawing1",
+  "meters": 1,
+  "metal": 0,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 0.12,
+  "cut": "solid"
+ },
+ "dc_photo0": {
+  "tex": "dc_photo0",
+  "meters": 1,
+  "metal": 0,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 0.62,
+  "cut": "solid"
+ },
+ "dc_photo1": {
+  "tex": "dc_photo1",
+  "meters": 1,
+  "metal": 0,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 0.62,
+  "cut": "solid"
+ },
+ "dc_photo2": {
+  "tex": "dc_photo2",
+  "meters": 1,
+  "metal": 0,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 0.62,
+  "cut": "solid"
+ },
+ "dc_photo3": {
+  "tex": "dc_photo3",
+  "meters": 1,
+  "metal": 0,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 0.62,
+  "cut": "solid"
+ },
+ "dc_paper": {
+  "tex": "dc_paper",
+  "meters": 1,
+  "metal": 0,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 0.1,
+  "cut": "solid"
+ },
+ "dc_leaf": {
+  "tex": "dc_leaf",
+  "meters": 1,
+  "metal": 0,
+  "color": [
+   1,
+   1,
+   1
+  ],
+  "smooth": 0.2,
+  "cut": "clip"
  }
 }

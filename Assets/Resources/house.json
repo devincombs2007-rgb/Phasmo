@@ -537,6 +537,15 @@
    "sx": 0.0,
    "sz": 0.0,
    "hide": false
+  },
+  {
+   "kind": "covered",
+   "x": 7.0,
+   "z": 10.35,
+   "rot": 180,
+   "sx": 0.6,
+   "sz": 0.55,
+   "hide": false
   }
  ],
  "lights": [

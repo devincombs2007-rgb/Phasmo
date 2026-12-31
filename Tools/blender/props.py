@@ -109,6 +109,36 @@ def toy_chest(): p=Part("toy_chest"); p.box("blue_paint",(0,0,.22),(.86,.44,.42)
 def dollhouse(): p=Part("dollhouse"); p.box("wallpaper_yellow",(0,0,.42),(.56,.3,.54)); [p.box("roof",(s*.16,0,.79),(.42,.36,.02),(0,s*38,0)) for s in(-1,1)]; [p.box("screen",(x,.152,z),(.09,.006,.12)) for x in(-.17,.17) for z in(.32,.55)]; p.box("dark_wood",(0,.152,.27),(.1,.01,.2)); p.box("dark_wood",(0,0,.07),(.6,.42,.14)); return p
 def hall_table(): p=Part("hall_table"); p.box("dark_wood",(0,0,.78),(1.0,.32,.03),bevel=.01); p.box("dark_wood",(0,0,.71),(.9,.27,.1)); leg4(p,"dark_wood",.42,.11,.76,.02); lamp(p,(.33,0,.795)); p.box("black_plastic",(-.1,0,.83),(.2,.17,.07),bevel=.02); p.tube("black_plastic",[(-.22,0,.9),(-.18,0,.92),(-.02,0,.92),(.02,0,.9)],.02); p.cyl("brass",(-.1,.05,.872),.045,.01,(28,0,0)); return p
 def coat_rack(): p=Part("coat_rack"); p.cyl("dark_wood",(0,0,.9),.02,1.75,n=12); [p.tube("dark_wood",[(0,0,.2),(.22*math.cos(a),.22*math.sin(a),.02)],.016) or p.tube("dark_wood",[(0,0,1.65),(.13*math.cos(a),.13*math.sin(a),1.62),(.16*math.cos(a),.16*math.sin(a),1.75)],.01) for a in(.4,2.5,4.6)]; p.sheet("fabric_dark",lambda u,v:((.10+.10*v+.018*math.sin(u*44))*math.cos(2*math.pi*u),(.07+.07*v+.018*math.sin(u*44))*math.sin(2*math.pi*u),1.62-1.02*v),40,16); p.lathe("fabric_dark",(0,0,1.74),[(.15,0),(.15,.006),(.075,.012),(.07,.09),(0,.1)],24); return p
+def covered():
+    # a dust sheet over... a chair, probably
+    p=Part("covered"); r=random.Random(3)
+    prof=[(1.36,.02,.02),(1.345,.075,.085),(1.27,.105,.115),(1.17,.095,.10),(1.09,.17,.12),(1.02,.235,.15),(.86,.26,.19),(.64,.27,.27),(.47,.29,.37),(.25,.33,.41),(.02,.39,.46)]
+    def f(u,v):
+        a=2*math.pi*u; z=1.36-1.345*v; i=next((k for k in range(len(prof)-1) if prof[k+1][0]<=z),len(prof)-2); g=max(0,min(1,(prof[i][0]-z)/(prof[i][0]-prof[i+1][0]))); g=g*g*(3-2*g); w=prof[i][1]+(prof[i+1][1]-prof[i][1])*g; d=prof[i][2]+(prof[i+1][2]-prof[i][2])*g; k=max(0,(1.12-z)/1.12); fo=k**.8*(.030*math.sin(a*9+2.2*math.sin(z*3))+.016*math.sin(a*17+z*7+1))
+        return ((w+fo)*math.cos(a),.05*k+(d+fo)*math.sin(a)+.03*math.exp(-((z-1.22)/.1)**2),max(.004,z+.012*math.sin(a*5)*k))
+    return p.sheet("sheet_cloth",f,120,70)
+def fphand():
+    import figure as F; J=None; s=F.Sculpt((-.075,-.17,-.10),(.125,.10,.085),.0036); c=s.cap
+    s.d=c((.047,-.045,-.012),(.044,.040,-.006),.021,.019,(.72,1,1.25))
+    for i in range(4):
+        y=.043-.0235*i; o=.002*(i in(1,2)); pts=[(.044,y,-.018),(.022,y+.003,-.046-o),(-.016,y+.004,-.045-o),(-.037-o,y+.003,-.020),(-.033,y+.001,.004)]; rad=(.0125,.0115,.0108,.0095,.0085)
+        for a,b,ra,rb in zip(pts,pts[1:],rad,rad[1:]): s.add(c(a,b,ra,rb),.006)
+        s.add(s.ell(pts[1],(.0135,)*3),.005)
+    for a,b,ra,rb in (((.047,-.035,.004),(.036,-.008,.033),.016,.0135),((.036,-.008,.033),(.012,.026,.040),.0128,.0098)): s.add(c(a,b,ra,rb),.008)
+    s.add(c((.047,-.05,-.012),(.062,-.115,-.030),.024,.026),.02); s.add(c((.058,-.098,-.025),(.061,-.112,-.029),.031),.008); s.d=s.d+.0009*F.np.sin(s.Y*420)*F.np.sin(s.X*300+s.Z*260)
+    h=s.mesh(5200); h.data.materials.append(material("glove")); t=F.Sculpt((-.02,-.52,-.26),(.20,-.08,.07),.006); t.d=t.cap((.060,-.120,-.030),(.098,-.46,-.150),.039,.058); t.d=t.d+.0042*F.np.sin(t.Y*92+2*F.np.sin(t.X*31+t.Z*27))+.002*F.np.sin(t.Y*210+t.X*60); t.cut(t.cap((.058,-.07,-.022),(.060,-.128,-.031),.031),.004); j=t.mesh(4200); j.data.materials.append(material("canvas"))
+    for o in (h,j):
+        d=MATS[o.data.materials[0].name]["meters"]; l=o.data.uv_layers.new(name="UVMap").data
+        for po in o.data.polygons:
+            nn=po.normal; a=max(range(3),key=lambda i:abs(nn[i]))
+            for li in po.loop_indices: q=o.data.vertices[o.data.loops[li].vertex_index].co; l[li].uv=[(q.y/d,q.z/d),(q.x/d,q.z/d),(q.x/d,q.y/d)][a]
+    return F.join([h,j])
+def motes():
+    p=Part("motes"); r=random.Random(8); t=bmesh.new()
+    for _ in range(420):
+        c=Vector((r.uniform(0,5),r.uniform(0,5),r.uniform(0,5))); q=r.uniform(.0007,.0021); vs=[t.verts.new(c+Vector((r.uniform(-1,1),r.uniform(-1,1),r.uniform(-1,1))).normalized()*q) for _ in range(4)]
+        for f in((0,1,2),(0,3,1),(1,3,2),(2,3,0)): t.faces.new([vs[i] for i in f])
+    bmesh.ops.recalc_face_normals(t,faces=t.faces); return p._add(t,"mote",Matrix())
 # ---- things you carry ----
 def flashlight(): p=Part("flashlight"); p.lathe("black_metal",(0,0,0),[(.015,-.1),(.017,-.095),(.017,.04),(.026,.075),(.027,.1),(.024,.1)],20,(-90,0,0)); p.cyl("lens",(0,.096,0),.0235,.004,(90,0,0)); [p.cyl("black_metal",(0,-.08+.014*i,0),.0182,.005,(90,0,0),bevel=.001) for i in range(8)]; p.box("red_plastic",(0,.02,.018),(.01,.02,.006)); return p
 def emf(): 
@@ -124,6 +154,6 @@ def smoke(): p=Part("smoke"); [p.cyl("bark",(.009*math.cos(i),.009*math.sin(i),0
 def ward(): p=Part("ward"); [p.box("old_wood",(0,0,0),(.016,.014,.26),(0,a,0)) for a in(0,60,120)]; [p.cyl("fabric_red",(0,0,0),.021,.02,(90,0,0))]; p.cyl("black_metal",(0,.02,0),.013,.006,(90,0,0)); p.tube("canvas",[(0,0,.12),(0,0,.24)],.002,5); return p
 def saltpile(): p=Part("saltpile"); r=random.Random(1); p.sheet("enamel",lambda u,v:((u-.5)*.6,(v-.5)*.13*(1+.3*math.sin(u*23)),.002+.012*max(0,math.sin(math.pi*v))*max(0,math.sin(math.pi*u))**.5),24,8,two=False); return p
 def walkie(): p=Part("walkie"); p.box("black_plastic",(0,0,0),(.055,.03,.12),bevel=.008); p.cyl("black_plastic",(.017,0,.11),.006,.11); p.cyl("led_green",(-.015,.0,.062),.004,.004); return p
-FURN=dict(rug=rug,runner=runner,sofa=sofa,armchair=armchair,coffee_table=coffee_table,fireplace=fireplace,tv=tv,bookshelf=bookshelf,clock=clock,counter=counter,stove=stove,fridge=fridge,table=table,chair=chair,pantry=pantry,bed=bed,nightstand=nightstand,wardrobe=wardrobe,dresser=dresser,tub=tub,toilet=toilet,sink=sink,washer=washer,heater=heater,fusebox=fusebox,crib=crib,rocking_chair=rocking_chair,toy_chest=toy_chest,closet=closet,dollhouse=dollhouse,hall_table=hall_table,coat_rack=coat_rack)
-GEAR=dict(flashlight=flashlight,emf=emf,thermometer=thermometer,radio=radio,uvlight=uvlight,camcorder=camcorder,book=book,candle=candle,salt=salt,smoke=smoke,ward=ward,saltpile=saltpile,walkie=walkie)
+FURN=dict(rug=rug,runner=runner,sofa=sofa,armchair=armchair,coffee_table=coffee_table,fireplace=fireplace,tv=tv,bookshelf=bookshelf,clock=clock,counter=counter,stove=stove,fridge=fridge,table=table,chair=chair,pantry=pantry,bed=bed,nightstand=nightstand,wardrobe=wardrobe,dresser=dresser,tub=tub,toilet=toilet,sink=sink,washer=washer,heater=heater,fusebox=fusebox,crib=crib,rocking_chair=rocking_chair,toy_chest=toy_chest,closet=closet,dollhouse=dollhouse,hall_table=hall_table,coat_rack=coat_rack,covered=covered)
+GEAR=dict(flashlight=flashlight,emf=emf,thermometer=thermometer,radio=radio,uvlight=uvlight,camcorder=camcorder,book=book,candle=candle,salt=salt,smoke=smoke,ward=ward,saltpile=saltpile,walkie=walkie,motes=motes)
 CUPS=dict(pantry_door=lambda:cupdoor("pantry_door","green_paint",.53,1.96),wardrobe_door=lambda:cupdoor("wardrobe_door","dark_wood",.68,2.0),closet_door=lambda:cupdoor("closet_door","white_paint",.63,1.96))

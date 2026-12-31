@@ -19,6 +19,6 @@ F("bed",12.9,1.6,270,2.1,1.7),F("nightstand",13.7,.45,270,.5,.5),F("wardrobe",9.
 F("tub",10.55,5.75,270,.8,1.8),F("toilet",9.7,6.65,180,.5,.7),F("sink",9.0,4.8,0,.6,.5),
 F("washer",13.6,5.0,270,.7,.7),F("heater",13.6,6.6,270,.6,.6),F("fusebox",11.12,5.8,90),
 F("crib",13.1,10.3,180,1.3,.75),F("rocking_chair",13.1,8.0,300,.8,.9),F("toy_chest",9.0,10.65,180,.9,.5),F("closet",10.9,7.35,0,1.3,.6,True),F("dollhouse",9.9,10.6,180,.6,.45),
-F("hall_table",6.25,5.3,90,.35,1.0),F("coat_rack",7.7,.45,0,.4,.4),F("runner",7,5.5)]
+F("hall_table",6.25,5.3,90,.35,1.0),F("coat_rack",7.7,.45,0,.4,.4),F("runner",7,5.5),F("covered",7.0,10.35,180,.6,.55)]
 lights=[dict(room=n,x=x,z=z,sx=sx,sz=sz,sr=sr) for n,x,z,sx,sz,sr in [("Hallway",7,3.2,6.1,.9,90),("Living Room",3,2.5,5.9,3.3,270),("Kitchen",3.4,8.1,5.9,7.2,270),("Bedroom",11,2.4,8.1,1.4,90),("Bathroom",9.5,5.7,8.1,6.5,90),("Utility",12.5,5.8,13.2,4.6,0),("Nursery",11,9,8.1,8.2,90)]]
 json.dump(dict(ceiling=2.7,wall=.16,doorHeight=2.08,windowSill=.85,windowTop=2.1,spawnX=7,spawnZ=-7.2,truckX=11.2,truckZ=-7.6,fuseX=11.2,fuseZ=5.8,rooms=rooms,doors=doors,windows=windows,furniture=furniture,lights=lights),open(os.path.join(os.path.dirname(__file__),"../Assets/Resources/house.json"),"w"),indent=1)
