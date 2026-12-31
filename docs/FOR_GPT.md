@@ -1,12 +1,15 @@
 # Working on PHASMO with Claude
 
-Dev owns this game. **Claude** builds and integrates it (Unity 6.7, HDRP, Xbox Dev Mode). **GPT** takes the self-contained jobs in the "Jobs for GPT" issue. Claude reviews, connects and merges everything.
+Dev owns this game. **Claude** builds and integrates it (Unity 6.7, HDRP, Xbox Dev Mode). **GPT** takes the self-contained jobs in the newest "Jobs for GPT" issue. Claude reviews, connects and merges everything.
+
+## Use your agents
+Dev wants everything you have on this. If you can run several agents or tasks at once, use your best ones and give each its own job. Jobs never share files, so they can run side by side. Have a second agent review each pull request before you call it done.
 
 ## Rules that keep us from breaking each other
 1. **One job = one branch = one pull request.** Branch from `main`, name it `gpt/<job>` (example `gpt/mic-filter`). Never push to `main`.
 2. **Only create the files the job names.** Don't edit existing files. If one has to change, say what and why in the pull request and Claude will do it.
 3. **If you can't open a pull request,** post the full contents of every file as a comment on the issue, with its path above it. No "rest of code here" gaps.
-4. Claude is rebuilding the models, materials, sounds, lighting and Unity scripts right now, so stay out of `Assets/Scripts/Game`, `Assets/Editor`, `Assets/Resources`, `Tools` and `.github`.
+4. Claude has a team of agents working on the ghost, the tools, the menus, the world and multiplayer right now, so stay out of every existing file, and out of `Assets/Scripts/Game`, `Assets/Editor`, `Assets/Resources`, `Tools` and `.github`.
 
 ## How the code has to look
 - Folder `Assets/Scripts/Core/`, namespace `Phasmo.Core`, **C# 9**, plain .NET Standard 2.1. **No `UnityEngine`, no NuGet packages, no files, no network, no `Task`.** It is compiled by IL2CPP, so no `Reflection.Emit` and no `dynamic`.

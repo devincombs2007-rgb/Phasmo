@@ -216,7 +216,7 @@ namespace Phasmo.Core
         /// <summary>What each kind does during a hunt that gives it away.</summary>
         void Habits(float dt, Senses s, bool view)
         {
-            if (Is("Wailer") && (shriekT -= dt) <= 0) { shriekT = Rnd(7, 11); Emit(Act.Shriek, Pos); foreach (var q in s.Living) if (q.Inside && P.Dist(q.At, Pos) < 8) q.Sanity = Math.Max(0, q.Sanity - 2 * Type.Drain); }
+            if (Is("Wailer") && (shriekT -= dt) <= 0) { shriekT = Rnd(7, 11); Emit(Act.Shriek, Pos); Cried(s); }
             if (Is("Burned")) foreach (var c in s.Candles) if (P.Dist(c, Pos) < 1.4f) { Emit(Act.CandleOut, c); break; }
             // The Visitor is somewhere else all of a sudden, but never on top of you and never in front of your eyes.
             if (Is("Visitor") && !view && Stalking != Stalk.Forcing && Stalking != Stalk.Ripping && (blinkT -= dt) <= 0)

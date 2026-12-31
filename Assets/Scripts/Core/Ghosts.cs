@@ -24,7 +24,7 @@ namespace Phasmo.Core
             const Evidence S = Evidence.Surge, K = Evidence.KillingCold, V = Evidence.SpiritVoice, G = Evidence.GraveScript, H = Evidence.Handprints, L = Evidence.DriftingLights;
             var l = new List<GhostType> {
                 T("Haint", S, V, G, "The common dead. Folks painted porch ceilings blue to keep these out.", "Knocks three times, like a neighbour. No other tricks.", "Salt stops it cold and ends a hunt sooner."),
-                T("Wailer", V, K, H, "You hear her down the holler before somebody dies.", "Her cry drains your sanity, and she shrieks as she hunts.", "All that noise tells you exactly where she is."),
+                T("Wailer", V, K, H, "You hear her down the holler before somebody dies.", "Hear her cry and your sanity drains twice as fast. She shrieks as she hunts.", "All that noise tells you exactly where she is."),
                 T("Coal Man", K, G, L, "He went down in the mine and never came up. He likes it dark.", "Puts lights out and goes for the fuse box. Fast in the dark.", "Slow while the power is on. He never turns a light on."),
                 T("Drowned", K, H, L, "It leaves wet floors in dry rooms.", "Very fast where it has run the water.", "Wet footprints follow it everywhere."),
                 T("Mourner", S, K, G, "It only wants to be left alone with its grief.", "Say its name and every door slams. It can then hunt any time.", "Leave it be and it hardly ever hunts."),

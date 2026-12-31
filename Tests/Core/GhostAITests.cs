@@ -134,17 +134,36 @@ static class GhostAITests
             }
             ok(big >= 40 && closest > 30, $"{g.Name}: set pieces are spaced out ({big}, closest {closest:0}s)"); ok(kinds.Count >= 7, $"{g.Name}: varied events ({string.Join(",", kinds)})"); ok(longestQuiet < 150, $"{g.Name}: never dead for long ({longestQuiet:0}s)"); ok(shown - vanished <= 8 && shown >= 20 && offMap == 0, $"{g.Name}: apparitions come and go ({shown}/{vanished}, off map {offMap})");
         }
-        // ---- the Visitor's room change is announced, and a client can follow it ----
+        // ---- the Visitor changes rooms, and a player's machine can follow it ----
         {
             bool moved = false;
             for (int seed = 0; seed < 30 && !moved; seed++)
             {
-                var host = Make("Visitor", seed); var client = Make("Visitor", seed); ok(host.Lair.name == client.Lair.name && host.Who.Full == client.Who.Full, "same seed, same ghost");
+                var host = Make("Visitor", seed); var client = Make("Visitor", seed); ok(host.Lair.name == client.Lair.name && host.Who.Full == client.Who.Full, "same seed, same ghost"); var first = host.Lair;
                 var me = At(new P(7, 3), 0, 100); var s = With(me);
-                for (float t = 0; t < 900 && !moved; t += .1f) { me.Sanity = 100; host.Tick(.1f, s); foreach (var e in host.Events) if (e.Act == Act.Move) { client.SetLair(h.RoomAt(e.At.x, e.At.z)); moved = true; } host.Events.Clear(); }
-                if (moved) ok(client.Lair.name == host.Lair.name, "client follows the Visitor");
+                for (float t = 0; t < 900 && host.Lair == first; t += .1f) { me.Sanity = 100; host.Tick(.1f, s); host.Events.Clear(); }
+                if (host.Lair == first) continue; moved = true;
+                client.MoveLair(h.rooms[Array.IndexOf(h.rooms, host.Lair)]); client.Clock = host.Clock; client.Pos = host.Pos; var mid = new P(host.Lair.CX, host.Lair.CZ);
+                ok(client.Lair == host.Lair && Math.Abs(client.Temperature(mid, true) - host.Temperature(mid, true)) < .01f, "the player reads the right cold room");
             }
             ok(moved, "the Visitor does move");
+        }
+        // ---- the Wailer's cry ----
+        {
+            int measured = 0; float worst = 99, most = 0;
+            for (int seed = 0; seed < 600 && measured < 4; seed++)
+            {
+                var b = Make("Wailer", seed); var me = At(new P(7, 3), 0, 100); var s = With(me); var sanity = new List<float>(); int cry = -1;
+                for (int i = 0; i < 4000; i++)
+                {
+                    me.At = b.Pos; b.Tick(Dt, s); sanity.Add(me.Sanity); bool cried = b.Events.Any(e => e.Act == Act.Cry); b.Events.Clear();
+                    if (cry < 0 && cried) { if (i < 600) break; cry = i; }
+                    if (cry >= 0 && i >= cry + 599) break;
+                }
+                if (cry < 0 || sanity.Count < cry + 600) continue; bool calm = true; for (int i = cry - 599; i < cry + 600; i++) calm &= sanity[i - 1] - sanity[i] < .02f; if (!calm) continue;
+                float before = sanity[cry - 600] - sanity[cry - 1], after = sanity[cry] - sanity[cry + 599], ratio = after / before; measured++; worst = Math.Min(worst, ratio); most = Math.Max(most, ratio);
+            }
+            ok(measured >= 3 && worst > 1.9f && most < 2.1f, $"after her cry sanity drains twice as fast ({measured} measured, {worst:0.00} to {most:0.00} times)");
         }
         // ---- the Borrower ----
         {

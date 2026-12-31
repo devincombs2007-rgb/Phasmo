@@ -17,6 +17,8 @@ namespace Phasmo
         void OnDestroy() { foreach (var o in orbs) if (o) Destroy(o); foreach (var p in prints.Values) if (p) Destroy(p); }
         GhostBrain Truth => truth ?? (truth = m.Brain ?? new GhostBrain(World.I.House, World.I.Nav, Rules.All[m.Difficulty], Seed)); GhostBrain truth; public static int Seed; /// <summary>Which body it wears. Never says what kind of ghost it is.</summary>
         public static string Model = "ghost";
+        /// <summary>Which room is its own right now (the Visitor changes its mind). Cold and drifting lights follow it.</summary>
+        public void InLair(int room) { var all = World.I.House.rooms; if (m.Brain == null && room < all.Length) Truth.MoveLair(all[room]); }
         public void Net(Vector3 at, float y, float mv, Mood md) { target = at; yaw = y; moving = mv; mood = md; }
         public int Emf(Vector3 p) { if (m.Brain != null) return m.Brain.Emf(new P(p.x, p.z)); if (surge > 0) { float d = Vector2.Distance(new Vector2(p.x, p.z), new Vector2(surgeAt.x, surgeAt.z)); if (d < 3.2f) return Mathf.Clamp((int)(surgeLevel * (1.25f - d / 3.2f)), 1, surgeLevel); } return Vector2.Distance(new Vector2(p.x, p.z), new Vector2(target.x, target.z)) < 1.3f ? 1 : 0; }
         public float Temperature(Vector3 p) { if (m.Brain == null) Truth.Clock = Mathf.Max(Truth.Clock, m.Clock); if (m.Brain == null) Truth.Pos = new P(target.x, target.z); return Truth.Temperature(new P(p.x, p.z), World.I.Power); }

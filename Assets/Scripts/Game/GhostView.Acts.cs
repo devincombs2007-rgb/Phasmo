@@ -37,7 +37,6 @@ namespace Phasmo
                 case Act.Vanish:
                     showFor = 0; w.Flicker(at, 6, .5f); if ((e.Word == "rush" || e.Word == "crawl") && Mine(e) && Vector3.Distance(Player.I.transform.position, at) < 2.2f) { Haunting.I.Jolt(1); Art.Play("sting", Player.I.Head, .9f, 9, 1.35f, true); }
                     apparition = null; break;
-                case Act.Move: if (m.Brain == null) Truth.SetLair(w.House.RoomAt(e.At.x, e.At.z)); break;
                 case Act.Approach: StartCoroutine(Approach(e.Target, at, e.Word == "close")); break;
                 case Act.DoorCreep: StartCoroutine(Creep(w.Doors.FindIndex(d => d.Def.name == e.Word))); break;
                 case Act.SlamAll: w.Hush = 0; w.Flicker(at, 40, 1.2f); if (Player.I && !Player.I.Dead) Haunting.I.Jolt(.45f); break;
