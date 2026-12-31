@@ -42,7 +42,7 @@ namespace Phasmo
         public static AudioSource Play(string clip, Vector3 at, float vol = 1, float range = 14, float pitch = 1, bool flat = false)
         {
             var c = Clip(clip); if (c == null) return null; var go = new GameObject("snd " + clip); go.transform.position = at; var s = go.AddComponent<AudioSource>(); s.clip = c; s.pitch = pitch; s.spatialBlend = flat ? 0 : 1; s.rolloffMode = AudioRolloffMode.Logarithmic; s.minDistance = range * .12f; s.maxDistance = range * 2; s.dopplerLevel = 0; var o = go.AddComponent<OneShot>(); o.Set(s, Mix.CueOf(clip), vol, flat);
-            s.Play(); UnityEngine.Object.Destroy(go, c.length / Mathf.Max(.1f, Mathf.Abs(pitch)) + .2f); return s;
+            s.Play(); Captions.Sound(clip, at, range, flat); UnityEngine.Object.Destroy(go, c.length / Mathf.Max(.1f, Mathf.Abs(pitch)) + .2f); return s;
         }
         /// <summary>Walls and closed doors take the highs out of a sound.</summary>
         public static float Muffle(Vector3 at) { var cam = Camera.main; if (cam == null) return 22000; return Physics.Linecast(cam.transform.position, at + Vector3.up * .1f, 1 << World.SolidLayer | 1 << World.UsableLayer, QueryTriggerInteraction.Ignore) ? 1300 : 22000; }
@@ -53,7 +53,7 @@ namespace Phasmo
     /// <summary>Decides what you get to hear. Ghost steps, hunt warnings, voices and evidence always come through; everything else makes room.</summary>
     public static class Mix
     {
-        static SoundRules rules = new SoundRules(); public static bool Private; public static void Reset() => rules = new SoundRules(); public static float Gain(Cue c) => rules.Gain(c); public static bool Allow(Cue c) => rules.Allow(c); public static void Heard(Cue c, float loud) => rules.Heard(c, loud);
+        static SoundRules rules = new SoundRules(); public static bool Private; public static void Reset() => rules = new SoundRules(); public static float Gain(Cue c) => rules.Gain(c) * Prefs.Volume(c); public static bool Allow(Cue c) => rules.Allow(c); public static void Heard(Cue c, float loud) => rules.Heard(c, loud);
         public static void Tick() { var m = Match.I; bool on = m != null && m.Running && !m.Over && Player.I; rules.Tick(Time.deltaTime, on && m.Hunting, on && Player.I.Hiding >= 0, on && m.Ghost && m.Ghost.Seen ? Vector3.Distance(m.Ghost.transform.position, Player.I.transform.position) : 99); }
         public static Cue CueOf(string clip)
         {

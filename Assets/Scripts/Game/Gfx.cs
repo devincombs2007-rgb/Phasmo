@@ -9,7 +9,8 @@ namespace Phasmo
     public static class Gfx
     {
         // Lights are in candela. The camera sits at a fixed night-time exposure, so these are chosen to look right at EV 0.
-        const float Pi = Mathf.PI; static Vignette vig; static FilmGrain grain; static ChromaticAberration chroma; static ColorAdjustments color; static LensDistortion lens; static Fog fog; static GlobalIllumination gi; static ScreenSpaceReflection ssr; static Texture2D beam; public static bool Best = true;
+        const float Pi = Mathf.PI; static Vignette vig; static FilmGrain grain; static ChromaticAberration chroma; static ColorAdjustments color; static LensDistortion lens; static Fog fog; static GlobalIllumination gi; static ScreenSpaceReflection ssr; static Texture2D beam; public static bool Best = true; public static float Brightness; static MotionBlur motion;
+        public static void Blur(bool on) { if (motion != null) motion.intensity.Override(on ? .28f : 0); }
 
         public static Light Lamp(GameObject g, LightType type, Color c, float power, float range, bool shadows, float size = .03f, float haze = 1)
         {
@@ -52,14 +53,14 @@ namespace Phasmo
             gi = p.Add<GlobalIllumination>(); gi.quality.Override(high); gi.enable.Override(true); gi.tracing.Override(RayCastingMode.RayMarching); ssr = p.Add<ScreenSpaceReflection>(); ssr.quality.Override(high); ssr.enabled.Override(true); ssr.usedAlgorithm.Override(ScreenSpaceReflectionAlgorithm.PBRAccumulation);
             var ao = p.Add<ScreenSpaceAmbientOcclusion>(); ao.quality.Override(high); ao.intensity.Override(1.5f); ao.radius.Override(1.1f); ao.directLightingStrength.Override(.25f); var cs = p.Add<ContactShadows>(); cs.quality.Override(high); cs.enable.Override(true); cs.length.Override(.12f); cs.maxDistance.Override(14); var sh = p.Add<HDShadowSettings>(); sh.maxShadowDistance.Override(42); sh.cascadeShadowSplitCount.Override(3);
             vig = p.Add<Vignette>(); vig.color.Override(Color.black); vig.smoothness.Override(.55f); grain = p.Add<FilmGrain>(); grain.type.Override(FilmGrainLookup.Medium3); grain.response.Override(.65f); chroma = p.Add<ChromaticAberration>(); color = p.Add<ColorAdjustments>(); lens = p.Add<LensDistortion>(); var bloom = p.Add<Bloom>(); bloom.quality.Override(high); bloom.threshold.Override(0); bloom.intensity.Override(.19f); bloom.scatter.Override(.72f); bloom.anamorphic.Override(false); p.Add<Tonemapping>().mode.Override(TonemappingMode.ACES);
-            var mb = p.Add<MotionBlur>(); mb.quality.Override(high); mb.intensity.Override(.28f); var skin = Resources.Load<DiffusionProfileSettings>("Skin"); if (skin) p.Add<DiffusionProfileList>().diffusionProfiles.Override(new[] { skin }); Quality(PlayerPrefs.GetInt("best", 1) != 0);
+            motion = p.Add<MotionBlur>(); motion.quality.Override(high); Blur(true); var skin = Resources.Load<DiffusionProfileSettings>("Skin"); if (skin) p.Add<DiffusionProfileList>().diffusionProfiles.Override(new[] { skin }); Quality(PlayerPrefs.GetInt("best", 1) != 0);
         }
         /// <summary>Best keeps everything on at 1440p. Smoother drops bounced light and runs at 1080p.</summary>
         public static void Quality(bool best) { Best = best; PlayerPrefs.SetInt("best", best ? 1 : 0); gi.enable.Override(best); fog.quality.Override((int)(best ? ScalableSettingLevelParameter.Level.High : ScalableSettingLevelParameter.Level.Medium)); ssr.usedAlgorithm.Override(best ? ScreenSpaceReflectionAlgorithm.PBRAccumulation : ScreenSpaceReflectionAlgorithm.Approximation); Screen.SetResolution(best ? 2560 : 1920, best ? 1440 : 1080, true); }
 
         public static void Mood(bool night, bool dead, float mad, float fear, float beat)
         {
-            vig.intensity.Override(night ? .46f : .26f + mad * .16f + beat * .10f); grain.intensity.Override(night ? 1 : .24f + mad * .32f); chroma.intensity.Override(night ? .35f : Mathf.Clamp01(mad * .30f + fear)); lens.intensity.Override(night ? .20f : -.05f - fear * .28f - mad * .06f * Mathf.Sin(Time.time * .8f)); color.postExposure.Override(night ? 3.4f : dead ? 1.1f : .45f); color.saturation.Override(night ? -100 : dead ? -70 : -12 - mad * 26); color.contrast.Override(night ? 6 : 10); color.colorFilter.Override(night ? new Color(.45f, 1, .52f) : dead ? new Color(.62f, .78f, 1) : Color.white); fog.meanFreePath.Override(dead ? 12 : Mathf.Lerp(34, 19, mad));
+            vig.intensity.Override(night ? .46f : .26f + mad * .16f + beat * .10f); grain.intensity.Override(night ? 1 : .24f + mad * .32f); chroma.intensity.Override(night ? .35f : Mathf.Clamp01(mad * .30f + fear)); lens.intensity.Override(night ? .20f : -.05f - fear * .28f - mad * .06f * Mathf.Sin(Time.time * .8f)); color.postExposure.Override((night ? 3.4f : dead ? 1.1f : .45f) + Brightness); color.saturation.Override(night ? -100 : dead ? -70 : -12 - mad * 26); color.contrast.Override(night ? 6 : 10); color.colorFilter.Override(night ? new Color(.45f, 1, .52f) : dead ? new Color(.62f, .78f, 1) : Color.white); fog.meanFreePath.Override(dead ? 12 : Mathf.Lerp(34, 19, mad));
         }
 
         /// <summary>A cloud of real lit fog: smoke from the bundle, or cold breath hanging in a room.</summary>
