@@ -19,7 +19,7 @@ namespace Phasmo
         public static void Power(Light l, float p) => l.intensity = p * Pi;
         public static Light Torch(GameObject g, float power)
         {
-            var l = Lamp(g, LightType.Spot, new Color(1, .94f, .82f), power, 24, true, .012f, 1.25f); l.spotAngle = 58; l.innerSpotAngle = 10; var d = g.GetComponent<HDAdditionalLightData>(); d.SetCookie(Beam()); d.lightlayersMask = Layer.RenderingLayer1; return l;
+            var l = Lamp(g, LightType.Spot, new Color(1, .94f, .82f), power, 24, true, .012f, 1.25f); l.spotAngle = 58; l.innerSpotAngle = 10; var d = g.GetComponent<HDAdditionalLightData>(); d.SetCookie(Beam()); d.lightlayersMask = Layer.RenderingLayer1; g.AddComponent<BeamEase>(); return l;
         }
         public static Light Moon(GameObject g) { var l = Lamp(g, LightType.Directional, new Color(.55f, .68f, 1), .24f, 10, true, 0, .8f); var d = g.GetComponent<HDAdditionalLightData>(); d.angularDiameter = .8f; d.interactsWithSky = false; return l; }
         /// <summary>What you hold gets a dim light of its own, because the flashlight is far too close to it.</summary>
@@ -65,6 +65,19 @@ namespace Phasmo
 
         /// <summary>A cloud of real lit fog: smoke from the bundle, or cold breath hanging in a room.</summary>
         public static Cloud Smoke(Transform on) { var g = new GameObject("smoke"); g.transform.SetParent(on, false); return g.AddComponent<Cloud>(); }
+    }
+    /// <summary>Stands in for your eyes adjusting: a beam that is right up against something eases off, so a close wall keeps its colour instead of burning white.</summary>
+    public class BeamEase : MonoBehaviour
+    {
+        HDAdditionalLightData d; Light l; float dim = 1;
+        void Awake() { d = GetComponent<HDAdditionalLightData>(); l = GetComponent<Light>(); }
+        void LateUpdate()
+        {
+            if (!l.enabled) return;
+            float want = Physics.Raycast(transform.position, transform.forward, out var hit, 3.4f, 1 << World.SolidLayer | 1 << World.UsableLayer, QueryTriggerInteraction.Ignore) ? Mathf.Clamp(Mathf.Pow(hit.distance / 3.4f, 1.5f), .14f, 1) : 1;
+            // Quick to squint, slower to open up again, like an eye.
+            d.lightDimmer = dim = Mathf.Lerp(dim, want, 1 - Mathf.Exp(-Time.deltaTime * (want < dim ? 9 : 3.5f)));
+        }
     }
     public class Cloud : MonoBehaviour
     {
