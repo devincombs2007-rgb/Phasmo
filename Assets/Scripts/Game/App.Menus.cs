@@ -13,7 +13,7 @@ namespace Phasmo
         readonly List<Row> rows = new List<Row>();
         int sub, tab, howPage, scroll; bool changed; KeyGrid keys; string keysTitle; Action<string> typed;
         int resultType, basePay, lostPay, sidePay, earned; bool died; float jobTime;
-        static readonly string[] Tabs = { "Controls", "Sound", "Microphone", "Picture", "Game" }, HowTitles = { "The job", "Controls", "Clues", "Staying alive", "Your voice" };
+        static readonly string[] Tabs = { "Controls", "Sound", "Microphone", "Picture", "Game", "Voice chat" }, HowTitles = { "The job", "Controls", "Clues", "Staying alive", "Your voice" };
         static readonly string[] Tips =
         {
             "Switch off whatever you're holding before you hide. It can hear it.",
@@ -66,7 +66,7 @@ namespace Phasmo
                         Choose("Difficulty", Rules.All[diff].Name, d => diff = (diff + d + Rules.All.Length) % Rules.All.Length, Describe(diff));
                     }
                     else Toggle("I'm ready", ready, v => ready = v, "The host starts the job.", "Yes", "Not yet");
-                    Add("Settings", () => Open(Panel.Settings)); Add(net == null ? "Back" : "Leave", AskLeave); break;
+                    VoiceRow(); Add("Settings", () => Open(Panel.Settings)); Add(net == null ? "Back" : "Leave", AskLeave); break;
                 case Page.Results:
                     if (match != null && match.Hosting) Add("Back to the hideout", Again);
                     Add("Main menu", () => { if (net != null && match != null && match.Mates.Count > 1) AskLeave(); else ToMenu(); }); break;
@@ -161,6 +161,7 @@ namespace Phasmo
                     if (page == Page.Title) Add("Name", () => OpenKeys("Your name", KeyGrid.Name(playerName), Rename)).Value = playerName;
                     bool seen = PlayerPrefs.GetInt("tutorial", 0) != 0;
                     Choose("Tutorial tips", seen ? "Off" : "On next job", d => { if (seen) { PlayerPrefs.SetInt("tutorial", 0); PlayerPrefs.Save(); } else TutorialSeen(); }); break;
+                case VoiceTab: VoiceRows(); break;
             }
         }
         void ResetTab()

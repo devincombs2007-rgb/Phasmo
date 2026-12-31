@@ -39,7 +39,7 @@ namespace Phasmo
         void Resume() { paused = false; freed = Time.frameCount; }
         void PauseRows()
         {
-            Add("Resume", Resume); Add("Settings", () => Open(Panel.Settings)); Add("How to play", () => Open(Panel.HowTo));
+            Add("Resume", Resume); Add("Settings", () => Open(Panel.Settings)); VoiceRow(); Add("How to play", () => Open(Panel.HowTo));
             if (tutorial != null) Add("Turn off tutorial tips", () => { TutorialSeen(); pick = 0; });
             Add("Leave the job", () => Confirm(match != null && match.Hosting && match.Mates.Count > 1 ? "Leave? This ends the job for your whole crew, unpaid." : "Leave the job? You won't be paid.", "Leave", ToMenu));
         }
@@ -87,7 +87,7 @@ namespace Phasmo
             if (clear && me.Alive) Aim(p, v);
             if (v.Sending || Pad.Walkie || v.Level > .03f)
             {
-                Ui.Text(Pad.Walkie ? "Walkie on" : "Mic", 120, 944, 300, 26, Pad.Walkie ? Ui.Bone : Ui.Dim);
+                Ui.Text(v.MicMuted ? "Mic (crew can't hear)" : Pad.Walkie ? "Walkie on" : "Mic", 120, 944, 300, 26, Pad.Walkie ? Ui.Bone : Ui.Dim);
                 Ui.Bar(120, 988, 240, 8, v.Level * 2, v.Level > .22f ? Ui.Red : Ui.Bone); Ui.Box(225, 983, 2, 18, Ui.Dim);
             }
             if (!v.MicOk && match.Clock < 25) Ui.Text(v.Problem, 120, 1012, 700, 24, Ui.Red);

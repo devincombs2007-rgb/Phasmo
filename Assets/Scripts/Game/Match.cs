@@ -33,7 +33,7 @@ namespace Phasmo
             var r = new BinaryReader(new MemoryStream(d)); switch (r.ReadByte())
             {
                 case 1: var f = new Fx { K = (Msg)r.ReadByte(), A = r.ReadInt32(), B = r.ReadInt32(), X = r.ReadSingle(), Y = r.ReadSingle(), Z = r.ReadSingle(), W = r.ReadSingle(), S = r.ReadString() }; if (Hosting) Handle(f, from); else Apply(f); break;
-                case 2: ReadMates(r, from); break;
+                case 2: if (!Hosting || !Running || inJob.Contains(from)) ReadMates(r, from); break;   // someone still loading in is standing in the hideout
                 case 3: if (!Hosting && Ghost) { Ghost.Net(new Vector3(r.ReadSingle(), 0, r.ReadSingle()), r.ReadSingle(), r.ReadSingle(), (Mood)r.ReadByte()); Ghost.InLair(r.ReadByte()); } break;
                 case 4: int who = Hosting ? from : r.ReadByte(); if (Hosting) r.ReadByte(); byte flags = r.ReadByte(); if (Hosting) flags &= 3; ushort seq = r.ReadUInt16(); var pos = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle()); var frame = r.ReadBytes(r.ReadUInt16()); Voice(who, flags, seq, pos, frame); break;
                 default: LobbyGot(from, d); HideoutGot(from, d); break;
@@ -133,7 +133,7 @@ namespace Phasmo
         /// <summary>Streams a stolen voice clip from where the Borrower is waiting.</summary>
         void PlayEcho()
         {
-            if (echo == null) return; echoT -= Time.deltaTime; while (echo != null && echoT <= 0) { echoT += .04f; Voice(250, echoFlags, echoSeq++, echoPos, echo[echoAt]); if (++echoAt >= echo.Length) echo = null; }
+            if (echo == null) return; echoT -= Time.deltaTime; while (echo != null && echoT <= 0) { echoT += .04f; Voice(echoWho, echoFlags, echoSeq++, echoPos, echo[echoAt]); if (++echoAt >= echo.Length) echo = null; }
         }
         void React(Happening e)
         {
@@ -149,7 +149,7 @@ namespace Phasmo
                 case Act.Writing: var b = Items.FirstOrDefault(i => i.Kind == Gear.Book && i.On && i.Holder < 0); if (b != null) { b.Spent = true; SendItem(b); } break;
                 case Act.Kill: if (Mates.TryGetValue(e.Target, out var m)) { foreach (var i in Items.Where(i => i.Holder == m.Id).ToList()) { i.Holder = -1; i.Pos = m.Pos + new Vector3(UnityEngine.Random.Range(-.4f, .4f), .03f, UnityEngine.Random.Range(-.4f, .4f)); i.On = false; SendItem(i); } Emit(new Fx { K = Msg.Dead, A = m.Id }); } break;
                 case Act.StartHunt: int fd = w.Doors.FindIndex(v => v.Def.b == "Outside"); Emit(new Fx { K = Msg.DoorSet, A = fd, X = 0, B = 2 }); break;
-                case Act.Lure: if (e.Voice >= 0) { echo = Stolen.Steal(e.Voice); echoFlags = (byte)(e.Word == "radio" ? 5 : 4); echoAt = 0; echoT = 1.5f; echoPos = at + Vector3.up * 1.6f; } break;
+                case Act.Lure: if (e.Voice >= 0) { echo = Stolen.Steal(e.Voice); echoFlags = (byte)(e.Word == "radio" ? 5 : 4); echoAt = 0; echoT = 1.5f; echoPos = at + Vector3.up * 1.6f; echoWho = VoiceMix.Borrowed + e.Voice; } break;
                 case Act.Repelled: if (e.Word == "ward") { var wd = Items.Where(i => i.Kind == Gear.Ward && i.On && i.Holder < 0).OrderBy(i => (i.Pos - at).sqrMagnitude).FirstOrDefault(); if (wd != null) { wd.On = false; wd.Spent = true; SendItem(wd); } } break;
                 default: GhostDoes(e); break;
             }

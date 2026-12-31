@@ -4,7 +4,7 @@ namespace Phasmo
 {
     public partial class Match
     {
-        byte echoFlags = 4;
+        byte echoFlags = 4; int echoWho;
         /// <summary>Host: the things the ghost does to the house that everyone has to agree on.</summary>
         void GhostDoes(Happening e)
         {
