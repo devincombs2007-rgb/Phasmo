@@ -24,7 +24,9 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-Anim/baller.bytes (the hideout jumper, hold and dribble): the shot is skeleton animation derived from the
-project owner's own video of their own jump shot (pose measured with MediaPipe Pose, Apache-2.0, then retargeted to the
-Rocketbox skeleton by Tools/blender/shot.py). No footage or frames are included. The walk under "walkball" is Microsoft
-Rocketbox motion capture (MIT, above); the dribbling arm is animated by hand. No third-party game assets.
+Anim/baller.bytes (the hideout jumper, hold and dribble): the jump shot is motion capture from the Carnegie Mellon
+University Graphics Lab database (subject 124, take 03; Tools/mocap/cmu_124_03.bvh, BVH conversion by B. Hahne),
+retargeted to the Rocketbox skeleton by Tools/blender/shot.py, which solves the arms onto the ball. The data used in
+this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. The walk
+under "walkball" is Microsoft Rocketbox motion capture (MIT, above); the dribbling arm is animated by hand.
+The basketball and the goal are made by Tools/blender/basketball.py and hoop.py. No third-party game assets.

@@ -25,7 +25,7 @@ namespace Phasmo
         public Spot Looking; public float Meter, Distance, Pop = -9; public bool Charging, Aiming; public string PopText = ""; public Color PopColour;
         public IReadOnlyList<Posting> Postings = Array.Empty<Posting>(); int postedFor = int.MinValue;
         HideoutRoom room; HideoutCourt court; BallerRig mine; readonly Dictionary<int, (MateView view, BallerRig rig)> friends = new Dictionary<int, (MateView, BallerRig)>();
-        int aimBall = -1, dartSum, dartCount, myStreak; float held, moved, netTime = 9, textTime; bool triggerWas, offDribble; string dartsShown = "";
+        int aimBall = -1, dartSum, dartCount, myStreak; float held, moved, textTime; readonly HoopSim hoop = new HoopSim(); bool triggerWas, offDribble; string dartsShown = "";
         AudioSource[] voices; int voice; readonly Dictionary<CourtCue, AudioClip> sounds = new Dictionary<CourtCue, AudioClip>(); AudioClip swish;
 
         public static Hideout Create(Match match)
@@ -154,7 +154,7 @@ namespace Phasmo
             switch (e.Cue)
             {
                 case CourtCue.Make:
-                    netTime = 0; Sound(e.Clean ? swish : sounds[CourtCue.Make], Origin + S.V(HideoutLayout.Rim), 1);
+                    Sound(e.Clean ? swish : sounds[CourtCue.Make], Origin + S.V(HideoutLayout.Rim), 1);
                     if (!me) break; myStreak++; Book.Shot(true, myStreak, e.Strength); SaveBook();
                     Say((e.Clean ? "SWISH  +" : "IT'S GOOD  +") + e.Points + (myStreak > 1 ? "   x" + myStreak : ""), Ui.Green); Pad.Rumble(.2f, .5f, .18f); break;
                 case CourtCue.Miss: if (me) { myStreak = 0; Book.Shot(false, 0, 0); } break;
@@ -163,6 +163,7 @@ namespace Phasmo
                     dartSum += e.Points; Say(e.Points == 0 ? "off the board" : e.Points.ToString(), e.Points >= 40 ? Ui.Green : Ui.Bone);
                     if (++dartCount == 3) { Book.Round(dartSum); SaveBook(); Say(e.Points + "      round of " + dartSum, Ui.Green); dartSum = dartCount = 0; }
                     break;
+                case CourtCue.Rim: hoop.Strike(e.Strength); goto default;
                 default: Sound(sounds[e.Cue], at, Mathf.Clamp01(e.Strength / 6)); break;
             }
         }
@@ -206,9 +207,8 @@ namespace Phasmo
         // ---------- the room itself ----------
         void Room(float dt)
         {
-            // the net snaps and settles
-            netTime += dt; float swing = netTime < 1.2f ? Mathf.Sin(netTime * 16) * Mathf.Exp(-netTime * 4) : 0;
-            room.Net.localScale = new Vector3(1 - .16f * swing, 1 + .34f * swing, 1 - .16f * swing);
+            // the net is pushed about by the balls themselves
+            hoop.Tick(dt, court.Ball); room.DrawNet(hoop);
             var darts = string.Join(";", court.Darts.Select(d => d.Player + "," + d.X + "," + d.Y));
             if (darts != dartsShown) { dartsShown = darts; foreach (Transform old in room.DartRoot) Destroy(old.gameObject); foreach (var d in court.Darts) room.Dart(d); }
             if ((textTime -= dt) > 0) return; textTime = .25f; Writing();
@@ -262,7 +262,8 @@ namespace Phasmo
             sounds[CourtCue.Rim] = Make("rim", .9f, t => (Tone(t, 527, 7) + Tone(t, 843, 9) * .7f + Tone(t, 1336, 12) * .45f) * .34f);
             sounds[CourtCue.Board] = Make("board", .35f, t => Tone(t, 168, 16) * .6f + Tone(t, 320, 26) * .35f + Noise() * Mathf.Exp(-t * 90) * .2f);
             sounds[CourtCue.Make] = Make("drop", .5f, t => Noise() * Mathf.Sin(Mathf.Clamp01(t / .4f) * Mathf.PI) * .25f + Tone(t, 527, 10) * .2f);
-            float last = 0; swish = Make("swish", .45f, t => { var n = Noise(); var hiss = n - last; last = n; return hiss * Mathf.Sin(Mathf.Clamp01(t / .45f) * Mathf.PI) * .45f; });
+            swish = Resources.Load<AudioClip>("Audio/swish");            // a real recording, if one is there
+            if (!swish) { var made = HoopSim.Swish(24000); swish = AudioClip.Create("swish", made.Length, 1, 24000, false); swish.SetData(made, 0); }
             sounds[CourtCue.Dart] = Make("dart", .15f, t => Noise() * Mathf.Exp(-t * 90) * .5f + Tone(t, 240, 40) * .5f);
             sounds[CourtCue.Miss] = sounds[CourtCue.Bounce];
         }

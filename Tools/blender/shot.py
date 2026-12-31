@@ -1,69 +1,37 @@
-# The hideout jumper. Retargets body poses measured from the owner's own jump-shot clips onto the Rocketbox investigator
-# skeleton (same rig as hunter.bytes) and writes Assets/Resources/Anim/baller.bytes. The clips and the pose files
-# are not in the repository: PHASMO_SHOT=<folder of pose/*.npz> (MediaPipe landmarks, see the notes in LICENSES.txt).
-# Add --preview=<folder> to write stick figures and small renders next to it for checking by eye.
+# The hideout jumper. A motion-captured jump shot (Carnegie Mellon University mocap database, subject 124, take 03, free
+# to use: see LICENSES.txt) retargeted onto the Rocketbox investigator skeleton (same rig as hunter.bytes), with both
+# arms then solved onto the ball so the hands stay on the leather until it leaves. Writes Assets/Resources/Anim/baller.bytes.
+# Add --preview=<folder> to write stick figures next to it for checking by eye.
 import sys, os, math, struct, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 from mathutils import Vector, Matrix, Quaternion
-import people
+import people, bvh
 
-SRC = os.environ.get("PHASMO_SHOT", "/home/claude/mocap/pose")
+MOCAP = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../mocap/cmu_124_03.bvh")
 FPS, BEFORE, AFTER, R_BALL = 30, .6, 1.6, .12
-LEAVES = 2 / 30          # the ball leaves at full reach, two frames after the set point the takes are lined up on
-# clip -> (pose file, release frame, facing, weights for (sideways, forward, up)). facing "right" = the clean side view
-# (shooter facing image right): it is read straight off the picture and leads the shot. The views from behind say what
-# the side view can't: how far in or out each limb is, and the turn of the hips and shoulders.
-SIDE = ("new", 31, "right")
-REPS = {
-    "shoot":  [("5806", 58, None, (.8, .12, .12)), SIDE + ((0, 1, 1),)],
-    "pullup": [("ac43", 35, None, (.5, .12, .12)), ("b26f", 62, None, (.5, .12, .12)), SIDE + ((0, .8, .8),)],
-}
-UNSEEN_SIDE_ON = ("hipline", "shoulders", "palmL", "palmR", "handL", "handR")     # end-on or too small to read
-SEG = dict(thighL=(23, 25), thighR=(24, 26), calfL=(25, 27), calfR=(26, 28), footL=(29, 31), footR=(30, 32),
-           upperL=(11, 13), upperR=(12, 14), foreL=(13, 15), foreR=(14, 16), handL=(15, (17, 19)), handR=(16, (18, 20)),
-           palmL=(17, 19), palmR=(18, 20), torso=((23, 24), (11, 12)), shoulders=(11, 12), hipline=(23, 24))
+LEAVES = 2 / 30          # the ball leaves at full reach
+GATHER, RELEASE = 3.68, 4.20     # seconds into the take: ball coming off the dribble, ball leaving the hand
+SEG = dict(thighL=("LeftUpLeg", "LeftLeg"), thighR=("RightUpLeg", "RightLeg"), calfL=("LeftLeg", "LeftFoot"), calfR=("RightLeg", "RightFoot"),
+           upperL=("LeftArm", "LeftForeArm"), upperR=("RightArm", "RightForeArm"), foreL=("LeftForeArm", "LeftHand"), foreR=("RightForeArm", "RightHand"),
+           torso=("Hips", "Neck"), shoulders=("LeftArm", "RightArm"), hipline=("LeftUpLeg", "RightUpLeg"))
 
-def rep(name, release, facing):
-    """Segment directions of one take in the shooter's own frame (x right, y forward, z up), by time from release."""
-    d = np.load(f"{SRC}/{name}.npz"); w = d["world"][:, :, :3]; fps = float(d["fps"])
-    P = np.stack([w[:, :, 0], w[:, :, 2], -w[:, :, 1]], -1)          # camera frame -> z up
-    if facing == "right":
-        im = d["image"][:, :, :2]; P = np.stack([np.zeros_like(im[:, :, 0]), im[:, :, 0], -im[:, :, 1]], -1)
-    at = lambda i: P[:, list(i)].mean(1) if isinstance(i, tuple) else P[:, i]
-    if facing == "right": f = np.array([0, 1., 0])
-    else:
-        a, b = max(0, release - 8), release + 6
-        side = np.nanmean(at(24)[a:b] - at(23)[a:b], 0) + np.nanmean(at(12)[a:b] - at(11)[a:b], 0); side[2] = 0
-        f = np.cross([0, 0, 1.], side / np.linalg.norm(side))
-    right = np.cross(f, [0, 0, 1.]); M = np.stack([right, f, [0, 0, 1.]])
+def timeline():
+    """Segment directions in the shooter's own frame (x right, y forward, z up) and the hip height, for every clip frame."""
+    J, dt = bvh.load(MOCAP); n = len(J["Hips"])
+    T = np.arange(int(round((BEFORE + AFTER) * FPS)) + 1) / FPS - BEFORE
+    when = np.where(T < LEAVES, RELEASE + (T - LEAVES) * (RELEASE - GATHER) / (BEFORE + LEAVES), RELEASE + T - LEAVES)
+    take = np.arange(n) * dt
+    at = lambda k: np.stack([np.interp(when, take, J[k][:, i]) for i in range(3)], 1)
+    f0, f1 = int((RELEASE - .2) / dt), int((RELEASE + .2) / dt)
+    side = (J["RightUpLeg"] - J["LeftUpLeg"] + J["RightArm"] - J["LeftArm"])[f0:f1].mean(0); side[2] = 0; side /= np.linalg.norm(side)
+    M = np.stack([side, np.cross([0, 0, 1.], side), [0, 0, 1.]])                 # one fixed facing: square to the rim at release
     out = {}
     for k, (a, b) in SEG.items():
         v = (at(b) - at(a)) @ M.T
-        out[k] = v / (np.linalg.norm(v, axis=1, keepdims=True) + 1e-9)
-    t = (np.arange(len(w)) - release) / fps
-    ok = np.isfinite(out["torso"][:, 0])
-    return t[ok], {k: v[ok] for k, v in out.items()}
-
-def timeline(reps):
-    T = np.arange(int(round((BEFORE + AFTER) * FPS)) + 1) / FPS - BEFORE
-    sums = {k: np.zeros((len(T), 3)) for k in SEG}; wsum = {k: np.zeros((len(T), 3)) for k in SEG}
-    for name, release, facing, weight in reps:
-        t, segs = rep(name, release, facing)
-        for k, v in segs.items():
-            if facing == "right" and k in UNSEEN_SIDE_ON: continue
-            r = np.stack([np.interp(T, t, v[:, i]) for i in range(3)], 1)     # a take that ends early holds its last pose
-            sums[k] += r * weight; wsum[k] += weight
-    out = {}
-    for k in SEG:
-        v = sums[k] / np.maximum(wsum[k], 1e-6)
-        # light smoothing, less of it around the release so the wrist snap survives
-        s = v.copy()
-        for i in range(len(T)):
-            sig = .6 if abs(T[i]) < .12 else 1.3 if T[i] < .5 else 2.2
-            g = np.exp(-.5 * ((np.arange(len(T)) - i) / sig) ** 2); s[i] = (g[:, None] * v).sum(0) / g.sum()
-        out[k] = s / (np.linalg.norm(s, axis=1, keepdims=True) + 1e-9)
-    return T, out
+        out[k] = v / np.linalg.norm(v, axis=1, keepdims=True)
+    stand = float(np.percentile(J["Hips"][:, 2], 75))
+    return T, out, at("Hips")[:, 2] - stand
 
 V = lambda a: Vector((float(a[0]), float(a[1]), float(a[2])))
 def signed(a, b, axis): return math.atan2(axis.dot(a.cross(b)), a.dot(b))
@@ -76,9 +44,9 @@ class Body:
         s.rest_torso = ((s.t("R UpperArm") + s.t("L UpperArm")) / 2 - (s.t("R Thigh") + s.t("L Thigh")) / 2).normalized()
         s.feet = ("R Foot", "L Foot", "R Toe0", "L Toe0")
 
-    def legs(s, t, g=None, i=0):
+    def legs(s, t, i=0, lift=None):
         """Feet flat and still while they're on the floor, knees solved to the hip height measured in the footage."""
-        X = s.X; clear, pitch, dip = air(t), toes(t), drop(t)
+        X = s.X; clear, pitch, dip = air(t), toes(t), drop(t) if lift is None else float(lift[i])
         heel = max(0., (s.t("R Foot") - s.t("R Toe0")).length * math.sin(math.radians(pitch)) * .8)
         X.at = X.hip + Vector((0, .35 * min(0, dip), min(0, dip) + max(0, dip) + clear + (heel if pitch else 0)))
         X.put()
@@ -106,22 +74,6 @@ class Body:
                 X.turn(bone, q=q @ X.R[bone].inverted())
         X.put()
 
-    def follow(s, side, g, i, t):
-        """After the ball leaves, the arms are the ones in the side view: shooting arm held out with the wrist snapped
-        over, guide hand staying up beside it for most of a second and then dropping to the hip."""
-        X = s.X; k = smooth((t - LEAVES + .03) / .13)
-        if k <= 0: return
-        flat = lambda key, x: Vector((x, float(side[key][i][1]), float(side[key][i][2]))).normalized()
-        up = V(g["upperR"][i]).lerp(flat("upperR", .12), k).normalized()
-        fore = V(g["foreR"][i]).lerp(flat("foreR", .0), k).normalized()
-        down = Vector((0, .25, -.97)); axis = fore.cross(down).normalized()
-        hand = V(g["handR"][i]).lerp(Quaternion(axis, math.radians(68)) @ fore, k).normalized()
-        X.aim("R UpperArm", up).aim("R Forearm", fore).aim("handR", hand); s.hand_roll("R", Vector((-1, 0, 0)))
-        low = smooth((-float(side["upperL"][i][2]) - .1) / .7)              # 0 up beside the ball, 1 hanging
-        upl = V(g["upperL"][i]).lerp(flat("upperL", -.22), k).normalized()
-        forel = V(g["foreL"][i]).lerp(flat("foreL", .14 - .22 * low), k).normalized()
-        X.aim("L UpperArm", upl).aim("L Forearm", forel).aim("handL", forel.lerp(Vector((0, .5, -.3 if low > .5 else .8)).normalized(), .2).normalized()); s.hand_roll("L", Vector((1 - low, 0, 0)) + Vector((low, 0, 0)))
-
     def hand_roll(s, side, target):
         X = s.X; hand = "hand" + side; fore = f"{side} Forearm"
         v0 = s.t(f"{side} Finger1") - s.t(f"{side} Finger4")
@@ -135,43 +87,82 @@ class Body:
                 X.turn(bone, q=Quaternion(about, ang))
             else: X.turn(hand, q=Quaternion(about, ang))
 
-    def pose(s, g, i, t, curl=(22, 14), follow=None):
+    def pose(s, g, i, t, curl=(22, 14), lift=None):
         X = s.X; X.start(); v = lambda k: V(g[k][i])
         hl = v("hipline"); sl = v("shoulders")
-        hip_yaw = math.atan2(hl.y, hl.x); sh_yaw = math.atan2(sl.y, sl.x)
-        hip_yaw = max(-.7, min(.7, hip_yaw)); sh_yaw = max(-.8, min(.8, sh_yaw))
+        hip_yaw = max(-.5, min(.5, math.atan2(hl.y, hl.x))); sh_yaw = max(-.6, min(.6, math.atan2(sl.y, sl.x)))
         X.turn("hips", q=Quaternion((0, 0, 1), hip_yaw))
-        lean = s.rest_torso.rotation_difference(v("torso"))
-        X.turn("hips", q=Quaternion().slerp(lean, .3))
-        cur = ((X.R["hips"] @ X.rest["hips"].inverted()) @ s.rest_torso).normalized()
-        q = cur.rotation_difference(v("torso"))
+        X.turn("hips", q=Quaternion().slerp(s.rest_torso.rotation_difference(v("torso")), .3))
+        q = ((X.R["hips"] @ X.rest["hips"].inverted()) @ s.rest_torso).normalized().rotation_difference(v("torso"))
         for b in ("Spine", "Spine1", "Spine2"): X.turn(b, q=Quaternion().slerp(q, 1 / 3))
-        X.turn("Spine1", q=Quaternion((0, 0, 1), max(-.5, min(.5, sh_yaw - hip_yaw))))
+        X.turn("Spine1", q=Quaternion((0, 0, 1), max(-.4, min(.4, sh_yaw - hip_yaw))))
         for n, sgn in (("R", 1), ("L", -1)):
             up = v("upper" + n)
             if up.z > -.3:                       # shrug with the arm so the shoulder does not collapse
                 X.turn(f"{n} Clavicle", q=Quaternion((0, 1, 0), -sgn * math.radians(22) * min(1, up.z + .3)))
-            X.aim(f"{n} UpperArm", up).aim(f"{n} Forearm", v("fore" + n)).aim("hand" + n, v("hand" + n))
-            s.hand_roll(n, v("palm" + n))
+            X.aim(f"{n} UpperArm", up).aim(f"{n} Forearm", v("fore" + n)).aim("hand" + n, v("fore" + n))
         X.sgn = 1
-        if follow: s.follow(follow, g, i, t)
-        for n, c in zip("RL", curl): X.curl(n, c)
         # head stays level and looks a little up at the rim
-        level = X.rest["head"] @ X.R["head"].inverted()
-        X.turn("head", q=level); X.turn("head", x=9)
-        s.legs(t)
+        X.turn("head", q=X.rest["head"] @ X.R["head"].inverted()); X.turn("head", x=9)
+        s.legs(t, i=i, lift=lift)
 
-    def ball(s, spread=True):
-        """Where the ball sits against the right palm, pushed clear of the head."""
-        P = s.X.P; palm = (P["handR"] + P["R Finger2"]) / 2; other = (P["handL"] + P["L Finger2"]) / 2
-        fingers = (P["R Finger2"] - P["handR"]).normalized(); across = (P["R Finger1"] - P["R Finger4"]).normalized()
-        n = fingers.cross(across).normalized(); guess = Vector((-.02, .07, .09))
-        if n.dot(guess) < 0: n = -n
-        c = palm + n * (R_BALL + .015)
-        if spread and (other - palm).length < .34: c = c.lerp((palm + other) / 2 + Vector((0, .03, .03)), .5)
-        head = P["head"] + Vector((0, .02, .08)); away = c - head
-        if away.length < .24: c = head + away.normalized() * .24
-        return c
+    def reach(s, side, wrist, pole):
+        """Two-bone solve: put this wrist here, elbow bent towards the pole."""
+        X = s.X; up, fore, hand = f"{side} UpperArm", f"{side} Forearm", "hand" + side
+        a = (s.t(fore) - s.t(up)).length; b = (s.t(hand) - s.t(fore)).length
+        sh = X.P[up]; to = wrist - sh; d = max(abs(a - b) + .01, min(a + b - .003, to.length)); u = to.normalized()
+        bend = (pole - u * u.dot(pole)).normalized(); c = max(-1, min(1, (a * a + d * d - b * b) / (2 * a * d)))
+        elbow = u * c + bend * math.sqrt(1 - c * c)
+        X.aim(up, elbow); X.aim(fore, (sh + u * d) - (sh + elbow * a))
+
+    def grip(s, side, fingers, palm):
+        """Turns a hand so its fingers point one way and its palm faces another."""
+        X = s.X; hand = "hand" + side; sg = 1 if side == "R" else -1
+        f0 = (s.t(f"{side} Finger2") - s.t(hand)).normalized(); c0 = s.t(f"{side} Finger1") - s.t(f"{side} Finger4")
+        c0 = (c0 - f0 * f0.dot(c0)).normalized()
+        f = Vector(fingers).normalized(); n = Vector(palm); n = (n - f * f.dot(n)).normalized(); c = f.cross(n) * sg
+        rest = Matrix((f0, c0, f0.cross(c0))).transposed(); want = Matrix((f, c, f.cross(c))).transposed()
+        world = (want @ rest.inverted()).to_quaternion() @ X.rest[hand]
+        s.hand_roll(side, c)                               # let the forearm take half the twist so the wrist doesn't pinch
+        X.turn(hand, q=world @ X.R[hand].inverted())
+
+    def ball_path(s, t):
+        """Where the ball is carried, measured from the shooting shoulder: waist, dip, past the face, set, release."""
+        keys = [(-.6, (-.13, .30, -.30)), (-.37, (-.13, .31, -.34)), (-.17, (-.09, .33, .02)), (-.05, (-.05, .27, .31)), (LEAVES, (-.04, .34, .50))]
+        o = Vector([curve(t, [(k, p[j]) for k, p in keys]) for j in range(3)])
+        return s.X.P["R UpperArm"] + o
+
+    def hands(s, t, ball):
+        """Both arms onto the ball, then after it leaves: shooting wrist snapped over and held, guide hand held up and apart."""
+        gap = R_BALL + .022; palm_len = .075
+        def put(side, n, f, pole, at):
+            n = Vector(n).normalized(); f = Vector(f); f = (f - n * n.dot(f)).normalized()
+            wrist = at - n * gap - f * palm_len
+            s.reach(side, wrist, Vector(pole)); s.X.put(); s.grip(side, f, n); s.X.put()
+        def mix(t, keys): return [curve(t, [(k, p[j]) for k, p in keys]) for j in range(3)]
+        # palm (which way it faces) and fingers, for the shooting hand
+        rn = [(-.6, (-.45, .85, .25)), (-.37, (-.45, .85, .25)), (-.17, (-.2, .75, .65)), (-.05, (-.05, .62, .78)), (LEAVES, (0, .9, .45))]
+        rf = [(-.6, (0, .1, 1)), (-.37, (0, .15, 1)), (-.17, (0, -.5, .85)), (-.05, (0, -.78, .62)), (LEAVES, (0, -.3, .95))]
+        ln = [(-.6, (.95, .1, .1)), (-.17, (.96, .2, .1)), (-.05, (.97, .05, .22)), (LEAVES, (.98, 0, .2))]
+        lf = [(-.6, (.1, .75, .65)), (-.17, (0, .25, 1)), (-.05, (0, -.1, 1)), (LEAVES, (0, .05, 1))]
+        u = max(0., t - LEAVES)
+        if u <= 0:
+            put("R", mix(t, rn), mix(t, rf), (.45, .2, -1), ball)
+            put("L", mix(t, ln), mix(t, lf), (-.8, .1, -.6), ball)
+            return
+        # follow-through, built from where the ball left so nothing jumps
+        sh = s.X.P["R UpperArm"]; left = s.ball_path(LEAVES)
+        k = smooth(u / .12); down = smooth((u - 1.0) / .5)
+        n = Vector((0, .9, .45)).lerp(Vector((0, -.35, -.94)), k); f = Vector((0, -.3, .95)).lerp(Vector((0, .93, -.36)), k)
+        at = (left + Vector((0, .05, .03)) * k).lerp(sh + Vector((0, .42, .0)), down)
+        put("R", n, f, (.45, .2, -1), at)
+        lk = smooth((u - .35) / .6)
+        lat = (left + Vector((-.07, -.05, -.04)) * smooth(u / .2)).lerp(s.X.P["L UpperArm"] + Vector((-.05, .2, -.42)), lk)
+        put("L", (.98, 0, .2), Vector((0, .05, 1)).lerp(Vector((0, .6, -.1)), lk), (-.8, .1, -.6), lat)
+
+    def ball(s):
+        """Between the two hands of a standing hold."""
+        return s.ball_path(-BEFORE)
 
 def smooth(x): x = max(0., min(1., x)); return x * x * (3 - 2 * x)
 def curve(t, keys):
@@ -182,7 +173,7 @@ def curve(t, keys):
 # Measured off the side view, in seconds from the set point. Hips against standing straight: a deep 22 cm load, up
 # through the toes, about 10 cm clear of the floor, toes pointed on the way, a soft landing, then tall and still.
 def drop(t): return curve(t, [(-.6, -.06), (-.43, -.07), (-.33, -.15), (-.23, -.22), (-.13, -.205), (-.03, -.09), (.07, 0), (.39, 0), (.48, -.045), (.66, -.008)])
-def air(t): return .10 * math.sin(math.pi * (t - .05) / .35) if .05 < t < .40 else 0.
+def air(t): return .08 * math.sin(math.pi * (t - .05) / .35) if .05 < t < .40 else 0.
 def toes(t): return curve(t, [(-.1, 0), (.06, 30), (.22, 34), (.33, 22), (.42, 0)])
 
 CM = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))
@@ -216,29 +207,22 @@ def under_hand(s):
 
 def build():
     s = Body(); clips = []      # (name, loop, release seconds or -1, [(keys, ball)])
-    stance = None
-    for name, reps in REPS.items():
-        T, g = timeline(reps); frames = []
-        t0, segs = rep(*SIDE); side = {k: np.stack([np.interp(T, t0, v[:, j]) for j in range(3)], 1) for k, v in segs.items()}
-        for k in side:                                  # a little smoothing over the long hold
-            g2 = np.exp(-.5 * (np.arange(-4, 5) / 1.4) ** 2); g2 /= g2.sum(); pad = np.pad(side[k], ((4, 4), (0, 0)), "edge")
-            soft = np.stack([np.convolve(pad[:, j], g2, "valid") for j in range(3)], 1); side[k] = np.where((T < .3)[:, None], side[k], soft)
-        gone = None
-        for i, t in enumerate(T):
-            after = smooth((t - LEAVES) / .1)
-            s.pose(g, i, float(t), curl=(20 - 12 * after, 14 - 4 * after), follow=side)
-            if t < LEAVES + .001: ball = s.ball(); left = ball; gone = float(t)
-            else:   # out of the hand and on its way: an ordinary free-throw arc
-                u = float(t) - gone; ball = left + Vector((0, 4.3 * u, 5.2 * u - 4.9 * u * u)); ball.z = max(R_BALL, ball.z)
-            frames.append((keys(s), ball))
-        clips.append((name, False, BEFORE + LEAVES, frames))
-        if name == "shoot":
-            stance = g
-            s.pose(g, 0, -.6); clips.append(("hold", True, -1, [(keys(s), s.ball())] * 2))
+    T, g, lift = timeline(); frames = []; left = None; gone = 0.
+    for i, t in enumerate(T):
+        t = float(t); after = smooth((t - LEAVES) / .1)
+        s.pose(g, i, t, lift=lift); ball = s.ball_path(min(t, LEAVES)); s.hands(t, ball)
+        s.X.curl("R", 20 - 12 * after); s.X.curl("L", 14 - 4 * after); s.X.put()
+        if t < LEAVES + .001: ball = s.ball_path(t); left = ball; gone = t
+        else:   # out of the hand and on its way: an ordinary free-throw arc
+            u = t - gone; ball = left + Vector((0, 4.3 * u, 5.2 * u - 4.9 * u * u)); ball.z = max(R_BALL, ball.z)
+        frames.append((keys(s), ball))
+    for name in ("shoot", "pullup"): clips.append((name, False, BEFORE + LEAVES, frames))
+    s.pose(g, 0, -BEFORE, lift=lift); held = s.ball(); s.hands(-BEFORE, held); s.X.curl("R", 20); s.X.curl("L", 14); s.X.put()
+    clips.append(("hold", True, -1, [(keys(s), held)] * 2)); stance = g
 
     X = s.X; n = 18; top = None
     def ready():
-        s.pose(stance, 0, -.5, curl=(8, 10))
+        s.pose(stance, 0, -.5); s.X.curl("R", 8); s.X.curl("L", 10)
         X.aim("L UpperArm", (-.28, .22, -.93)).aim("L Forearm", (-.12, .72, -.68))
     out = []
     for f in range(n):

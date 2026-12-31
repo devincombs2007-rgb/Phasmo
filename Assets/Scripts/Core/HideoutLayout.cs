@@ -56,6 +56,8 @@ namespace Phasmo.Core
             new Solid(BoardFace + .03f, HoopZ, .06f, BoardHalfWidth * 2, BoardHigh, .66f, BoardLow),
             // arm that holds it to the wall
             new Solid((BoardFace + .06f + HalfX) / 2, HoopZ, HalfX - BoardFace - .06f, .16f, 3.6f, .5f, 3.44f),
+            // its padded pole
+            new Solid(BoardFace - .40f + .68f, HoopZ, .21f, .21f, 1.92f, .5f),
             // lounge: sofa, coffee table, armchair, television
             new Solid(4.2f, -4.4f, .76f, 1.96f, .85f, .35f),
             new Solid(5.45f, -4.4f, .64f, 1.14f, .5f, .6f),

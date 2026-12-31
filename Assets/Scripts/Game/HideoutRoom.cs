@@ -9,7 +9,7 @@ namespace Phasmo
         static readonly Color Ink = new Color(.10f, .08f, .06f), Chalk = new Color(.88f, .86f, .78f), Gold = new Color(.95f, .72f, .24f), Dull = new Color(.20f, .19f, .18f), Orange = new Color(.95f, .34f, .06f);
         public static readonly Color[] Players = { new Color(.86f, .14f, .08f), new Color(.10f, .42f, .85f), new Color(.14f, .66f, .26f), new Color(.95f, .76f, .12f) };
 
-        public readonly Transform Root, Net, Picked, Reticle, DartRoot;
+        public readonly Transform Root, RimHinge, Picked, Reticle, DartRoot;
         public readonly Transform[] Balls = new Transform[HideoutCourt.Balls];
         public readonly TextMesh[] Sheets = new TextMesh[3];
         public readonly TextMesh Crew, Hoops, DartScores, Records, Bank;
@@ -21,7 +21,7 @@ namespace Phasmo
             Root = new GameObject("Hideout").transform; Root.position = origin;
             const float x = HideoutLayout.HalfX, z = HideoutLayout.HalfZ, h = HideoutLayout.Height;
             Walls(x, z, h); Court(); Lamps(h, origin);
-            Net = Hoop(); Rack();
+            RimHinge = Hoop(); Rack();
             for (int i = 0; i < Balls.Length; i++) Balls[i] = Ball(i);
             Furniture(); Shelf(type);
 
@@ -139,46 +139,59 @@ namespace Phasmo
                 S.Lathe(Root, "shade", at, shade, new Vector2(.30f, 0), new Vector2(.22f, .1f), new Vector2(.08f, .17f), new Vector2(.04f, .24f));
                 S.Sphere(Root, at + Vector3.up * .04f, .07f, Art.Mat("bulb"));
                 var lamp = S.Empty(Root, "lamp", at - Vector3.up * .08f);
-                Gfx.Lamp(lamp, LightType.Point, i == 5 ? new Color(1, .66f, .38f) : new Color(1, .86f, .64f), i == 5 ? 4.5f : 8.5f, 11, i == 1 || i == 2, .12f, .25f);
+                Gfx.Lamp(lamp, LightType.Point, i == 5 ? new Color(1, .66f, .38f) : new Color(1, .86f, .64f), i == 5 ? 3.4f : i == 2 ? 4.8f : 6.4f, 11, i == 1 || i == 2, .12f, .25f);
             }
             Gfx.Mirror(Root, origin + new Vector3(0, h / 2, 0), new Vector3(2 * HideoutLayout.HalfX, h + .2f, 2 * HideoutLayout.HalfZ));
         }
 
+        /// <summary>The goal and breakaway rim from Tools/blender/hoop.py, and a net that is redrawn from HoopSim as it moves.</summary>
         Transform Hoop()
         {
-            float z = HideoutLayout.HoopZ, face = HideoutLayout.BoardFace, mid = (HideoutLayout.BoardLow + HideoutLayout.BoardHigh) / 2, tall = HideoutLayout.BoardHigh - HideoutLayout.BoardLow, wide = HideoutLayout.BoardHalfWidth * 2;
-            var steel = S.Tint("black_metal", new Color(.5f, .5f, .52f)); var red = S.Tint("enamel", Orange); var white = S.Tint("white_paint", new Color(1.1f, 1.1f, 1.08f));
-            S.Box(Root, new Vector3(face + .03f, mid, z), new Vector3(.05f, tall, wide), white, 1.5f);
-            foreach (var side in new[] { -1, 1 })
-            {
-                S.Box(Root, new Vector3(face + .03f, mid + side * tall / 2, z), new Vector3(.07f, .05f, wide + .05f), steel); S.Box(Root, new Vector3(face + .03f, mid, z + side * wide / 2), new Vector3(.07f, tall, .05f), steel);
-                // the square you aim the bank shot at
-                S.Box(Root, new Vector3(face, HideoutLayout.RimHeight + .06f + (side + 1) * .2f, z), new Vector3(.006f, .035f, .59f), red); S.Box(Root, new Vector3(face, HideoutLayout.RimHeight + .26f, z + side * .28f), new Vector3(.006f, .43f, .035f), red);
-                S.Bar(Root, new Vector3(HideoutLayout.HalfX, 4.4f, z + side * .5f), new Vector3(face + .08f, 3.55f, z + side * .06f), .06f, steel);
-            }
-            S.Box(Root, new Vector3((face + .06f + HideoutLayout.HalfX) / 2, 3.52f, z), new Vector3(HideoutLayout.HalfX - face - .06f, .14f, .16f), steel);
             var rim = S.V(HideoutLayout.Rim);
-            S.Torus(Root, rim, HideoutLayout.RimRadius, HideoutLayout.RimTube, red, Quaternion.identity);
-            S.Box(Root, new Vector3((rim.x + HideoutLayout.RimRadius + face) / 2, rim.y - .03f, z), new Vector3(face - rim.x - HideoutLayout.RimRadius + .02f, .05f, .14f), red);
+            Art.Make("hoop", Root, rim);
+            var hinge = S.Empty(Root, "rim", rim + new Vector3(HoopSim.Hinge, 0, 0)).transform;
+            Art.Make("hoop_rim", hinge, new Vector3(-HoopSim.Hinge, 0, 0)).GetComponent<MeshRenderer>().sharedMaterial = S.Tint("red_plastic", new Color(.62f, .62f, .62f));
+            var net = S.Empty(Root, "net");
+            netMesh = new Mesh { name = "net" };
+            net.AddComponent<MeshFilter>().sharedMesh = netMesh;
+            net.AddComponent<MeshRenderer>().sharedMaterial = S.Tint("white_paint", new Color(.74f, .74f, .71f));
+            return hinge;
+        }
 
-            var net = S.Empty(Root, "net", rim).transform; var cord = S.Tint("white_paint", new Color(1.05f, 1.05f, 1)); const int strings = 12;
-            Vector3 Knot(float turn, int ring) { float a = turn * 2 * Mathf.PI / strings, r = ring == 0 ? HideoutLayout.RimRadius - .006f : ring == 1 ? .19f : ring == 2 ? .15f : .155f; return new Vector3(Mathf.Cos(a) * r, -.14f * ring, Mathf.Sin(a) * r); }
-            for (int ring = 0; ring < 3; ring++)
-                for (int i = 0; i < strings; i++)
+        Mesh netMesh; Vector3[] netPoints, netNormals;
+
+        /// <summary>Each strand of the net is a thin square cord between two knots.</summary>
+        public void DrawNet(HoopSim hoop)
+        {
+            RimHinge.localRotation = Quaternion.Euler(0, 0, hoop.Bend);
+            int strands = hoop.Links.Length / 2; bool first = netPoints == null;
+            if (first) { netPoints = new Vector3[strands * 16]; netNormals = new Vector3[strands * 16]; }
+            var tris = first ? new int[strands * 24] : null;
+            for (int l = 0; l < strands; l++)
+            {
+                Vector3 a = S.V(hoop.Pos[hoop.Links[l * 2]]), b = S.V(hoop.Pos[hoop.Links[l * 2 + 1]]), along = (b - a).normalized;
+                var side = Vector3.Cross(along, Mathf.Abs(along.y) < .9f ? Vector3.up : Vector3.right).normalized; var up = Vector3.Cross(along, side);
+                for (int face = 0; face < 4; face++)
                 {
-                    float at = i + (ring % 2) * .5f;
-                    S.Bar(net, Knot(at, ring), Knot(at + .5f, ring + 1), .007f, cord); S.Bar(net, Knot(at, ring), Knot(at - .5f, ring + 1), .007f, cord);
+                    Vector3 n = face == 0 ? side : face == 1 ? up : face == 2 ? -side : -up, t = face == 0 ? up : face == 1 ? -side : face == 2 ? -up : side;
+                    int v = l * 16 + face * 4;
+                    netPoints[v] = a + (n - t) * HoopSim.StrandRadius; netPoints[v + 1] = a + (n + t) * HoopSim.StrandRadius;
+                    netPoints[v + 2] = b + (n + t) * HoopSim.StrandRadius; netPoints[v + 3] = b + (n - t) * HoopSim.StrandRadius;
+                    for (int k = 0; k < 4; k++) netNormals[v + k] = n;
+                    if (!first) continue;
+                    int i = l * 24 + face * 6;
+                    tris[i] = v; tris[i + 1] = v + 1; tris[i + 2] = v + 2; tris[i + 3] = v; tris[i + 4] = v + 2; tris[i + 5] = v + 3;
                 }
-            return net;
+            }
+            netMesh.vertices = netPoints; netMesh.normals = netNormals;
+            if (first) netMesh.SetTriangles(tris, 0, false);
+            netMesh.RecalculateBounds();
         }
 
         Transform Ball(int i)
         {
             var g = S.Empty(Root, "ball " + i, S.V(HideoutLayout.Rack(i))).transform;
-            var skin = S.Tint("leather", new Color(1.5f, .55f, .16f)); var seam = S.Tint("black_plastic", new Color(.05f, .03f, .02f)); const float r = HideoutCourt.Radius;
-            S.Sphere(g, Vector3.zero, r, skin);
-            S.Torus(g, Vector3.zero, r, .0035f, seam, Quaternion.identity); S.Torus(g, Vector3.zero, r, .0035f, seam, Quaternion.Euler(0, 0, 90));
-            foreach (var side in new[] { -1, 1 }) S.Torus(g, new Vector3(0, 0, side * r * .56f), r * .835f, .0032f, seam, Quaternion.Euler(90, 0, 0));
+            Art.Make("basketball", g);                              // Tools/blender/basketball.py
             return g;
         }
 
