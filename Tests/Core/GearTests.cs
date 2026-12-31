@@ -9,7 +9,7 @@ static class GearTests
     {
         var all = (Gear[])Enum.GetValues(typeof(Gear));
         ok(all.All(g => GearBook.Name(g).Length > 0 && GearBook.Verb(g).Length > 0), "every piece of gear has a name and a verb");
-        for (int n = 1; n <= 4; n++) { var l = GearBook.Loadout(n); ok(all.All(l.Contains) && l.Length <= 28 && l.Count(g => g == Gear.Pills) == Math.Max(2, n), "the van carries one of everything for " + n + ", and fits the two tables"); }
+        { var l = GearBook.Loadout(); ok(all.All(l.Contains) && l.Length <= 28 && l.Count(g => g == Gear.Pills) == 4, "the van carries one of everything, pills for four, and fits the two tables"); }
         ok(GearBook.NeedsFloor(Gear.Salt) && !GearBook.Placed(Gear.Salt) && GearBook.Placed(Gear.Tripod) && !GearBook.Placed(Gear.Photo), "what gets set down");
         ok(GearBook.NeedsFlame(Gear.Candle) && GearBook.NeedsFlame(Gear.Smoke) && !GearBook.NeedsFlame(Gear.Lighter), "what needs the lighter");
 

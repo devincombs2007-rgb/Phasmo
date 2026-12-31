@@ -9,7 +9,7 @@ namespace Phasmo
     /// <summary>The newer gear: nerve pills, the lighter, photographs, and the sensors you leave behind.</summary>
     public partial class Match
     {
-        public PhotoBook Album = new PhotoBook(); public VanStation Station; readonly Dictionary<int, float> motionCool = new Dictionary<int, float>(); float shotAt = -9;
+        public PhotoBook Album = new PhotoBook(); public VanStation Station; readonly Dictionary<int, float> motionCool = new Dictionary<int, float>(); float shotAt = -9; readonly List<Fx> shots = new List<Fx>();
         public bool HasFlame(int holder) => Items.Any(i => i.Kind == Gear.Lighter && i.Holder == holder);
 
         /// <summary>Host: someone used a piece of the newer gear. True when there is nothing more to do.</summary>
@@ -59,13 +59,18 @@ namespace Phasmo
         {
             if (Album.Left <= 0 || Clock - shotAt < .4f || !Items.Any(i => i.Kind == Gear.Photo && i.Holder == from) || f.S == null) return; shotAt = Clock;
             var q = f.S.Split('|'); if (q.Length != 2) return; if (f.A == (int)Subject.Ghost && f.B > 0) Goals?.Did("photo", from);
-            f.S = q[0] + "|" + q[1] + "|" + from; Emit(f);
+            f.S = q[0] + "|" + q[1] + "|" + from; shots.Add(f); Emit(f);
+        }
+        /// <summary>The prints taken before this player arrived. Developed quietly, and never with the ghost added.</summary>
+        void CatchUpGear(int to)
+        {
+            foreach (var shot in shots) { var f = shot; var q = f.S.Split('|'); f.S = q[0] + "|0|" + q[2] + "|old"; Net.Send(Pack(f), true, to); }
         }
 
         void ApplyShot(Fx f)
         {
-            var q = f.S.Split('|'); if (q.Length != 3 || !int.TryParse(q[2], out int from) || !Album.Add((Subject)f.A, f.B, from, out var shot)) return;
-            if (Station) Station.Develop(shot, new Vector3(f.X, f.Y, f.Z), Quaternion.Euler(Num(q[0]), f.W, 0), q[1] == "1", from == MeId);
+            var q = f.S.Split('|'); if (q.Length < 3 || !int.TryParse(q[2], out int from) || !Album.Add((Subject)f.A, f.B, from, out var shot)) return; bool old = q.Length > 3;
+            if (Station) Station.Develop(shot, new Vector3(f.X, f.Y, f.Z), Quaternion.Euler(Num(q[0]), f.W, 0), q[1] == "1", !old && from == MeId, old);
         }
 
         void ApplyGadget(Fx f)

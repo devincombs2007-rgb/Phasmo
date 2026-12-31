@@ -125,14 +125,14 @@ namespace Phasmo
         }
 
         // ---------- photographs ----------
-        public void Develop(PhotoBook.Shot shot, Vector3 pos, Quaternion rot, bool caught, bool mine)
+        public void Develop(PhotoBook.Shot shot, Vector3 pos, Quaternion rot, bool caught, bool mine, bool quiet = false)
         {
             var p = new Picture { Tex = new RenderTexture(360, 240, 24), Pos = pos, Rot = rot, Caught = caught, Shot = shot };
             p.Mat = new Material(Art.Mat("fx_screen")); p.Mat.SetTexture("_UnlitColorMap", p.Tex); owned.Add(p.Mat); owned.Add(p.Tex);
             int n = pictures.Count; pictures.Add(p); develop.Enqueue(p); if (mine) { print = p; printT = 4.5f; }
             var at = new Vector3(-.62f + .31f * (n % 5), 1.85f - .175f * (n / 5), -2.14f);
             Fit(Props.Box(van, "paper", .222f, .162f, .004f, .001f, at + new Vector3(0, -.006f, .006f))); Screen(at, .21f, .14f, p.Mat);
-            Art.Play("latch", pos, .7f, 9, 1.7f); Art.Play("page", van.TransformPoint(at), .4f, 6, 1.4f);
+            if (!quiet) { Art.Play("latch", pos, .7f, 9, 1.7f); Art.Play("page", van.TransformPoint(at), .4f, 6, 1.4f); }
         }
 
         void Update()

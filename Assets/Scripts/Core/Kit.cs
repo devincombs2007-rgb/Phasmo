@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 
 namespace Phasmo.Core
 {
@@ -23,16 +22,18 @@ namespace Phasmo.Core
         public static bool StaysWhenSpent(Gear g) => g == Gear.Book || g == Gear.Salt || g == Gear.Smoke || g == Gear.Ward || g == Gear.Pills;
         public const float PillsGive = 35;
 
-        /// <summary>What the van is stocked with. Everyone builds the same list, so item numbers match.</summary>
-        public static Gear[] Loadout(int players)
+        /// <summary>
+        /// What the van is stocked with. Item numbers go over the network, so the list never depends on the head
+        /// count: someone who joins halfway must build exactly the same one.
+        /// </summary>
+        public static Gear[] Loadout()
         {
-            var l = new List<Gear> {
+            return new[] {
                 Gear.Emf, Gear.Thermometer, Gear.Radio, Gear.Uv, Gear.Camcorder, Gear.Book, Gear.Photo,
                 Gear.Lighter, Gear.Lighter, Gear.Candle, Gear.Candle, Gear.Candle,
                 Gear.Salt, Gear.Salt, Gear.Smoke, Gear.Smoke, Gear.Ward, Gear.Ward,
-                Gear.Motion, Gear.Motion, Gear.Listener, Gear.Listener, Gear.Tripod, Gear.Tripod };
-            for (int i = 0; i < Math.Max(2, players); i++) l.Add(Gear.Pills);
-            return l.ToArray();
+                Gear.Motion, Gear.Motion, Gear.Listener, Gear.Listener, Gear.Tripod, Gear.Tripod,
+                Gear.Pills, Gear.Pills, Gear.Pills, Gear.Pills };
         }
     }
 }
