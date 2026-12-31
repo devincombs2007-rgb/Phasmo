@@ -44,7 +44,7 @@ namespace Phasmo
             Notice(m); me.Pos = transform.position; me.Yaw = Yaw; me.Pitch = pitch; me.Noise = Loud; me.Crouch = crouch; me.Run = !crouch && body.velocity.magnitude > 2.6f; me.Torch = Torch.enabled; me.Hidden = Hiding >= 0 || Tucked(m); me.Held = Held;
         }
         /// <summary>Crouched right behind big furniture with your light off also counts as hiding, as long as it can't see you.</summary>
-        bool Tucked(Match m) => crouch && !TorchOn && Hiding < 0 && !Dead && m.Ghost && Physics.Linecast(m.Ghost.transform.position + Vector3.up * 1.7f, Head, 1 << World.SolidLayer, QueryTriggerInteraction.Ignore);
+        bool Tucked(Match m) => m.Hunting && crouch && !TorchOn && Hiding < 0 && !Dead && m.Ghost && Physics.Linecast(m.Ghost.transform.position + Vector3.up * 1.7f, Head, 1 << World.SolidLayer, QueryTriggerInteraction.Ignore);
 
         /// <summary>Counts what you actually saw or measured toward the side jobs.</summary>
         void Notice(Match m)
@@ -52,9 +52,9 @@ namespace Phasmo
             if (Dead || Held < 0 || Held >= m.Items.Count || !m.Ghost) return; var i = m.Items[Held]; if (!i.On) return; var g = m.Ghost.transform.position + Vector3.up * 1.4f; bool wild = m.Hunting && Vector3.Distance(g, Head) < 9;
             switch (i.Kind)
             {
-                case Gear.Camcorder: bool aim = Vector3.Angle(Cam.transform.forward, g - Head) < 26 && Vector3.Distance(g, Head) < 13 && !Physics.Linecast(Head, g, 1 << World.SolidLayer, QueryTriggerInteraction.Ignore); if (aim && m.Ghost.Seen) m.Did("film"); if (m.Ghost.OrbSeen(Head, Cam.transform.forward)) m.Did("lights"); break;
-                case Gear.Emf: if (!wild && i.View.EmfNow == 5) m.Did("emf5"); break; case Gear.Thermometer: if (i.View.TempNow < 0) m.Did("freezing"); break;
-                case Gear.Uv: foreach (var k in m.Prints) if (k.Value > Time.time && k.Key >= 0 && World.I.Doors[k.Key].Pivot && Vector3.Distance(World.I.Doors[k.Key].Pivot.position + Vector3.up, Head) < 2.6f && Vector3.Angle(Cam.transform.forward, World.I.Doors[k.Key].Pivot.position + Vector3.up - Head) < 45) m.Did("uv"); break;
+                case Gear.Camcorder: bool aim = Vector3.Angle(Cam.transform.forward, g - Head) < 26 && Vector3.Distance(g, Head) < m.Reach(CareerTool.Camcorder) && !Physics.Linecast(Head, g, 1 << World.SolidLayer, QueryTriggerInteraction.Ignore); if (aim && m.Ghost.Seen) m.Did("film"); if (m.Ghost.OrbSeen(Head, Cam.transform.forward)) m.Did("lights"); break;
+                case Gear.Emf: if (!wild && i.View.EmfNow == 5) m.Did("emf5"); break; case Gear.Thermometer: if (i.View.TempNow < 0 && m.Me.Inside) m.Did("freezing"); break;
+                case Gear.Uv: foreach (var k in m.Prints) if (k.Value > Time.time && k.Key >= 0 && World.I.Doors[k.Key].Pivot && Vector3.Distance(World.I.Doors[k.Key].Pivot.position + Vector3.up, Head) < m.Reach(CareerTool.Uv) && Vector3.Angle(Cam.transform.forward, World.I.Doors[k.Key].Pivot.position + Vector3.up - Head) < 45) m.Did("uv"); break;
             }
         }
 
@@ -62,7 +62,10 @@ namespace Phasmo
         {
             if (Hiding >= 0) { var h = World.I.Hides[Hiding]; transform.position = Vector3.Lerp(transform.position, h.Inside, dt * 8); hideT += dt; if (free && hideT > .5f && Pad.Interact) { m.Do(new Fx { K = Msg.Hide, A = Hiding }); Place2(h.Out); Hiding = -1; hideT = 0; } return; }
             hideT += dt; var mv = free ? Pad.Move : Vector2.zero; if (free && Pad.Crouch) crouch = !crouch; if (Prefs.S.RunToggle) { if (free && Pad.RunPress) running = !running; if (mv.y <= .3f) running = false; } bool run = free && (Prefs.S.RunToggle ? running : Pad.Run) && mv.y > .3f && stamina > .1f && !crouch; stamina = Mathf.Clamp(stamina + (run ? -dt : dt * .6f), 0, 5); float sp = Dead ? 3.2f : crouch ? .95f : run ? 3.1f : 1.65f;
-            body.height = crouch ? 1.05f : 1.7f; body.center = new Vector3(0, body.height / 2 + .02f, 0); fall = body.isGrounded ? -1 : fall - 12 * dt; go = Vector3.MoveTowards(go, (transform.right * mv.x + transform.forward * mv.y) * sp, dt * (mv.sqrMagnitude > .01f ? 11 : 15)); body.Move(go * dt + Vector3.up * fall * dt); if (transform.position.y < -6) Place2(World.I.VanSpot + Vector3.up);
+            body.height = crouch ? 1.05f : 1.7f; body.center = new Vector3(0, body.height / 2 + .02f, 0); fall = body.isGrounded ? -1 : fall - 12 * dt; go = Vector3.MoveTowards(go, (transform.right * mv.x + transform.forward * mv.y) * sp, dt * (mv.sqrMagnitude > .01f ? 11 : 15));
+            // The dead can't work a door handle, so doors and walls stop meaning anything to them.
+            if (Dead) { body.enabled = false; var q = transform.position + go * dt; transform.position = new Vector3(Mathf.Clamp(q.x, -20, 20), Mathf.MoveTowards(q.y, 0, dt), Mathf.Clamp(q.z, -30, 16)); return; }
+            body.Move(go * dt + Vector3.up * fall * dt); if (transform.position.y < -6) Place2(World.I.VanSpot + Vector3.up);
             step += new Vector2(body.velocity.x, body.velocity.z).magnitude * dt; if (step > (run ? 1.15f : .78f)) { step = 0; if (!Dead) Art.Play(Homestead.Step(transform.position), transform.position, crouch ? .07f : run ? .5f : .24f, 6, Random.Range(.9f, 1.1f)); }
         }
         void Place2(Vector3 p) { body.enabled = false; transform.position = p; body.enabled = true; }
@@ -119,14 +122,14 @@ namespace Phasmo
         void TorchLight(float dt, Match m, Mate me)
         {
             float g = m.Ghost ? Vector3.Distance(m.Ghost.transform.position, transform.position) : 99; bool bad = m.Hunting && g < 9 || Haunting.I.TorchSick > 0; torchJitter = bad ? (Mathf.PerlinNoise(Time.time * 21, 3) > .5f ? 1 : .06f) : 1; var i = Held >= 0 && Held < m.Items.Count ? m.Items[Held] : null; bool cam = i != null && i.Kind == Gear.Camcorder && i.On, uv = i != null && i.Kind == Gear.Uv && i.On; App.I.NightVision = cam && !Dead;
-            Torch.enabled = TorchOn && !Dead && !cam && !uv && Hiding < 0; Gfx.Power(Torch, 34 * torchJitter); Torch.transform.localRotation = Quaternion.Slerp(Torch.transform.localRotation, Quaternion.Euler(1 + sway.y * 3, -1.5f + sway.x * 3, 0), dt * 8);
+            Torch.enabled = TorchOn && !Dead && !cam && !uv && Hiding < 0 && !m.Smothered; Gfx.Power(Torch, 34 * torchJitter); Torch.transform.localRotation = Quaternion.Slerp(Torch.transform.localRotation, Quaternion.Euler(1 + sway.y * 3, -1.5f + sway.x * 3, 0), dt * 8);
         }
         void HoldItem(float dt, Match m)
         {
             sway = Vector3.Lerp(sway, Vector3.ClampMagnitude(new Vector3(-Pad.Look(1).x, -Pad.Look(1).y) * .1f, 1), dt * 7); bool any = false; if (shown != Held) { shown = Held; equip = 0; } equip = Mathf.MoveTowards(equip, 1, dt * 3.4f); press = Mathf.MoveTowards(press, 0, dt * 5); float low = (1 - equip) * (1 - equip); var kick = new Vector3(0, -.24f * low + .006f * Mathf.Sin(press * Mathf.PI), .035f * Mathf.Sin(press * Mathf.PI)); foreach (var i in m.Items) { if (i.Holder != m.MeId) continue; bool show = i.Id == Held && !Dead && Hiding < 0; i.View.Show(show); if (!show) { i.View.transform.position = transform.position + Vector3.up; continue; } var t = i.View.transform; i.View.HoldPose(out var p, out var r); t.position = Cam.transform.TransformPoint(p + kick + sway * .02f + new Vector3(Mathf.Sin(bob * 2.1f) * .006f, Mathf.Abs(Mathf.Sin(bob * 2.1f)) * -.006f, 0) * Prefs.S.Bob); t.rotation = Cam.transform.rotation * r; any = true; glove.transform.position = t.position + Cam.transform.rotation * i.View.Grip; glove.transform.rotation = Cam.transform.rotation; }
             glove.SetActive(any);
         }
-        public void Die() { if (Dead) return; Dead = true; Hiding = -1; Shake = 1; Pad.Rumble(1, 1, 1.2f); Art.Play("kill", Head, 1, 20, 1, true); App.I.Killed(); Held = wanted = -1; }
+        public void Die() { if (Dead) return; Dead = true; if (Hiding >= 0 && Hiding < World.I.Hides.Count) Place2(World.I.Hides[Hiding].Out); Hiding = -1; Shake = 1; Pad.Rumble(1, 1, 1.2f); Art.Play("kill", Head, 1, 20, 1, true); App.I.Killed(); Held = wanted = -1; }
     }
 
     /// <summary>A piece of ghost-hunting gear, in the world or in someone's hand.</summary>
@@ -134,7 +137,7 @@ namespace Phasmo
     {
         Item it; Renderer rend; Light glow; AudioSource loop; TextMesh text; Transform needle; float beepT, puff, swing; Cloud smoke; GameObject flame, led, idle; Transform head, legs; float askT, tripT, blipT, falling = 1; Vector3 fallFrom, fallTo; static readonly string[] Models = { "emf", "thermometer", "radio", "uvlight", "camcorder", "book", "candle", "salt", "smoke", "ward" }; public int EmfNow; public float TempNow = 15; /// <summary>Carried but not in the hand: it gives off no light.</summary>
         public bool Stowed; string answer = ""; float answerT; /// <summary>The word it just said, on the spirit radio's own screen.</summary>
-        public void Answer(string w) { answer = w.ToUpperInvariant(); answerT = 5; askT = 0; }
+        public void Answer(string w) { answer = w.ToUpperInvariant(); answerT = Match.I ? Match.I.Reach(CareerTool.Radio) : 5; askT = 0; }
         /// <summary>A question was asked within earshot of this spirit radio.</summary>
         public void Listen() { askT = 2.8f; answerT = 0; }
         /// <summary>A motion sensor saw something.</summary>
@@ -163,17 +166,17 @@ namespace Phasmo
         public Vector3 Grip { get { switch (it.Kind) { case Gear.Emf: return new Vector3(.034f, -.075f, -.045f); case Gear.Thermometer: return new Vector3(0, -.035f, -.045f); case Gear.Radio: return new Vector3(.045f, -.065f, -.04f); case Gear.Book: return new Vector3(.02f, -.02f, -.07f); case Gear.Camcorder: return new Vector3(.03f, .0f, -.02f); case Gear.Uv: return new Vector3(0, 0, -.045f); case Gear.Ward: return new Vector3(0, -.12f, 0); case Gear.Candle: return new Vector3(0, .01f, 0); case Gear.Photo: return new Vector3(.058f, -.025f, -.015f); case Gear.Lighter: return new Vector3(0, -.015f, 0); case Gear.Tripod: return new Vector3(.03f, 0, -.02f); case Gear.Motion: return new Vector3(.02f, -.035f, -.02f); case Gear.Listener: return new Vector3(0, .02f, 0); default: return new Vector3(0, -.01f, 0); } } }
         public void HoldPose(out Vector3 p, out Quaternion r)
         {
-p = new Vector3(.16f, -.14f, .42f); r = Quaternion.identity; switch (it.Kind) { case Gear.Emf: p.y = -.11f; r = Quaternion.Euler(-52, 0, 0); break; case Gear.Thermometer: p = new Vector3(.15f, -.12f, .40f); break; case Gear.Radio: p = new Vector3(.16f, -.13f, .44f); r = Quaternion.Euler(-60, 0, 0); break; case Gear.Book: p = new Vector3(.13f, -.19f, .44f); r = Quaternion.Euler(-30, 0, 0); break; case Gear.Camcorder: p = new Vector3(.20f, -.15f, .42f); break; case Gear.Ward: p = new Vector3(.16f, -.06f, .44f); break; case Gear.Candle: case Gear.Salt: case Gear.Smoke: p = new Vector3(.16f, -.17f, .42f); break; case Gear.Photo: p = new Vector3(.13f, -.11f, .36f); break; case Gear.Lighter: p = new Vector3(.14f, -.13f, .34f); break; case Gear.Pills: p = new Vector3(.14f, -.15f, .36f); break; case Gear.Motion: p = new Vector3(.15f, -.13f, .40f); r = Quaternion.Euler(-12, 0, 0); break; case Gear.Listener: p = new Vector3(.16f, -.19f, .42f); break; case Gear.Tripod: p = new Vector3(.20f, -.17f, .44f); break; }
+p = new Vector3(.16f, -.14f, .42f); r = Quaternion.identity; switch (it.Kind) { case Gear.Emf: p.y = -.11f; r = Quaternion.Euler(-52, 0, 0); break; case Gear.Thermometer: p = new Vector3(.15f, -.12f, .40f); break; case Gear.Radio: p = new Vector3(.16f, -.13f, .44f); r = Quaternion.Euler(-60, 0, 0); break; case Gear.Book: p = new Vector3(.13f, -.19f, .44f); r = Quaternion.Euler(-30, 0, 0); break; case Gear.Camcorder: p = new Vector3(.20f, -.15f, .42f); break; case Gear.Ward: p = new Vector3(.16f, -.06f, .44f); break; case Gear.Candle: case Gear.Salt: case Gear.Smoke: p = new Vector3(.16f, -.17f, .42f); break; case Gear.Photo: p = new Vector3(.13f, -.11f, .36f); break; case Gear.Lighter: p = new Vector3(.14f, -.13f, .34f); break; case Gear.Pills: p = new Vector3(.14f, -.15f, .36f); break; case Gear.Motion: p = new Vector3(.15f, -.13f, .40f); r = Quaternion.Euler(-12, 0, 0); break; case Gear.Listener: p = new Vector3(.16f, -.19f, .42f); break; case Gear.Tripod: p = new Vector3(.20f, -.17f, .44f); break; case Gear.Spike: p = new Vector3(.15f, -.11f, .40f); r = Quaternion.Euler(-35, 0, 0); break; case Gear.Gourd: p = new Vector3(.16f, -.21f, .42f); break; }
         }
-        float Rest => it.Kind switch { Gear.Camcorder => .08f, Gear.Emf => .026f, Gear.Radio => .03f, Gear.Uv => .03f, Gear.Thermometer => .09f, Gear.Ward => .02f, Gear.Smoke => .02f, Gear.Photo => .045f, Gear.Lighter => .029f, Gear.Motion => .029f, Gear.Tripod => it.On ? 0 : .09f, _ => 0 };
+        float Rest => GearBook.IsKeepsake(it.Kind) ? Keepsakes.Rest(it.Kind) : it.Kind switch { Gear.Camcorder => .08f, Gear.Emf => .026f, Gear.Radio => .03f, Gear.Uv => .03f, Gear.Thermometer => .09f, Gear.Ward => .02f, Gear.Smoke => .02f, Gear.Photo => .045f, Gear.Lighter => .029f, Gear.Motion => .029f, Gear.Tripod => it.On ? 0 : .09f, _ => 0 };
         public void Changed(int old, bool was)
         {
             bool held = it.Holder >= 0, gone = it.Kind == Gear.Pills && it.Spent; var box = GetComponent<BoxCollider>(); box.enabled = !held && !gone; bool mine = held && Match.I != null && it.Holder == Match.I.MeId; foreach (var q in GetComponentsInChildren<Renderer>(true)) Gfx.InHand(q, mine); Show(!gone);
             bool stand = it.Kind == Gear.Tripod && !held && it.On; if (legs) { legs.gameObject.SetActive(stand); head.localPosition = stand ? Vector3.up * 1.09f : Vector3.zero; box.center = stand ? Vector3.up * 1.08f : Vector3.zero; }
-            if (held) falling = 1;
+            if (held) falling = 1; if (held && it.Kind == Gear.Spike) Keepsakes.Pose(transform, false);
             else
             {
-                var from = transform.position; transform.position = it.Pos + Vector3.up * Rest; transform.rotation = Quaternion.Euler(it.Kind == Gear.Ward || it.Kind == Gear.Smoke ? 90 : 0, it.Yaw, 0);
+                var from = transform.position; transform.position = it.Pos + Vector3.up * Rest; transform.rotation = Quaternion.Euler(it.Kind == Gear.Ward || it.Kind == Gear.Smoke ? 90 : 0, it.Yaw, 0); if (it.Kind == Gear.Spike) { Keepsakes.Pose(transform, it.Spent); if (it.Spent) transform.position = it.Pos + Vector3.up * .02f; }
                 // It leaves your hand and lands, instead of jumping to the floor.
                 if (old >= 0 && !gone && !stand && !(it.Kind == Gear.Salt && it.Spent) && Vector3.Distance(from, transform.position) < 3) { fallFrom = from; fallTo = transform.position; falling = 0; transform.position = from; }
             }
@@ -195,7 +198,7 @@ p = new Vector3(.16f, -.14f, .42f); r = Quaternion.identity; switch (it.Kind) { 
             switch (it.Kind)
             {
                 case Gear.Emf: int e = it.On ? wild ? Random.Range(1, 5) : g.Emf(here) : 0; EmfNow = e; for (int k = 0; k < 5; k++) leds[k].SetActive(k < e); swing = Mathf.Lerp(swing, it.On ? e * 18 - 45 + Mathf.PerlinNoise(Time.time * 9, it.Id) * 5 : -52, dt * 9); needle.localRotation = Quaternion.Euler(0, swing, 0); beepT -= dt; if (e > 1 && beepT <= 0) { beepT = .62f - e * .1f; Art.Play("beep" + e, here, .45f, 7); } break;
-                case Gear.Thermometer: if (it.On) TempNow = Mathf.Lerp(TempNow, g.Temperature(here) + Mathf.Sin(Time.time * .7f) * .5f, dt * .5f); text.text = it.On ? (TempNow * 1.8f + 32).ToString("0") + "°F" : ""; if (it.On && wild && Mathf.PerlinNoise(Time.time * 11, it.Id) > .55f) text.text = "--"; text.color = TempNow < 0 ? new Color(.5f, .8f, 1) : new Color(.55f, 1, .62f); break;
+                case Gear.Thermometer: if (it.On) TempNow = Mathf.Lerp(TempNow, g.Temperature(here) + Mathf.Sin(Time.time * .7f) * .5f, dt * m.Reach(CareerTool.Thermometer)); text.text = it.On ? (TempNow * 1.8f + 32).ToString("0") + "°F" : ""; if (it.On && wild && Mathf.PerlinNoise(Time.time * 11, it.Id) > .55f) text.text = "--"; text.color = TempNow < 0 ? new Color(.5f, .8f, 1) : new Color(.55f, 1, .62f); break;
                 case Gear.Radio: answerT -= dt; askT -= dt; text.text = !it.On ? "" : wild ? "- - -\nNO SIGNAL" : answerT > 0 ? (Mathf.Repeat(answerT, .5f) > .1f ? answer : "") : askT > 1.1f ? "LISTENING\n" + "......".Substring(0, 1 + (int)Mathf.Repeat(Time.time * 6, 6)) : askT > 0 ? "NO ANSWER" : "SCAN  " + (87.5f + Mathf.Repeat(Time.time * 3.1f, 20)).ToString("0.0") + "\n" + "|||||||||||||".Substring(0, 1 + (int)(Mathf.PerlinNoise(Time.time * 6, 2) * 12)); text.color = answerT > 0 ? new Color(1, .35f, .25f) : new Color(.55f, 1, .62f); if (loop) loop.volume = (wild ? .55f : answerT > 0 ? .12f : askT > 1.1f ? .5f : .3f) * Mix.Gain(Cue.Tool); break;
                 case Gear.Candle: if (it.On) { float f = Mathf.PerlinNoise(Time.time * 6, it.Id); Gfx.Power(glow, 1.25f + f * .8f - (wild ? .8f : 0)); flame.transform.localScale = new Vector3(.009f, .026f + f * .012f, .009f); } break;
                 case Gear.Smoke: if (puff > 0 && (puff -= dt) <= 0) smoke.Stop(); break;

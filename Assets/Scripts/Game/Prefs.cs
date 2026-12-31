@@ -29,7 +29,7 @@ namespace Phasmo
         public static void Sound(string clip, Vector3 at, float range, bool flat)
         {
             if (Prefs.S.Subtitles == 0 || App.I == null || !App.I.Cam) return;
-            if (flat && clip != "riser" && clip != "scream") return;   // the rest of the flat sounds are menus and stingers
+            if (flat && clip != "riser" && clip != "scream" && !clip.StartsWith("amb_thunder")) return;   // the rest of the flat sounds are menus and stingers
             var text = CaptionText.For(clip, Mix.Private, out bool voice); if (text == null || !voice && Prefs.S.Subtitles < 2) return;
             string side = "";
             if (!flat)

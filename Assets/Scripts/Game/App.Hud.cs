@@ -81,7 +81,7 @@ namespace Phasmo
         void DrawPlay()
         {
             var me = match ? match.Me : null; if (me == null) return; var p = Player.I; var v = VoiceChat.I;
-            if (!me.Alive) { float a = dieT < DeathScene.Length ? 0 : dieT < 3.2f ? 1 : Mathf.Clamp01(1 - (dieT - 3.2f) / 2.5f); /* its face first, then the dark */ if (a > 0) Ui.Box(-400, -200, 2720, 1480, new Color(.03f, 0, 0, a)); if (dieT > DeathScene.Length + .2f && dieT < 5.4f) Ui.Centre("You're one of them now.", 540, 60, new Color(.72f, .09f, .06f, a)); if (dieT > 5) Ui.Centre("Only the dead can hear you.", 1030, 28, Ui.Dim); }
+            if (!me.Alive) { float a = dieT < (match.Terms.DeathCam ? DeathScene.Length : .15f) ? 0 : dieT < 3.2f ? 1 : Mathf.Clamp01(1 - (dieT - 3.2f) / 2.5f); /* its face first, then the dark */ if (a > 0) Ui.Box(-400, -200, 2720, 1480, new Color(.03f, 0, 0, a)); if (dieT > DeathScene.Length + .2f && dieT < 5.4f) Ui.Centre("You're one of them now.", 540, 60, new Color(.72f, .09f, .06f, a)); if (dieT > 5) Ui.Centre("Only the dead can hear you.", 1030, 28, Ui.Dim); }
             if (NightVision) NightFrame();
             bool clear = !Busy;
             if (clear && me.Alive) Aim(p, v);
@@ -145,6 +145,7 @@ namespace Phasmo
         {
             if (it.Spent) return "used up";
             if (it.On) return it.Kind == Gear.Candle || it.Kind == Gear.Lighter ? "lit" : "on";
+            if (GearBook.IsKeepsake(it.Kind)) return "costs " + Cursed.Rule((CursedItem)(it.Kind - Gear.Plumb)).Cost + " nerve";
             switch (it.Kind)
             {
                 case Gear.Photo: return m.Album.Left + " shots left";
@@ -234,7 +235,8 @@ namespace Phasmo
         {
             Ink("The call", 310, 128, 500, 34, Ui.Ink);
             float y = Ui.Para(match.Case.Briefing, 310, 184, 600, 25, Ui.Ink, null, false) + 30;
-            Ink("On the machine", 310, y, 500, 24, Ui.Red); Ui.Para(match.Case.Phone, 310, y + 38, 600, 30, Ui.Ink, Hand, false);
+            Ink("On the machine", 310, y, 500, 24, Ui.Red); y = Ui.Para(match.Case.Phone, 310, y + 38, 600, 30, Ui.Ink, Hand, false) + 30;
+            if (match.Dispatch.Length > 0 && y < 860) { Ink("From the office", 310, y, 500, 24, Ui.Red); Ui.Para(match.Dispatch, 310, y + 38, 600, 24, Ui.Ink, null, false); }
             Ink("Side jobs", 1010, 128, 500, 34, Ui.Ink); y = 188;
             if (match.Goals != null) foreach (var q in match.Goals.List)
             {
@@ -250,7 +252,8 @@ namespace Phasmo
                 else { Ui.Box(1330, y + 16, 210, 12, Shade); Ui.Box(1330, y + 16, 2.1f * Mathf.Clamp(m.Sanity, 0, 100), 12, m.Sanity < 40 ? Ui.Red : Ui.Ink); Ink(Mathf.RoundToInt(m.Sanity) + "%", 1550, y + 6, 90, 24, Ui.Pencil); }
                 y += 62;
             }
-            Ink(Rules.All[match.Difficulty].Name + ", " + TimeSpan.FromSeconds(match.Clock).ToString(@"mm\:ss") + " on site", 1010, 940, 620, 24, Ui.Pencil);
+            int held = match.Terms.HiddenEvidence; if (held > 0) Ink(held == 1 ? "It's keeping one sign to itself." : "It's keeping two signs to itself.", 1010, 890, 620, 26, Ui.Red);
+            Ink(match.Terms.Name + ", " + JobSetup.Name(match.Sky).ToLowerInvariant() + ", " + TimeSpan.FromSeconds(match.Clock).ToString(@"mm\:ss") + " on site", 1010, 940, 620, 24, Ui.Pencil);
         }
         void NotesPage()
         {
@@ -260,7 +263,9 @@ namespace Phasmo
                 float y = 200 + i * 76; if (notePick == i) Ui.Box(296, y - 10, 620, 62, Shade);
                 Ink(notesRead.Contains(i) ? NoteNames[i] : "not found yet", 312, y, 580, 30, notesRead.Contains(i) ? Ui.Ink : Struck);
             }
-            if (notesRead.Contains(notePick) && notePick < match.Case.Notes.Count) Ui.Para(match.Case.Notes[notePick], 1010, 180, 600, 38, Ui.Ink, Hand, false);
+            if (!notesRead.Contains(notePick) || notePick >= match.Case.Notes.Count) return;
+            float end = Ui.Para(match.Case.Notes[notePick], 1010, 180, 600, 38, Ui.Ink, Hand, false) + 40; var scrawled = match.Margins[notePick % match.Margins.Length];
+            if (!string.IsNullOrEmpty(scrawled) && end < 840) { Ink("Pencilled in the margin", 1010, end, 600, 22, Ui.Red); Ui.Para(scrawled, 1010, end + 34, 600, 28, Ui.Pencil, Hand, false); }
         }
     }
 }

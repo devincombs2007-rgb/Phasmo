@@ -38,7 +38,7 @@ namespace Phasmo.Core
         void BeginHunt(Senses s)
         {
             Mood = Mood.Hunting; modeTime = Rules.HuntLength; repath = seenFor = 0; lostFor = 9; path.Clear(); step = 0; salted.Clear(); toCheck.Clear(); forced.Clear(); seenAt.Clear(); wasHidden.Clear(); lureLife = 0; checking = watched = -1; Chasing = -1;
-            Stalking = Stalk.Rising; stateT = RiseTime; shriekT = Rnd(4, 7); blinkT = Rnd(7, 12); callT = Rnd(6, 10);
+            Stalking = Stalk.Rising; stateT = RiseTime; lingered = provoked = false; shriekT = Rnd(4, 7); blinkT = Rnd(7, 12); callT = Rnd(6, 10);
             var c = Closest(s, Pos); lastSeen = c != null && P.Dist(c.At, Pos) < 7 ? c.At : InRoom(Lair); if (c != null && P.Dist(c.At, Pos) < 7) lostFor = 0;
             foreach (var q in s.Living) if (q.Hidden) wasHidden.Add(q.Id);
             Emit(Act.StartHunt, Pos);
@@ -46,7 +46,7 @@ namespace Phasmo.Core
         void EndHunt(Senses s)
         {
             foreach (var q in s.Living) { int h = SpotOf(q); if (h >= 0) remembered.Add(h); }   // it will remember where you were
-            Mood = Mood.Resting; modeTime = 12; cooldown = 28; Chasing = -1; Anger *= .5f; Pos = InRoom(Lair); path.Clear(); step = 0; Emit(Act.EndHunt, Pos); StartPacing();
+            Mood = Mood.Resting; modeTime = 12; cooldown = 28; Chasing = -1; Anger *= .5f; Pos = InRoom(Lair); path.Clear(); step = 0; Emit(Act.EndHunt, Pos); Aftermath();
         }
         /// <summary>Smoke or salt: it can't see, hear or hurt for a while.</summary>
         void Blind(float time) { repel = Math.Max(repel, time); path.Clear(); step = 0; toCheck.Clear(); checking = -1; if (Stalking != Stalk.Rising && Stalking != Stalk.Feeding) Stalking = Stalk.Searching; }
@@ -59,7 +59,7 @@ namespace Phasmo.Core
             if (Stalking == Stalk.Rising) { var n = Closest(s, Pos); if (n != null) Face(n.At); if (stateT <= 0) Stalking = lostFor < 3.5f ? Stalk.Chasing : Stalk.Searching; return; }
 
             bool view = false, heard = false; var prey = repel <= 0 ? Perceive(dt, s, out view, out heard) : null;
-            if (repel <= 0) WatchHiding(s);
+            if (repel <= 0) { WatchHiding(s); CarryToHiding(prey); }
             if (prey != null) { Chasing = prey.Id; lastSeen = prey.At; lostFor = 0; } else { lostFor += dt; if (lostFor > 3.5f) Chasing = -1; }
             seenFor = view ? Math.Min(13, seenFor + dt) : Math.Max(0, seenFor - dt * 2);
             Habits(dt, s, view);
@@ -103,7 +103,7 @@ namespace Phasmo.Core
             float sp = view ? Type.SightSpeed + (Is("Crooked Man") ? 0 : seenFor * .05f) : Type.Speed; if (Is("Coal Man") && !s.PowerOn) sp *= 1.4f;
             if (Is("Drowned")) { var r = house.RoomAt(Pos.x, Pos.z)?.name; if (r != null && wet.Contains(r)) sp *= 1.5f; }
             if (Blocked(s)) return;
-            var was = Pos; Follow(dt, sp * (repel > 0 ? .6f : 1)); if (Is("Drowned")) Trail(P.Dist(was, Pos), .7f);
+            var was = Pos; Follow(dt, sp * SpeedScale * (repel > 0 ? .6f : 1)); if (Is("Drowned")) Trail(P.Dist(was, Pos), .7f);
             Salt(s);
             Contact(s, prey, heard);
         }
@@ -118,8 +118,8 @@ namespace Phasmo.Core
                 float eyes = Is("Listener") ? 3 : q.Torch || q.RoomLit ? 20 : q.Low ? 5 : 8;
                 bool clear = d < 20 && Nav.Sees(Pos, q.At, s.Closed);
                 bool v = !q.Hidden && d < eyes && clear;
-                bool h = q.Noise > (hark ? Whisper : Talk) && d < Type.Hear * (.6f + q.Noise) * (clear ? 1 : .7f) || q.Gear && SpotOf(q) < 0 && d < (clear ? 6 : 4) ||   // climbing in puts your gear away: you can't switch it off in there
-                     q.Hidden && Is("Hollow Child") && SpotOf(q) < 0 && d < 2.2f && rng.NextDouble() < dt * .3f;
+                bool h = !Hushed && (q.Noise > (hark ? Whisper : Talk) && d < Type.Hear * (.6f + q.Noise) * (clear ? 1 : .7f) || q.Gear && SpotOf(q) < 0 && d < (clear ? 6 : 4) ||   // climbing in puts your gear away: you can't switch it off in there
+                     q.Hidden && Is("Hollow Child") && SpotOf(q) < 0 && d < 2.2f && rng.NextDouble() < dt * .3f || Carried(q));
                 if (v) seenAt[q.Id] = Clock;
                 if (!v && !h) continue; float score = d + (v ? 0 : 4) + (q.Id == Chasing ? -2 : 0); if (score < best) { best = score; prey = q; view = v; heard = h; }
             }
@@ -150,11 +150,13 @@ namespace Phasmo.Core
                 return true;
             }
             Face(h.At); var q = Inside(s, checking);
-            bool given = q != null && repel <= 0 && (watched == checking || q.Noise > Whisper || Is("Hollow Child") && remembered.Contains(checking));
+            bool given = q != null && repel <= 0 && (watched == checking || Carried(q) || !Hushed && q.Noise > Whisper || Is("Hollow Child") && remembered.Contains(checking));
             if (given) { Rip(); return true; }
             if (stateT > 0) return true;
             // Sometimes it wrenches an empty one open out of spite, so the sound alone tells you nothing.
             if (q == null && Chance(30)) { Rip(); return true; }
+            // Somebody is in there holding still. Sometimes it doesn't leave: it stands and waits for you to let your breath out.
+            if (q != null && !lingered && Chance(40)) { lingered = true; checking = watched = -1; ListenFor(Rnd(2, 3.4f)); return true; }
             checking = watched = -1; Stalking = Stalk.Searching; repath = 0; return true;
         }
         void Rip() { Stalking = Stalk.Ripping; stateT = .75f; Emit(Act.Rip, spots[checking].At, checking.ToString()); }
@@ -171,7 +173,7 @@ namespace Phasmo.Core
             if (repath > 0) return; repath = .6f;
             if (repel > 0) { Go(InRoom(Lair)); return; }
             if (toCheck.Count > 0) { Check(toCheck.Dequeue()); return; }
-            if (Chance((int)(22 * Type.Listens))) { Stalking = Stalk.Listening; stateT = Rnd(2.2f, 3.6f); path.Clear(); step = 0; Emit(Act.Listen, Pos, stateT.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)); return; }
+            if (Chance((int)(22 * Type.Listens))) { ListenFor(Rnd(2.2f, 3.6f)); return; }
             // Mostly it works outward from where it last had you; sometimes it goes anywhere.
             var here = house.RoomAt(Pos.x, Pos.z); Room next; int tries = 0;
             do next = house.rooms[rng.Next(house.rooms.Length)]; while (++tries < 8 && (next == here || Chance(60) && P.Dist(new P(next.CX, next.CZ), lastSeen) > 7));
@@ -196,13 +198,13 @@ namespace Phasmo.Core
 
         void Salt(Senses s)
         {
-            for (int i = 0; i < s.Salt.Count; i++) if (P.Dist(s.Salt[i], Pos) < .5f && salted.Add(i)) { Emit(Act.SaltStep, s.Salt[i], null, Has(Evidence.Handprints)); if (Is("Haint")) { modeTime -= 12; Blind(3); } }
+            for (int i = 0; i < s.Salt.Count; i++) if (P.Dist(s.Salt[i], Pos) < Reach(CareerTool.Salt) && salted.Add(i)) { Emit(Act.SaltStep, s.Salt[i], null, Has(Evidence.Handprints)); if (Is("Haint")) { modeTime -= 12; Blind(3); } }
         }
         /// <summary>Outside a hunt it still walks through salt, now and then.</summary>
         void SaltWhileCalm(Senses s)
         {
             if (Is("Haint") || Clock < saltCalm) return;
-            for (int i = 0; i < s.Salt.Count; i++) if (P.Dist(s.Salt[i], Pos) < .45f) { saltCalm = Clock + 20; Emit(Act.SaltStep, s.Salt[i], null, Has(Evidence.Handprints)); return; }
+            for (int i = 0; i < s.Salt.Count; i++) if (P.Dist(s.Salt[i], Pos) < Reach(CareerTool.Salt) - .05f) { saltCalm = Clock + 20; Emit(Act.SaltStep, s.Salt[i], null, Has(Evidence.Handprints)); return; }
         }
 
         void Contact(Senses s, Soul prey, bool heard)
@@ -211,7 +213,7 @@ namespace Phasmo.Core
             foreach (var q in s.Living) if (q.Inside && P.Dist(q.At, Pos) < .8f && (!q.Hidden || q == prey && heard && SpotOf(q) < 0) && Nav.Sees(Pos, q.At, s.Closed)) { Face(q.At); Kill(q); break; }
         }
         /// <summary>One death ends the hunt: it stays a moment over what it did.</summary>
-        void Kill(Soul q) { q.Alive = false; Emit(Act.Kill, Pos, null, false, q.Id); Stalking = Stalk.Feeding; modeTime = Math.Min(modeTime, 3f); path.Clear(); step = 0; toCheck.Clear(); }
+        void Kill(Soul q) { q.Alive = false; Emit(Act.Kill, Pos, null, false, q.Id); Stalking = Stalk.Feeding; Fell(q); modeTime = Math.Min(modeTime, 3f); path.Clear(); step = 0; toCheck.Clear(); }
 
         /// <summary>What each kind does during a hunt that gives it away.</summary>
         void Habits(float dt, Senses s, bool view)

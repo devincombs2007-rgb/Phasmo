@@ -115,7 +115,7 @@ namespace Phasmo.Core
                     break;
                 case Act.SaltStep: Award(Goal.Salt); break;
                 case Act.CandleOut: Award(Goal.Candle); break;
-                case Act.Knock: Award(Goal.Knock); break;
+                case Act.Knock: case Act.Rap: Award(Goal.Knock); break;
                 case Act.Speak: if (e.Clue) Award(Goal.Voice); break;
                 case Act.Writing: if (e.Clue) Award(Goal.Writing); break;
             }

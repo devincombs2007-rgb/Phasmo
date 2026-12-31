@@ -8,19 +8,19 @@ namespace Phasmo
     /// <summary>What you see and hear of the ghost.</summary>
     public partial class GhostView : MonoBehaviour
     {
-        Match m; Puppet pup; Vector3 target; float yaw, moving, showFor, blink, surge; Mood mood; AudioSource breath, drone; Light rim; int surgeLevel; Vector3 surgeAt; bool woman; readonly List<GameObject> orbs = new List<GameObject>(); readonly Dictionary<int, GameObject> prints = new Dictionary<int, GameObject>(); public bool Seen => pup.Skin.enabled; float killT; string style;
+        Match m; Puppet pup; Vector3 target; float yaw, moving, showFor, blink, surge; Mood mood; AudioSource breath, drone; Light rim; int surgeLevel; Vector3 surgeAt; bool woman; readonly List<GameObject> orbs = new List<GameObject>(); readonly Dictionary<int, GameObject> prints = new Dictionary<int, GameObject>(); public bool Seen => pup.Skin.enabled; float killT; string style; AudioSource tell; float tellVol; int stride3; readonly List<PrintMark> quads = new List<PrintMark>();
         public static GhostView Create(Match m)
         {
-            Model = m.Who.Woman ? "ghost" : (Seed & 7) < 3 ? "ghostt" : "ghostm"; var p = Art.MakePuppet(Model); var g = p.gameObject.AddComponent<GhostView>(); g.m = m; g.pup = p; g.breath = Art.Loop(p.gameObject, "breath", .9f, false, 9); g.drone = Art.Loop(p.gameObject, "hunt", 0, true); g.woman = m.Who.Woman; p.Skin.enabled = false; var r = new GameObject("rim"); r.transform.SetParent(p.transform, false); r.transform.localPosition = new Vector3(0, 2.0f, .9f); g.rim = Gfx.Lamp(r, LightType.Point, new Color(.7f, .82f, 1), .20f, 2.6f, false, .2f, .3f); g.rim.enabled = false; g.style = "run";
+            Model = m.Who.Woman ? "ghost" : (Seed & 7) < 3 ? "ghostt" : "ghostm"; var p = Art.MakePuppet(Model); var g = p.gameObject.AddComponent<GhostView>(); g.m = m; g.pup = p; g.breath = Art.Loop(p.gameObject, "breath", .9f, false, 9); g.drone = Art.Loop(p.gameObject, "hunt", 0, true); g.woman = m.Who.Woman; p.Skin.enabled = false; g.Voice(p.gameObject); var r = new GameObject("rim"); r.transform.SetParent(p.transform, false); r.transform.localPosition = new Vector3(0, 2.0f, .9f); g.rim = Gfx.Lamp(r, LightType.Point, new Color(.7f, .82f, 1), .20f, 2.6f, false, .2f, .3f); g.rim.enabled = false; g.style = "run";
             for (int i = 0; i < 7; i++) { var o = GameObject.CreatePrimitive(PrimitiveType.Sphere); Destroy(o.GetComponent<Collider>()); o.transform.localScale = Vector3.one * Random.Range(.012f, .03f); o.transform.SetParent(p.transform.parent, false); o.GetComponent<Renderer>().sharedMaterial = Art.Mat("fx_orb"); o.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; g.orbs.Add(o); } return g;
         }
         void OnDestroy() { foreach (var o in orbs) if (o) Destroy(o); foreach (var p in prints.Values) if (p) Destroy(p); }
-        GhostBrain Truth => truth ?? (truth = m.Brain ?? new GhostBrain(World.I.House, World.I.Nav, Rules.All[m.Difficulty], Seed)); GhostBrain truth; public static int Seed; /// <summary>Which body it wears. Never says what kind of ghost it is.</summary>
+        GhostBrain Truth => truth ?? (truth = m.Known); GhostBrain truth; public static int Seed; /// <summary>Which body it wears. Never says what kind of ghost it is.</summary>
         public static string Model = "ghost";
         /// <summary>Which room is its own right now (the Visitor changes its mind). Cold and drifting lights follow it.</summary>
         public void InLair(int room) { var all = World.I.House.rooms; if (m.Brain == null && room < all.Length) Truth.MoveLair(all[room]); }
         public void Net(Vector3 at, float y, float mv, Mood md) { target = at; yaw = y; moving = mv; mood = md; }
-        public int Emf(Vector3 p) { if (m.Brain != null) return m.Brain.Emf(new P(p.x, p.z)); if (surge > 0) { float d = Vector2.Distance(new Vector2(p.x, p.z), new Vector2(surgeAt.x, surgeAt.z)); if (d < 3.2f) return Mathf.Clamp((int)(surgeLevel * (1.25f - d / 3.2f)), 1, surgeLevel); } return Vector2.Distance(new Vector2(p.x, p.z), new Vector2(target.x, target.z)) < 1.3f ? 1 : 0; }
+        public int Emf(Vector3 p) { if (m.Brain != null) return m.Brain.Emf(new P(p.x, p.z)); if (surge > 0) { float d = Vector2.Distance(new Vector2(p.x, p.z), new Vector2(surgeAt.x, surgeAt.z)); float reach = m.Reach(CareerTool.Emf); if (d < reach) return Mathf.Clamp((int)(surgeLevel * (1.25f - d / reach)), 1, surgeLevel); } return Vector2.Distance(new Vector2(p.x, p.z), new Vector2(target.x, target.z)) < 1.3f ? 1 : 0; }
         public float Temperature(Vector3 p) { if (m.Brain == null) Truth.Clock = Mathf.Max(Truth.Clock, m.Clock); if (m.Brain == null) Truth.Pos = new P(target.x, target.z); return Truth.Temperature(new P(p.x, p.z), World.I.Power); }
 
         System.Collections.IEnumerator Steps(Vector3 a) { var d = Quaternion.Euler(0, Random.Range(0, 360), 0) * Vector3.forward * .6f; for (int i = 0; i < 6; i++) { Art.Play("ghoststep" + Random.Range(0, 4), a + d * i * .7f, .45f, 11); yield return new WaitForSeconds(.62f); } }
@@ -30,7 +30,12 @@ namespace Phasmo
         }
         void Print(int door) { if (door < 0 || World.I.Doors[door].Pivot == null) return; if (prints.TryGetValue(door, out var old) && old) Destroy(old); var piv = World.I.Doors[door].Pivot; var root = new GameObject("print"); root.transform.SetParent(piv, false); for (int s = -1; s <= 1; s += 2) { var q = Quad(root.transform); q.transform.localPosition = new Vector3(.68f, 1.28f, s * .034f); q.transform.localRotation = Quaternion.Euler(0, s > 0 ? 180 : 0, Random.Range(-25, 25)); q.transform.localScale = Vector3.one * .24f; } prints[door] = root; Destroy(root, 120); }
         void PrintAt(Vector3 p, Quaternion r) { var g = new GameObject("print"); var q = Quad(g.transform); g.transform.position = p; g.transform.rotation = r; q.transform.localScale = Vector3.one * .26f; prints[1000 + prints.Count] = g; }
-        GameObject Quad(Transform t) { var q = GameObject.CreatePrimitive(PrimitiveType.Quad); Destroy(q.GetComponent<Collider>()); q.transform.SetParent(t, false); var r = q.GetComponent<Renderer>(); r.material = Art.Mat("fx_print"); r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.enabled = false; return q; }
+        GameObject Quad(Transform t)
+        {
+            var q = GameObject.CreatePrimitive(PrimitiveType.Quad); Destroy(q.GetComponent<Collider>()); q.transform.SetParent(t, false); var r = q.GetComponent<Renderer>(); r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.enabled = false;
+            // Each print fades on its own, so each needs its own material, and that has to be thrown away with it.
+            var mark = q.AddComponent<PrintMark>(); mark.Root = t; mark.R = r; r.sharedMaterial = mark.M = new Material(Art.Mat("fx_print")); quads.Add(mark); return q;
+        }
 
         /// <summary>Is a drifting light actually on this player's screen?</summary>
         public bool OrbSeen(Vector3 from, Vector3 look) => orbs.Any(o => o.activeSelf && Vector3.Angle(look, o.transform.position - from) < 28 && !Physics.Linecast(from, o.transform.position, 1 << World.SolidLayer, QueryTriggerInteraction.Ignore));
@@ -44,9 +49,17 @@ namespace Phasmo
         }
         void Uv()
         {
-            foreach (var g in prints.Values) { if (!g) continue; float lit = 0; foreach (var i in m.Items) if (i.Kind == Gear.Uv && i.On && !i.View.Stowed) { var t = i.View.transform; var d = g.transform.TransformPoint(g.transform.childCount > 1 ? new Vector3(.68f, 1.28f, 0) : Vector3.zero) - t.position; float a = Vector3.Angle(t.forward, d); lit = Mathf.Max(lit, Mathf.Clamp01(1.3f - d.magnitude / 4) * Mathf.Clamp01((38 - a) / 14)); } foreach (var r in g.GetComponentsInChildren<Renderer>()) { r.enabled = lit > .02f; if (r.enabled) r.material.SetColor("_UnlitColor", new Color(.25f, 1.3f, .75f, 1) * lit); } }
+            for (int n = quads.Count - 1; n >= 0; n--)
+            {
+                var q = quads[n]; if (!q) { quads.RemoveAt(n); continue; } var g = q.Root; float lit = 0;
+                foreach (var i in m.Items) if (i.Kind == Gear.Uv && i.On && !i.View.Stowed) { var t = i.View.transform; var d = g.TransformPoint(g.childCount > 1 ? new Vector3(.68f, 1.28f, 0) : Vector3.zero) - t.position; float a = Vector3.Angle(t.forward, d); lit = Mathf.Max(lit, Mathf.Clamp01(1.3f - d.magnitude / (4 * m.Reach(CareerTool.Uv) / 2.6f)) * Mathf.Clamp01((38 - a) / 14)); }
+                q.R.enabled = lit > .02f; if (q.R.enabled) q.M.SetColor("_UnlitColor", new Color(.25f, 1.3f, .75f, 1) * lit);
+            }
         }
     }
+
+    /// <summary>One hand or foot print, and the material only it uses.</summary>
+    public class PrintMark : MonoBehaviour { public Transform Root; public Renderer R; public Material M; void OnDestroy() { if (M) Destroy(M); } }
 
     /// <summary>The Dread system's stage: scares that only this player sees and hears.</summary>
     public partial class Haunting : MonoBehaviour
@@ -57,9 +70,13 @@ namespace Phasmo
         void Update()
         {
             float dt = Time.deltaTime; jolt = Mathf.MoveTowards(jolt, 0, dt * .8f); TorchSick -= dt; torchOut -= dt; var m = Match.I; var p = Player.I; if (m == null || !m.Running || m.Over || dread == null || p == null || p.Dead || m.Me == null) { Clear(); StopAllCoroutines(); return; } var me = m.Me;
-            float hunt = m.Hunting && m.Ghost ? Mathf.Clamp01(1.2f - Vector3.Distance(m.Ghost.transform.position, p.transform.position) / 12) : 0; float fear = Mathf.Max(hunt, (1 - me.Sanity / 100) * .55f, jolt); heart -= dt; Pulse = Mathf.MoveTowards(Pulse, 0, dt * 2.5f); if (me.Inside && fear > .3f && heart <= 0) { heart = Mathf.Lerp(1.25f, .46f, fear); Pulse = fear; Art.Play("heart", p.Head, fear * .75f, 4, 1, true); }
+            float hunt = m.Hunting && m.Ghost ? Mathf.Clamp01(1.2f - Vector3.Distance(m.Ghost.transform.position, p.transform.position) / 12) : 0; float fear = Mathf.Max(hunt, (1 - me.Sanity / 100) * .55f, jolt); heart -= dt; Pulse = Mathf.MoveTowards(Pulse, 0, dt * 2.5f);
+            // Hidden with it just the other side of the door: your heart is the loudest thing you own.
+            bool atDoor = m.Hunting && m.Ghost && p.Hiding >= 0 && Vector3.Distance(m.Ghost.transform.position, p.transform.position) < 2.2f; if (atDoor) { fear = 1; heart = Mathf.Min(heart, .42f); }
+            if (me.Inside && fear > .3f && heart <= 0) { heart = Mathf.Lerp(1.25f, .42f, fear); Pulse = fear; Mix.Warning = atDoor; Art.Play("heart", p.Head, atDoor ? .4f : fear * .75f, 4, 1, true); Mix.Warning = false; }
             Act2(dt, m, p); if (m.Hunting) { if (figure) Clear(); StopAllCoroutines(); }
-            float alone = m.Mates.Count > 1 ? m.Mates.Values.Where(q => q != me && q.Alive).Select(q => Vector3.Distance(q.Pos, me.Pos)).DefaultIfEmpty(12).Min() : 9; var k = dread.Tick(dt, me.Sanity, alone, me.Inside, m.Hunting || m.Ghost.Seen, World.I.Lit(World.I.House.RoomAt(me.Pos.x, me.Pos.z)), m.Mates.Values.Count(q => q.Alive) > 1); if (k != Scare.None && Mix.Allow(Cue.PrivateScare)) { Play(k, m, p); Mix.Heard(Cue.PrivateScare, k == Scare.BehindYou || k == Scare.FakeHunt ? 1 : .4f); }
+            float alone = m.Mates.Count > 1 ? 99 : 9; int living = 0; foreach (var q in m.Mates.Values) { if (!q.Alive) continue; living++; if (q != me) alone = Mathf.Min(alone, Vector3.Distance(q.Pos, me.Pos)); } if (alone > 98) alone = 12;
+            var k = dread.Tick(dt, me.Sanity, alone, me.Inside, m.Hunting || !m.Ghost || m.Ghost.Seen, World.I.Lit(World.I.House.RoomAt(me.Pos.x, me.Pos.z)), living > 1); if (k != Scare.None && Mix.Allow(Cue.PrivateScare)) { Play(k, m, p); Mix.Heard(Cue.PrivateScare, k == Scare.BehindYou || k == Scare.FakeHunt ? 1 : .4f); }
         }
         bool InView(Vector3 at, float deg = 34) => Vector3.Angle(Player.I.Cam.transform.forward, at - Player.I.Head) < deg && !Physics.Linecast(Player.I.Head, at, 1 << World.SolidLayer);
         void Spawn(string who, Vector3 at, string clip, string p, float time) { Clear(); figure = Art.MakePuppet(who); figure.transform.position = at; var d = Player.I.transform.position - at; figure.transform.rotation = Quaternion.Euler(0, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, 0); figure.Play(clip, 0); plan = p; life = time; }
@@ -78,7 +95,7 @@ namespace Phasmo
                 case Scare.WindowFace: { var c = w.House.windows.Where(x => x.axis == "x" ? x.z < 1 || x.z > 10 : x.x < 1 || x.x > 13).Select(x => x.axis == "x" ? new Vector3(x.x, -.42f, x.z < 1 ? -.55f : x.z + .55f) : new Vector3(x.x < 1 ? -.55f : x.x + .55f, -.42f, x.z)).OrderBy(q => Vector3.Distance(q, pos)).First(); if (Vector3.Distance(c, pos) < 7) Spawn(GhostView.Model, c, "stand", "vanish", 20); break; }
             }
         }
-        System.Collections.IEnumerator Behind(int n, float gap) { for (int i = 0; i < n; i++) { var p = Player.I; if (!p) yield break; var at = p.transform.position - p.transform.forward * (2.6f - i * .5f); Art.Play(Homestead.Step(at), at, .32f, 7, .88f); yield return new WaitForSeconds(gap); } }
+        System.Collections.IEnumerator Behind(int n, float gap) { for (int i = 0; i < n; i++) { var p = Player.I; if (!p) yield break; var at = p.transform.position - p.transform.forward * (2.6f - i * .5f); Mix.Private = true; Art.Play(Homestead.Step(at), at, .32f, 7, .88f); Mix.Private = false; yield return new WaitForSeconds(gap); } }
         System.Collections.IEnumerator Dark() { var w = World.I; var pos = Player.I.transform.position; foreach (var l in w.Lights.Where(l => l.On).OrderByDescending(l => Vector3.Distance(l.Lamp.transform.position, pos)).ToList()) { if (World.I != w || !l.Lamp) yield break; l.Flicker = Mathf.Max(l.Flicker, .5f); Art.Play("thud", l.Lamp.transform.position, .6f, 16); yield return new WaitForSeconds(.8f); } TorchSick = 1.2f; w.Hush = 0; }
         void Act2(float dt, Match m, Player p)
         {

@@ -15,6 +15,8 @@ namespace Phasmo
         /// <summary>Host: someone used a piece of the newer gear. True when there is nothing more to do.</summary>
         bool UseGear(Item it, Mate m, Fx f)
         {
+            if (GearBook.IsKeepsake(it.Kind)) { UseCurio(it, m, f); return true; }
+            if (Smothered && !it.On && it.Holder == m.Id && Flame(it.Kind)) { Emit(new Fx { K = Msg.Toast, A = m.Id, S = "It won't catch." }); return true; }
             if (GearBook.NeedsFlame(it.Kind) && !(it.Kind == Gear.Candle && it.On) && !(it.Kind == Gear.Smoke && it.Spent) && !HasFlame(m.Id)) { Emit(new Fx { K = Msg.Toast, A = m.Id, S = "You need the lighter in your pockets." }); return true; }
             switch (it.Kind)
             {
@@ -41,13 +43,13 @@ namespace Phasmo
                     if (cool <= 0 && Brain.Moving > .05f && Sensors.InBeam(at, it.Yaw, ghost) && w.Nav.Sees(at, ghost, w.DoorClosed)) { motionCool[it.Id] = 3.5f; Goals?.Did("motion", 0); Emit(new Fx { K = Msg.Gadget, A = 1, B = it.Id }); }
                 }
                 // Salt also takes footprints while it wanders, not only during a hunt.
-                else if (it.Kind == Gear.Salt && it.Spent && !it.On && !hunting && Brain.Moving > .05f && P.Dist(ghost, new P(it.Pos.x, it.Pos.z)) < .42f) React(new Happening { Act = Act.SaltStep, At = new P(it.Pos.x, it.Pos.z), Clue = Brain.Has(Evidence.Handprints), Target = -1, Voice = -1 });
+                else if (it.Kind == Gear.Salt && it.Spent && !it.On && !hunting && Brain.Moving > .05f && P.Dist(ghost, new P(it.Pos.x, it.Pos.z)) < Reach(CareerTool.Salt) - .08f) React(new Happening { Act = Act.SaltStep, At = new P(it.Pos.x, it.Pos.z), Clue = Brain.Has(Evidence.Handprints), Target = -1, Voice = -1 });
                 // A cold breath now and then puts the lighter out.
                 else if (it.Kind == Gear.Lighter && it.On && it.Holder >= 0 && Mates.TryGetValue(it.Holder, out var h) && P.Dist(ghost, new P(h.Pos.x, h.Pos.z)) < 1.6f && Random.value < dt * .3f) { it.On = false; SendItem(it); }
             }
         }
         /// <summary>Host: a pile of salt was walked through.</summary>
-        void Trodden(Vector3 at) { var pile = Items.Where(i => i.Kind == Gear.Salt && i.Spent && !i.On && i.Holder < 0).OrderBy(i => (new Vector2(i.Pos.x - at.x, i.Pos.z - at.z)).sqrMagnitude).FirstOrDefault(); if (pile != null && Vector2.Distance(new Vector2(pile.Pos.x, pile.Pos.z), new Vector2(at.x, at.z)) < .7f) { pile.On = true; SendItem(pile); } }
+        void Trodden(Vector3 at) { var pile = Items.Where(i => i.Kind == Gear.Salt && i.Spent && !i.On && i.Holder < 0).OrderBy(i => (new Vector2(i.Pos.x - at.x, i.Pos.z - at.z)).sqrMagnitude).FirstOrDefault(); if (pile != null && Vector2.Distance(new Vector2(pile.Pos.x, pile.Pos.z), new Vector2(at.x, at.z)) < Reach(CareerTool.Salt) + .2f) { pile.On = true; SendItem(pile); } }
 
         static string Num(float v) => v.ToString("R", CultureInfo.InvariantCulture);
         static float Num(string s) => float.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out float v) ? v : 0;
@@ -58,8 +60,8 @@ namespace Phasmo
         void HandleShot(Fx f, Mate m, int from)
         {
             if (Album.Left <= 0 || Clock - shotAt < .4f || !Items.Any(i => i.Kind == Gear.Photo && i.Holder == from) || f.S == null) return; shotAt = Clock;
-            var q = f.S.Split('|'); if (q.Length != 2) return; if (f.A == (int)Subject.Ghost && f.B > 0) Goals?.Did("photo", from);
-            f.S = q[0] + "|" + q[1] + "|" + from; shots.Add(f); Emit(f);
+            var q = f.S.Split('|'); if (q.Length != 2) return; if (f.A == (int)Subject.Ghost && f.B > 0) Goals?.Did("photo", from); if (f.B > 0 && f.A != (int)Subject.Nothing) Note(RecapKind.Photo, from, f.A);
+            f.S = q[0] + "|" + q[1] + "|" + from; shots.Add(f); Emit(f); Noticed(Deed.Flash, m.Pos.x, m.Pos.z);   // it does not care to have its picture taken
         }
         /// <summary>The prints taken before this player arrived. Developed quietly, and never with the ghost added.</summary>
         void CatchUpGear(int to)

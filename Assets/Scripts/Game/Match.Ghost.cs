@@ -5,6 +5,8 @@ namespace Phasmo
     public partial class Match
     {
         byte echoFlags = 4; int echoWho;
+        /// <summary>Host: a player did something the ghost might answer.</summary>
+        void Noticed(Deed deed, float x, float z, string name = null) => Brain?.Noticed(deed, new P(x, z), name);
         /// <summary>Host: the things the ghost does to the house that everyone has to agree on.</summary>
         void GhostDoes(Happening e)
         {
