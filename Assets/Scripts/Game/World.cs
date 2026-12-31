@@ -17,8 +17,8 @@ namespace Phasmo
     public class World : MonoBehaviour
     {
         public const int SolidLayer = 8, UsableLayer = 9; public const float HeadOut = 1.62f;
-        public static World I; public House House; public NavGrid Nav; public readonly List<DoorView> Doors = new List<DoorView>(); public readonly List<LightView> Lights = new List<LightView>(); public readonly List<HideView> Hides = new List<HideView>(); public bool Power = true; public Transform Van; public AudioSource Wind, Crickets, Room; public float Hush = 1; public Vector3 VanSpot;
-        static readonly Dictionary<string, float> Tall = new Dictionary<string, float> { { "sofa", .75f }, { "armchair", .8f }, { "coffee_table", .45f }, { "fireplace", 2.7f }, { "tv", 1 }, { "bookshelf", 2 }, { "clock", 2.1f }, { "counter", .92f }, { "stove", 1 }, { "fridge", 1.5f }, { "table", .77f }, { "chair", .9f }, { "bed", .7f }, { "nightstand", .62f }, { "dresser", .86f }, { "tub", .62f }, { "toilet", .7f }, { "sink", .9f }, { "washer", 1 }, { "heater", 1.6f }, { "crib", 1 }, { "rocking_chair", 1 }, { "toy_chest", .45f }, { "dollhouse", .85f }, { "hall_table", .8f }, { "coat_rack", 1.7f }, { "covered", 1.36f } };
+        public static World I; public House House; public NavGrid Nav; public readonly List<DoorView> Doors = new List<DoorView>(); public readonly List<LightView> Lights = new List<LightView>(); public readonly List<HideView> Hides = new List<HideView>(); public bool Power = true; public Transform Van; public AudioSource Wind, Crickets, Room; public float Hush = 1; public Vector3 VanSpot; public Transform Rocker;
+        static readonly Dictionary<string, float> Tall = new Dictionary<string, float> { { "sofa", .75f }, { "armchair", .8f }, { "coffee_table", .45f }, { "fireplace", 2.7f }, { "tv", 1 }, { "bookshelf", 2 }, { "clock", 2.1f }, { "counter", .92f }, { "stove", 1 }, { "fridge", 1.5f }, { "table", .77f }, { "chair", .9f }, { "bed", .7f }, { "nightstand", .62f }, { "dresser", .86f }, { "tub", .62f }, { "toilet", .7f }, { "sink", .9f }, { "washer", 1 }, { "heater", 1.6f }, { "crib", 1 }, { "rocking_chair", 1 }, { "toy_chest", .45f }, { "dollhouse", .85f }, { "hall_table", .8f }, { "coat_rack", 1.7f }, { "covered", 1.36f }, { "shelves", 1.82f }, { "spinwheel", 1 }, { "radiostand", .9f } };
 
         public static World Build()
         {
@@ -27,7 +27,7 @@ namespace Phasmo
             foreach (var n in new[] { "dressing", "grass", "corn" }) { var g = Art.Make(n, root); g.GetComponent<MeshRenderer>().shadowCastingMode = n != "dressing" ? UnityEngine.Rendering.ShadowCastingMode.Off : UnityEngine.Rendering.ShadowCastingMode.On; }
             foreach (var f in h.furniture)
             {
-                var g = Art.Make(f.kind, root, new Vector3(f.x, 0, f.z), f.rot); g.layer = SolidLayer;
+                var g = Art.Make(f.kind, root, new Vector3(f.x, 0, f.z), f.rot); g.layer = SolidLayer; if (f.kind == "rocking_chair") w.Rocker = g.transform;
                 if (f.hide) { w.AddHide(f, g); continue; } if (f.sx <= 0 || !Tall.TryGetValue(f.kind, out float tall)) continue;
                 var c = new GameObject("solid").AddComponent<BoxCollider>(); c.gameObject.layer = SolidLayer; c.transform.SetParent(root, false); c.transform.position = new Vector3(f.x, tall / 2, f.z); c.size = new Vector3(f.sx, tall, f.sz);
             }
@@ -48,7 +48,7 @@ namespace Phasmo
             var lv = new GameObject("leave"); lv.layer = UsableLayer; lv.transform.SetParent(w.Van, false); lv.transform.localPosition = new Vector3(.55f, 1.4f, -2.2f); lv.AddComponent<BoxCollider>().size = new Vector3(.55f, .7f, .25f); lv.AddComponent<Usable>().Kind = Use.Leave;
             var vl = new GameObject("van light"); vl.transform.SetParent(w.Van, false); vl.transform.localPosition = new Vector3(0, 1.8f, -2.6f); Gfx.Lamp(vl, LightType.Point, new Color(.78f, .88f, 1), 2.4f, 8, true, .1f);
             var moon = new GameObject("moon"); moon.transform.SetParent(root, false); moon.transform.rotation = Quaternion.Euler(38, 28, 0); RenderSettings.sun = Gfx.Moon(moon);
-            Scarecrow.Create(root); w.Wind = Art.Loop(w.gameObject, "wind", .3f, true); w.Crickets = Art.Loop(w.gameObject, "crickets", .2f, true); w.Room = Art.Loop(w.gameObject, "house", 0, true); w.Wind.Play(); w.Crickets.Play(); w.Room.Play(); var ck = h.furniture.First(f => f.kind == "clock"); var ct = new GameObject("clock tick").AddComponent<Ticker>(); ct.transform.SetParent(root, false); ct.transform.position = new Vector3(ck.x, 1.6f, ck.z); return w;
+            Homestead.Create(w); Scarecrow.Create(root); w.Wind = Art.Loop(w.gameObject, "wind", .3f, true); w.Crickets = Art.Loop(w.gameObject, "crickets", .2f, true); w.Room = Art.Loop(w.gameObject, "house", 0, true); w.Wind.Play(); w.Crickets.Play(); w.Room.Play(); var ck = h.furniture.First(f => f.kind == "clock"); var ct = new GameObject("clock tick").AddComponent<Ticker>(); ct.transform.SetParent(root, false); ct.transform.position = new Vector3(ck.x, 1.6f, ck.z); return w;
         }
         /// <summary>Four scraps of the family's story, left where they would have been left.</summary>
         public void Notes(CaseFile c)

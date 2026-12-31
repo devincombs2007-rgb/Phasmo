@@ -10,8 +10,15 @@ def hg(x,y): return -.42 if (-4<x<18 and -12<y<14) else -.42+.35*math.sin(x*.21)
 BARN=(-20,-11,-3,10); BF=hg(-15.5,3.5)+.02                      # the barn's walls and the height of its floor
 V=lambda *a:Vector(a)
 def link(p,c,r=.028,turn=False,mat="rust"):
-    """One link of a chain: a squashed ring standing up, every other one turned."""
-    pts=[V(*c)+V(math.cos(a)*r*.62*(0 if turn else 1),math.cos(a)*r*.62*(1 if turn else 0),math.sin(a)*r) for a in [k/10*6.2832 for k in range(11)]]; p.tube(mat,pts,.0048,4)
+    """One link of a chain: a squashed ring standing up, every other one turned. A closed torus, so it shades cleanly."""
+    across=V(0,1,0) if turn else V(1,0,0); up=V(0,0,1); n=across.cross(up); t=bmesh.new(); rings=[]
+    for k in range(10):
+        a=k/10*6.2832; q=V(*c)+across*math.cos(a)*r*.62+up*math.sin(a)*r; out=(across*math.cos(a)*r+up*math.sin(a)*r*.62).normalized()
+        rings.append([t.verts.new(q+(out*math.cos(b)+n*math.sin(b))*.0048) for b in [j/5*6.2832 for j in range(5)]])
+    for k in range(10):
+        a,b=rings[k],rings[(k+1)%10]
+        for j in range(5): t.faces.new((a[j],b[j],b[(j+1)%5],a[(j+1)%5]))
+    bmesh.ops.recalc_face_normals(t,faces=t.faces); p._add(t,mat,Matrix(),0,True)
 def chain(p,a,b,step=.047):
     a,b=V(*a),V(*b); n=max(1,int((b-a).length/step))
     for i in range(n+1): link(p,a.lerp(b,i/n),.028,i%2==1)

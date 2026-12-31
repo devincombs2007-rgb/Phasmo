@@ -1,0 +1,119 @@
+using System;
+using System.Collections.Generic;
+
+namespace Phasmo.Core
+{
+    public enum Surface { Wood, Tile, Concrete, Porch, Gravel, Grass, Dirt }
+
+    /// <summary>What your boots are on, so you can hear where someone is walking.</summary>
+    public static class Footing
+    {
+        public const int Variants = 5;
+
+        public static Surface At(House h, float x, float z)
+        {
+            var r = h.RoomAt(x, z);
+            if (r != null) return r.floor == "tile_floor" ? Surface.Tile : r.floor == "concrete" ? Surface.Concrete : Surface.Wood;
+            // The porch deck and its steps, the barn floor, the road and the path up from it (same shapes Blender built).
+            if (x >= 3.3f && x < 10.3f && z >= -2.58f && z < 0 || x >= 6.2f && x < 7.8f && z >= -3.52f && z < -2.58f) return Surface.Porch;
+            if (x > -20 && x < -11 && z > -3 && z < 10) return Surface.Dirt;
+            if (z >= -31.5f && z <= -27.2f) return Surface.Gravel;
+            float v = (-3.1f - z) / 22;
+            if (v >= 0 && v <= 1 && Math.Abs(x - (7 + (float)Math.Sin(v * 4) * .4f)) <= 1 + v * 2) return Surface.Gravel;
+            return Surface.Grass;
+        }
+
+        /// <summary>Indoor boards are step0 to step4; the rest are named after the surface.</summary>
+        public static string Clip(Surface s, int variant) => s == Surface.Wood ? "step" + variant : "step_" + s.ToString().ToLowerInvariant() + variant;
+    }
+
+    /// <summary>A sound that never stops, fixed to the thing that makes it.</summary>
+    public sealed class Hum
+    {
+        public readonly string Clip; public readonly float X, Y, Z, Volume, Range; public readonly bool Mains;
+        public Hum(string clip, float x, float y, float z, float volume, float range, bool mains = false) { Clip = clip; X = x; Y = y; Z = z; Volume = volume; Range = range; Mains = mains; }
+    }
+
+    /// <summary>A sound that happens now and then in one spot.</summary>
+    public sealed class Stir
+    {
+        public readonly string[] Clips; public readonly float X, Y, Z, Volume, Range, Reach, Min, Max;
+        public Stir(float x, float y, float z, float min, float max, float volume, float range, float reach, params string[] clips) { X = x; Y = y; Z = z; Min = min; Max = max; Volume = volume; Range = range; Reach = reach; Clips = clips; }
+    }
+
+    public struct Stirred { public Stir From; public string Clip; public float Pitch; }
+
+    /// <summary>
+    /// The noises of an old farm at night. None of them is a sound the ghost makes (no doors, knocks, steps or voices),
+    /// they stay quiet while something is happening, and they never come in a bunch.
+    /// </summary>
+    public sealed class Nightlife
+    {
+        public const float Gap = 5, Hold = 8;
+
+        public static readonly Hum[] Hums =
+        {
+            new Hum("amb_fridge", .4f, 1.55f, 10.55f, .45f, 6, true),       // the only thing in the kitchen still working
+            new Hum("amb_drip", 9.0f, .95f, 4.8f, .7f, 6),                 // bathroom sink
+            new Hum("amb_buzz", 11.3f, 1.5f, 5.8f, .3f, 4, true),        // fuse box
+            new Hum("amb_embers", .75f, .35f, 4.05f, .35f, 5),             // fireplace
+        };
+
+        public static readonly Stir[] Stirs =
+        {
+            // the house settling
+            new Stir(2, 2.6f, 3, 50, 120, .4f, 9, 9, "amb_settle0", "amb_settle1"),
+            new Stir(7, 2.9f, 6, 45, 110, .4f, 9, 10, "amb_settle0", "amb_settle1"),
+            new Stir(3, 2.75f, 8, 55, 130, .35f, 9, 9, "amb_settle1", "amb_settle0"),
+            new Stir(11, 2.8f, 9, 55, 130, .35f, 9, 9, "amb_settle0", "amb_settle1"),
+            // things living in the walls
+            new Stir(13.2f, .1f, 6.6f, 40, 100, .3f, 6, 7, "amb_rat0", "amb_rat1"),
+            new Stir(.75f, .1f, 8.4f, 50, 120, .3f, 6, 7, "amb_rat1", "amb_rat0"),
+            new Stir(-19, .1f, 9, 35, 90, .35f, 7, 9, "amb_rat0", "amb_rat1"),
+            // the barn
+            new Stir(-14, 3.6f, 6, 30, 85, .3f, 8, 12, "amb_bat0", "amb_bat1"),
+            new Stir(-16, 3, 1, 18, 55, .45f, 10, 14, "amb_creak0", "amb_creak1"),
+            new Stir(-13.9f, 1.5f, -3.1f, 14, 40, .4f, 12, 18, "amb_rattle0", "amb_rattle1", "amb_creak1"),
+            new Stir(-18.6f, 2.2f, -.5f, 22, 60, .3f, 7, 10, "amb_chain0", "amb_chain1"),
+            // outside
+            new Stir(-4, 4, -18, 35, 95, .55f, 24, 40, "amb_crow", "amb_crow", "amb_crows"),
+            new Stir(20, 5, 14, 60, 150, .45f, 24, 40, "amb_crows", "amb_crow"),
+            new Stir(48, 1, -40, 70, 200, .8f, 60, 100, "amb_dog"),
+            new Stir(-7.4f, 5, 14.6f, 9, 24, .5f, 14, 26, "amb_rattle0", "amb_rattle1", "amb_chain1"),     // wind pump
+            new Stir(-2.6f, 2.6f, -8.25f, 12, 30, .3f, 8, 12, "amb_creak0", "amb_creak1"),                  // tyre swing
+            new Stir(9.3f, 1.4f, -1.2f, 10, 28, .25f, 7, 10, "amb_creak1", "amb_creak0"),                   // porch swing
+            new Stir(18.4f, 1.2f, -2.3f, 30, 90, .3f, 7, 11, "amb_chain0", "amb_rattle1"),                   // well
+        };
+
+        readonly Random rng; readonly float[] due; float gap;
+
+        public Nightlife(int seed)
+        {
+            rng = new Random(seed); due = new float[Stirs.Length];
+            for (int i = 0; i < due.Length; i++) due[i] = 4 + (float)rng.NextDouble() * Stirs[i].Max;
+        }
+
+        float Between(float a, float b) => a + (float)rng.NextDouble() * (b - a);
+
+        /// <summary>Call every frame with where the listener is. calm is false during hunts and ghost events.</summary>
+        public bool Tick(float dt, float x, float z, bool calm, out Stirred s)
+        {
+            s = default;
+            if (!calm) { gap = Math.Max(gap, Hold); return false; }
+            gap -= dt;
+            int pick = -1;
+            for (int i = 0; i < due.Length; i++)
+            {
+                due[i] -= dt;
+                if (due[i] > 0) continue;
+                var c = Stirs[i]; float dx = c.X - x, dz = c.Z - z;
+                if (dx * dx + dz * dz > c.Reach * c.Reach) due[i] = Between(c.Min, c.Max) * .5f;         // nobody there to hear it
+                else if (pick < 0 || due[i] < due[pick]) pick = i;
+            }
+            if (pick < 0 || gap > 0) return false;
+            var from = Stirs[pick]; due[pick] = Between(from.Min, from.Max); gap = Gap;
+            s.From = from; s.Clip = from.Clips[rng.Next(from.Clips.Length)]; s.Pitch = Between(.9f, 1.08f);
+            return true;
+        }
+    }
+}

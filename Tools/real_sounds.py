@@ -41,4 +41,41 @@ save("scream",trim(G(11,"horror-scream1","scream_horror1_0.mp3")),.98,cut=3.6); 
 save("sting",trim(G(4,"mystery-sting","mystery_sting.ogg")),.85,cut=6); save("riser",trim(G(11,"horror-sfx","horror_effect1.wav")),.85,cut=3.2); save("match",trim(G(12,"zippo-click-sound","zipclick.flac")),.7,cut=1); save("blow",speed(trim(G(12,"short-wind-sound","short wind sound.wav")),1.3),.6,cut=.9)
 save("salt",trim(G(11,"adding-salt","adding_salt_01.ogg")),.6,cut=1.2); save("scribble",trim(G(9,"pencil-sounds","pencil_write.flac")),.8,cut=2.4); save("engine",trim(G(10,"car-engine-start-01","generic_car_startengine.wav")),.8,cut=4); save("tick",trim(G(11,"clock-tick-0","Timetick.ogg")),.7,cut=.25); save("page",trim(G(9,"10-book-page-flips","book_flip.3.ogg")),.6,cut=.8); save("pickup",trim(G(9,"various-paper-sound-effects","paper_sound_-_2.mp3")),.5,cut=.45); save("gong",speed(trim(G(10,"pleasing-bell-sound-effect","pleasing-bell.wav")),.42),.8,cut=6)
 for i,(p,d,f) in enumerate(((9,"voices-of-madness","a2-scared.ogg"),(9,"voices-of-madness","b1-menacing.ogg"),(8,"answer-me-0","answer_me_1.ogg"),(11,"i-see-you-voice","i_see_you_voice_0.mp3"),(9,"voices-of-madness","b4-scared.ogg"),(12,"ghost-breath","ghostbreath.flac"))): save(f"whisper{i}",high(trim(G(p,d,f)),260),.75,cut=3.6)
+# ---- the ground underfoot. step0-4 above are indoor boards; these are everything else.
+def step(name,a,pitch=1,lp=None,hp=None,rms=.11):
+    a=speed(trim(a,-30),pitch)
+    if lp: a=low(a,lp)
+    if hp: a=high(a,hp)
+    save(name,a,.8,rms=rms,cut=.38)
+STEPS="different-steps-on-wood-stone-leaves-gravel-and-mud"; FAN="fantozzis-footsteps-grasssand-stone"
+for i,(f,k) in enumerate((("wood01",.95),("wood03",.9),("wood02",.92),("wood01",1.07),("wood03",1.05))): step(f"step_porch{i}",G(11,STEPS,f+".ogg"),k,lp=5200)
+g=G(11,STEPS,"gravel.ogg"); q=hits(g,.12,-18) or [0]
+for i,k in enumerate((1,.92,1.08,.86,1.14)): j=q[i%len(q)]; step(f"step_gravel{i}",g[j:j+int(.3*R)],k,rms=.09)
+for i,(f,k) in enumerate((("leaves01",.95),("leaves02",1),("leaves01",1.12),("leaves02",.86),("leaves01",.8))):
+    a=speed(trim(G(11,STEPS,f+".ogg"),-30),k); b=low(trim(G(11,FAN,f"Fantozzi-Sand{'LR'[i%2]}{1+i%3}.flac"),-30),900); n=max(len(a),len(b)); o=np.zeros(n); o[:len(a)]+=a/np.abs(a).max(); o[:len(b)]+=.55*b/np.abs(b).max(); G(11,STEPS,f+".ogg"); step(f"step_grass{i}",o,lp=6000,rms=.075)
+for i,f in enumerate(("L1","R1","L2","R2","L3")): step(f"step_dirt{i}",G(11,FAN,f"Fantozzi-Sand{f}.flac"),.9,lp=3800,rms=.09)
+for i,f in enumerate(("L1","R1","L2","R2","L3")): step(f"step_concrete{i}",G(11,FAN,f"Fantozzi-Stone{f}.flac"),.88,lp=4500,rms=.09)
+for i,f in enumerate(("R3","L3","R2","L1","R1")): step(f"step_tile{i}",G(11,FAN,f"Fantozzi-Stone{f}.flac"),1.16,hp=220,rms=.085)
+# ---- the place itself (amb_ sounds are background: they duck under everything and the ghost never uses them)
+save("amb_fridge",loop(G(8,"fridge-loop-1","amb_fridge_loop_1.wav"),.6),.7,rms=.08,looped=True)
+save("amb_drip",loop(G(12,"dripping-water-loop","atmosbasement.mp3_.flac"),.8),.85,rms=.04,looped=True)
+save("amb_buzz",loop(G(9,"electric-buzz","buzz_0.ogg"),.12),.7,rms=.07,looped=True)
+save("amb_embers",loop(G(9,"fireplace-sound-loop","fire.wav")[:R*16]),.8,rms=.05,looped=True)
+save("amb_draught",loop(high(G(12,"wind1","wind1.wav")[R*4:R*20],180)),.8,rms=.07,looped=True)
+def part(a,i,sec):
+    """The i-th loud moment of a longer recording."""
+    e=np.convolve(a*a,np.ones(R//4)/(R//4),"same"); n=int(sec*R); got=[]
+    for j in np.argsort(e)[::-1]:
+        if all(abs(j-k)>n for k in got): got.append(j)
+        if len(got)>i: break
+    j=max(0,got[-1]-n//3); return a[j:j+n]
+c=G(9,"tree-creaking","tree_creak.flac")
+for i in range(2): save(f"amb_creak{i}",part(c,i,1.6),.7,fade=.08)
+for i in range(2): save(f"amb_settle{i}",low(speed(part(c,i,1.5),.62+.06*i),1400),.7,fade=.1)
+for i in range(2): save(f"amb_rattle{i}",trim(G(12,"wood-wobbling-rattling",f"qubodup-wobble{i+1}.wav")),.7)
+for i,f in enumerate(("winch - Marker #9.wav","winch - Marker #8.wav")): save(f"amb_chain{i}",G(11,"chain-winch-sounds",f),.5,cut=1.4,fade=.05)
+save("amb_rat0",trim(G(11,"squeaky-rat","qubodupSqueakyRatPain.flac")),.6); save("amb_rat1",trim(G(11,"mouse-imitation","mouse-2.wav")),.6)
+save("amb_crow",trim(G(10,"crow-caw","crow_caw.wav")),.7); save("amb_crows",G(11,"crows-singing","Crows.ogg"),.7,cut=6,fade=.3)
+save("amb_dog",low(trim(G(11,"dog-barking-mono","dog_barking_mono.wav")),1800),.7)
+for i in range(2): save(f"amb_bat{i}",trim(G(9,"bat-screeches",f"bat_0{i+1}.flac")),.55)
 open(f"{OUT}/SOURCES.txt","w").write("Real recordings, all CC0, from OpenGameArt.org (page name, file):\n"+"".join(f"{k}: https://opengameart.org/content/{v[0]} ({v[1]})\n" for k,v in sorted(credits.items()))); print(len(credits),"sounds")

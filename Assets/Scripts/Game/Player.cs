@@ -62,7 +62,7 @@ namespace Phasmo
             if (Hiding >= 0) { var h = World.I.Hides[Hiding]; transform.position = Vector3.Lerp(transform.position, h.Inside, dt * 8); hideT += dt; if (free && hideT > .5f && Pad.Interact) { m.Do(new Fx { K = Msg.Hide, A = Hiding }); Place2(h.Out); Hiding = -1; hideT = 0; } return; }
             hideT += dt; var mv = free ? Pad.Move : Vector2.zero; if (free && Pad.Crouch) crouch = !crouch; bool run = free && Pad.Run && mv.y > .3f && stamina > .1f && !crouch; stamina = Mathf.Clamp(stamina + (run ? -dt : dt * .6f), 0, 5); float sp = Dead ? 3.2f : crouch ? .95f : run ? 3.1f : 1.65f;
             body.height = crouch ? 1.05f : 1.7f; body.center = new Vector3(0, body.height / 2 + .02f, 0); fall = body.isGrounded ? -1 : fall - 12 * dt; go = Vector3.MoveTowards(go, (transform.right * mv.x + transform.forward * mv.y) * sp, dt * (mv.sqrMagnitude > .01f ? 11 : 15)); body.Move(go * dt + Vector3.up * fall * dt); if (transform.position.y < -6) Place2(World.I.VanSpot + Vector3.up);
-            step += new Vector2(body.velocity.x, body.velocity.z).magnitude * dt; if (step > (run ? 1.15f : .78f)) { step = 0; if (!Dead) Art.Play("step" + Random.Range(0, 5), transform.position, crouch ? .07f : run ? .5f : .24f, 6, Random.Range(.9f, 1.1f)); }
+            step += new Vector2(body.velocity.x, body.velocity.z).magnitude * dt; if (step > (run ? 1.15f : .78f)) { step = 0; if (!Dead) Art.Play(Homestead.Step(transform.position), transform.position, crouch ? .07f : run ? .5f : .24f, 6, Random.Range(.9f, 1.1f)); }
         }
         void Place2(Vector3 p) { body.enabled = false; transform.position = p; body.enabled = true; }
 
@@ -168,7 +168,7 @@ p = new Vector3(.16f, -.14f, .42f); r = Quaternion.identity; switch (it.Kind) { 
         {
             float dt = Time.deltaTime; if (!m.Alive) { pup.Play("dead", .5f); pup.Look = Vector2.zero; torch.enabled = false; return; } transform.position = Vector3.Lerp(transform.position, m.Pos, 1 - Mathf.Exp(-dt * 14)); transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.Euler(0, m.Yaw, 0), 1 - Mathf.Exp(-dt * 14)); vel = Vector3.Lerp(vel, (transform.position - last) / Mathf.Max(dt, .001f), dt * 8); last = transform.position; float s = new Vector2(vel.x, vel.z).magnitude;
             pup.Play(m.Crouch ? "crouch" : s > 2.4f ? "run" : s > .25f ? "walk" : "idle"); pup.Speed = s > 2.4f ? s / 2.9f : s > .25f && !m.Crouch ? s / 1.35f : 1; pup.Look = new Vector2(0, m.Pitch * .6f); pup.Skin.enabled = !m.Hidden; torch.enabled = m.Torch && !m.Hidden; torch.transform.position = pup.Head.position + transform.forward * .16f; torch.transform.rotation = Quaternion.Euler(m.Pitch, transform.eulerAngles.y, 0);
-            step += s * dt; if (step > (s > 2.4f ? 1.15f : .8f)) { step = 0; Art.Play("step" + Random.Range(0, 5), transform.position, m.Crouch ? .08f : s > 2.4f ? .6f : .32f, 9, Random.Range(.9f, 1.1f)); }
+            step += s * dt; if (step > (s > 2.4f ? 1.15f : .8f)) { step = 0; Art.Play(Homestead.Step(transform.position), transform.position, m.Crouch ? .08f : s > 2.4f ? .6f : .32f, 9, Random.Range(.9f, 1.1f)); }
         }
     }
 }
