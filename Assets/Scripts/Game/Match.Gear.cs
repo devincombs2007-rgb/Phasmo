@@ -77,7 +77,7 @@ namespace Phasmo
             {
                 case 0:   // the spirit radios near whoever spoke heard the question
                     if (!Mates.TryGetValue(f.B, out var who)) break; var at = f.B == MeId && Player.I ? Player.I.transform.position : who.Pos;
-                    foreach (var i in Items) if (i.Kind == Gear.Radio && i.On && i.View && (i.Holder == f.B || i.Holder < 0 && Vector3.Distance(i.Pos, at) < 3)) i.View.Listen(); break;
+                    foreach (var i in Items) if (i.Kind == Gear.Radio && i.On && i.View && (i.Holder == f.B || i.Holder < 0 && Vector3.Distance(i.Pos, at) < 3)) i.View.Listen(f.S); break;
                 case 1: if (f.B >= 0 && f.B < Items.Count) { Items[f.B].View.Trip(); if (Station) Station.Motion(Items[f.B].Pos); } break;
                 case 2: if (Mates.TryGetValue(f.B, out var m)) { Art.Play("salt", (f.B == MeId && Player.I ? Player.I.Head : m.Pos + Vector3.up * 1.5f), .3f, 4, 1.9f); if (f.B == MeId) Toast("Your hands stop shaking."); } break;
             }

@@ -142,7 +142,8 @@ namespace Phasmo
         public bool Stowed; string answer = ""; float answerT; /// <summary>The word it just said, on the spirit radio's own screen.</summary>
         public void Answer(string w) { answer = w.ToUpperInvariant(); textKey = int.MinValue; answerT = Match.I ? Match.I.Reach(CareerTool.Radio) : 5; askT = 0; }
         /// <summary>A question was asked within earshot of this spirit radio.</summary>
-        public void Listen() { askT = 2.8f; answerT = 0; }
+        public void Listen(string question = null) { askT = 2.8f; answerT = 0; textKey = int.MinValue; asked = string.IsNullOrEmpty(question) || question.Length > 30 ? null : question.ToUpperInvariant(); }
+        string asked;
         /// <summary>A motion sensor saw something.</summary>
         public void Trip() { tripT = 1.8f; Art.Play("beep3", transform.position, .45f, 9, 1.2f); }
         /// <summary>A listening post picked up a noise.</summary>
@@ -207,7 +208,7 @@ p = new Vector3(.16f, -.14f, .42f); r = Quaternion.identity; switch (it.Kind) { 
             bool said = answerT > 0, blank = said && Mathf.Repeat(answerT, .5f) <= .1f; int dots = 1 + (int)Mathf.Repeat(Time.time * 6, 6), sweep = (int)(Time.time * 8);
             int key = !it.On ? -1 : wild ? -2 : said ? blank ? -3 : -4 : askT > 1.1f ? -10 - dots : askT > 0 ? -5 : sweep;
             if (key == textKey) return; textKey = key; Alarm = it.On && !wild && said;
-            Readout = !it.On ? null : wild ? "NO SIGNAL" : said ? "\"" + answer + "\"" : askT > 1.1f ? "LISTENING..." : askT > 0 ? "NO ANSWER" : "SCANNING";
+            Readout = !it.On ? null : wild ? "NO SIGNAL" : said ? "\"" + answer + "\"" : askT > 1.1f ? asked != null ? asked + "  ..." : "LISTENING..." : askT > 0 ? "NO ANSWER" : "SCANNING";
             text.text = !it.On ? "" : wild ? "- - -\nNO SIGNAL" : said ? blank ? "" : answer : askT > 1.1f ? "LISTENING\n" + "......".Substring(0, dots) : askT > 0 ? "NO ANSWER" : "SCAN  " + (87.5f + Mathf.Repeat(sweep * .39f, 20)).ToString("0.0") + "\n" + "|||||||||||||".Substring(0, 1 + Mathf.Clamp((int)(Mathf.PerlinNoise(sweep * .75f, 2) * 12), 0, 12));
             text.color = said ? new Color(1, .35f, .25f) : new Color(.55f, 1, .62f);
         }
