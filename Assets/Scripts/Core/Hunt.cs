@@ -14,7 +14,7 @@ namespace Phasmo.Core
         // The rules of the hunt, so it stays fair:
         //  - it stands still for a moment when a hunt starts;
         //  - a closed door stops it until it has beaten it open;
-        //  - hidden, silent, with your gear off and not watched going in, you live. (The Hollow Child also
+        //  - in a hiding place, silent and not watched going in, you live. (The Hollow Child also
         //    remembers hiding places that were used in an earlier hunt, so never use one twice.)
         public const float RiseTime = 2f, Whisper = .12f, Talk = .22f;
         public Stalk Stalking { get; private set; }
@@ -118,7 +118,8 @@ namespace Phasmo.Core
                 float eyes = Is("Listener") ? 3 : q.Torch || q.RoomLit ? 20 : q.Low ? 5 : 8;
                 bool clear = d < 20 && Nav.Sees(Pos, q.At, s.Closed);
                 bool v = !q.Hidden && d < eyes && clear;
-                bool h = q.Noise > (hark ? Whisper : Talk) && d < Type.Hear * (.6f + q.Noise) * (clear ? 1 : .7f) || q.Gear && d < (clear ? 6 : 4) || q.Hidden && Is("Hollow Child") && SpotOf(q) < 0 && d < 2.2f && rng.NextDouble() < dt * .3f;
+                bool h = q.Noise > (hark ? Whisper : Talk) && d < Type.Hear * (.6f + q.Noise) * (clear ? 1 : .7f) || q.Gear && SpotOf(q) < 0 && d < (clear ? 6 : 4) ||   // climbing in puts your gear away: you can't switch it off in there
+                     q.Hidden && Is("Hollow Child") && SpotOf(q) < 0 && d < 2.2f && rng.NextDouble() < dt * .3f;
                 if (v) seenAt[q.Id] = Clock;
                 if (!v && !h) continue; float score = d + (v ? 0 : 4) + (q.Id == Chasing ? -2 : 0); if (score < best) { best = score; prey = q; view = v; heard = h; }
             }
@@ -149,7 +150,7 @@ namespace Phasmo.Core
                 return true;
             }
             Face(h.At); var q = Inside(s, checking);
-            bool given = q != null && repel <= 0 && (watched == checking || q.Noise > Whisper || q.Gear || Is("Hollow Child") && remembered.Contains(checking));
+            bool given = q != null && repel <= 0 && (watched == checking || q.Noise > Whisper || Is("Hollow Child") && remembered.Contains(checking));
             if (given) { Rip(); return true; }
             if (stateT > 0) return true;
             // Sometimes it wrenches an empty one open out of spite, so the sound alone tells you nothing.

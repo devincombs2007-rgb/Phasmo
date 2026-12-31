@@ -64,6 +64,11 @@ static class GhostAITests
             }
             ok(checks > 8 && deaths >= checks * .9f, $"a whisper at the door gives you away: {deaths} of {checks}"); ok(rips >= deaths, "the door is torn open first");
         }
+        // ---- gear left on doesn't betray you in there (you can't reach the switch) ----
+        {
+            int deaths = 0; for (int seed = 0; seed < 12; seed++) { var b = Make("Haint", seed); var me = At(spots[seed % 3].At); me.Hidden = me.Gear = true; var s = With(me); var saw = new List<Happening>(); if (ToHunt(b, s, saw)) Play(b, s, 34, saw); if (!me.Alive) deaths++; }
+            ok(deaths == 0, "a tool left on in a closet is not a death sentence: " + deaths);
+        }
         // ---- it watched you climb in ----
         {
             var wardrobe = spots.First(x => x.Room.name == "Bedroom");
