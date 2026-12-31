@@ -14,6 +14,7 @@ namespace Phasmo.Core
         int next, span, offset, good, gaps, delay, lost;
         bool playing, active, stretch, blend;
 
+        const int Backlog = 4;
         public bool Active => Volatile.Read(ref active);
         public int Delay => Volatile.Read(ref delay);
         public int Lost => Volatile.Read(ref lost);
@@ -139,6 +140,15 @@ namespace Phasmo.Core
                 blend = true;
             }
 
+            // A stall followed by a burst would otherwise leave this voice late until the
+            // speaker next paused. Skip ahead so the backlog never grows past a quarter second.
+            if (span > delay + Backlog)
+            {
+                while (span > delay) Advance();
+                stretch = false;
+                blend = true;
+            }
+
             if (stretch || tags[Slot(next)] != next)
             {
                 if (gaps >= 3 && span == 0) { Stop(); return false; }
@@ -190,6 +200,57 @@ namespace Phasmo.Core
         {
             for (int i = 0; i < fade; i++)
                 frame[i] = tail + (frame[i] - tail) * ((i + 1f) / fade);
+        }
+    }
+
+    /// <summary>Feeds one jitter buffer to the sound card at whatever rate it runs, a few milliseconds at a time.</summary>
+    public sealed class VoiceTap
+    {
+        readonly JitterBuffer from;
+        readonly float[] chunk = new float[64];
+        readonly int rate;
+        int at = 64;
+        float a, b;
+        double t;
+
+        public VoiceTap(JitterBuffer from, int sourceRate = VoiceCodec.Rate)
+        {
+            this.from = from;
+            rate = sourceRate;
+        }
+
+        /// <summary>
+        /// data holds what the engine is about to play for a clip that is all ones, so it already carries
+        /// that source's volume, distance and left/right balance. Multiplying by the voice keeps them.
+        /// </summary>
+        public void Apply(float[] data, int channels, int outRate)
+        {
+            if (data == null || channels < 1 || outRate < 1000) return;
+            double step = (double)rate / outRate;
+            int i = 0;
+            for (; i + channels <= data.Length; i += channels)
+            {
+                t += step;
+                while (t >= 1)
+                {
+                    t -= 1;
+                    a = b;
+                    b = Next();
+                }
+                float v = a + (b - a) * (float)t;
+                for (int c = 0; c < channels; c++) data[i + c] *= v;
+            }
+            for (; i < data.Length; i++) data[i] = 0;
+        }
+
+        float Next()
+        {
+            if (at == chunk.Length)
+            {
+                from.Read(chunk);
+                at = 0;
+            }
+            return chunk[at++];
         }
     }
 }

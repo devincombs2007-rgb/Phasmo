@@ -5,7 +5,7 @@ using UnityEngine;
 using Random = UnityEngine.Random;
 namespace Phasmo
 {
-    public enum Use { Door, Light, Fuse, Item, Hide, Leave, Note }
+    public enum Use { Door, Light, Fuse, Item, Hide, Leave, Note, Gadget }
     /// <summary>Anything the player can aim at and press.</summary>
     public class Usable : MonoBehaviour { public Use Kind; public int Index; }
 
