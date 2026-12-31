@@ -15,12 +15,20 @@ namespace Phasmo.Core
         readonly List<string> recentBig = new List<string>(); readonly List<(float at, Happening e)> later = new List<(float, Happening)>();
 
         void StartPacing() { Pacing = Beat.Quiet; beatT = Rnd(20, 34); nextAct = Rnd(10, 16); }
-        void Soon(float delay, Act a, P at, string word = null, int target = -1) => later.Add((Clock + delay, new Happening { Act = a, At = at, Word = word, Target = target, Voice = -1 }));
-        void Later(float dt) { for (int i = 0; i < later.Count; i++) if (Clock >= later[i].at) { Events.Add(later[i].e); later.RemoveAt(i--); } }
+        void Soon(float delay, Act a, P at, string word = null, int target = -1, bool clue = false, int voice = -1) => later.Add((Clock + delay, new Happening { Act = a, At = at, Word = word, Target = target, Clue = clue, Voice = voice }));
+        void Later(float dt)
+        {
+            for (int i = 0; i < later.Count; i++) if (Clock >= later[i].at)
+            {
+                var e = later[i].e; later.RemoveAt(i--);
+                if (e.Act == Act.Speak) { Disturb(Pos); e.At = Pos; }   // the reading spikes as it speaks, not as you ask
+                Events.Add(e);
+            }
+        }
 
         void Pace(float dt, Senses s, float team)
         {
-            float heat = Math.Max(.4f, Type.Activity * (1 + Anger / 80) * (1.4f - team / 200)), rush = (float)Math.Sqrt(heat);
+            float heat = Math.Max(.4f, Type.Activity * (1 + Anger / 80) * (1.4f - team / 200)), rush = (float)Math.Sqrt(heat) * (1 + .2f * Escalation(team));
             beatT -= dt; nextAct -= dt;
             if (beatT <= 0)
             {
@@ -53,6 +61,8 @@ namespace Phasmo.Core
             if (t.Sanity < 68) can.Add(("rush", 1.6f * show));
             if (t.Sanity < 60) can.Add(("crawl", 1.4f * show));
             if (lit) { can.Add(("bulb", 1)); if (team < 80) can.Add(("blackout", Is("Coal Man") ? 3 : 1.3f)); }
+            // Early on it only hints. The charges and the dark come once the job has turned against you.
+            if (Clock < Rules.Grace + 75 && Escalation(team) < .35f) can.RemoveAll(c => c.k == "rush" || c.k == "crawl" || c.k == "blackout");
             can.RemoveAll(c => recentBig.Contains(c.k));
             // Try them in a random weighted order until one fits where the player is standing.
             while (can.Count > 0)

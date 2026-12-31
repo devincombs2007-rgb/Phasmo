@@ -38,7 +38,7 @@ namespace Phasmo.Core
         void BeginHunt(Senses s)
         {
             Mood = Mood.Hunting; modeTime = Rules.HuntLength; repath = seenFor = 0; lostFor = 9; path.Clear(); step = 0; salted.Clear(); toCheck.Clear(); forced.Clear(); seenAt.Clear(); wasHidden.Clear(); lureLife = 0; checking = watched = -1; Chasing = -1;
-            Stalking = Stalk.Rising; stateT = RiseTime; shriekT = Rnd(4, 7); blinkT = Rnd(7, 12); callT = Rnd(6, 10);
+            Stalking = Stalk.Rising; stateT = RiseTime; lingered = provoked = false; shriekT = Rnd(4, 7); blinkT = Rnd(7, 12); callT = Rnd(6, 10);
             var c = Closest(s, Pos); lastSeen = c != null && P.Dist(c.At, Pos) < 7 ? c.At : InRoom(Lair); if (c != null && P.Dist(c.At, Pos) < 7) lostFor = 0;
             foreach (var q in s.Living) if (q.Hidden) wasHidden.Add(q.Id);
             Emit(Act.StartHunt, Pos);
@@ -46,7 +46,7 @@ namespace Phasmo.Core
         void EndHunt(Senses s)
         {
             foreach (var q in s.Living) { int h = SpotOf(q); if (h >= 0) remembered.Add(h); }   // it will remember where you were
-            Mood = Mood.Resting; modeTime = 12; cooldown = 28; Chasing = -1; Anger *= .5f; Pos = InRoom(Lair); path.Clear(); step = 0; Emit(Act.EndHunt, Pos); StartPacing();
+            Mood = Mood.Resting; modeTime = 12; cooldown = 28; Chasing = -1; Anger *= .5f; Pos = InRoom(Lair); path.Clear(); step = 0; Emit(Act.EndHunt, Pos); Aftermath();
         }
         /// <summary>Smoke or salt: it can't see, hear or hurt for a while.</summary>
         void Blind(float time) { repel = Math.Max(repel, time); path.Clear(); step = 0; toCheck.Clear(); checking = -1; if (Stalking != Stalk.Rising && Stalking != Stalk.Feeding) Stalking = Stalk.Searching; }
@@ -155,6 +155,8 @@ namespace Phasmo.Core
             if (stateT > 0) return true;
             // Sometimes it wrenches an empty one open out of spite, so the sound alone tells you nothing.
             if (q == null && Chance(30)) { Rip(); return true; }
+            // Somebody is in there holding still. Sometimes it doesn't leave: it stands and waits for you to let your breath out.
+            if (q != null && !lingered && Chance(40)) { lingered = true; checking = watched = -1; ListenFor(Rnd(2, 3.4f)); return true; }
             checking = watched = -1; Stalking = Stalk.Searching; repath = 0; return true;
         }
         void Rip() { Stalking = Stalk.Ripping; stateT = .75f; Emit(Act.Rip, spots[checking].At, checking.ToString()); }
@@ -171,7 +173,7 @@ namespace Phasmo.Core
             if (repath > 0) return; repath = .6f;
             if (repel > 0) { Go(InRoom(Lair)); return; }
             if (toCheck.Count > 0) { Check(toCheck.Dequeue()); return; }
-            if (Chance((int)(22 * Type.Listens))) { Stalking = Stalk.Listening; stateT = Rnd(2.2f, 3.6f); path.Clear(); step = 0; Emit(Act.Listen, Pos, stateT.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)); return; }
+            if (Chance((int)(22 * Type.Listens))) { ListenFor(Rnd(2.2f, 3.6f)); return; }
             // Mostly it works outward from where it last had you; sometimes it goes anywhere.
             var here = house.RoomAt(Pos.x, Pos.z); Room next; int tries = 0;
             do next = house.rooms[rng.Next(house.rooms.Length)]; while (++tries < 8 && (next == here || Chance(60) && P.Dist(new P(next.CX, next.CZ), lastSeen) > 7));
@@ -211,7 +213,7 @@ namespace Phasmo.Core
             foreach (var q in s.Living) if (q.Inside && P.Dist(q.At, Pos) < .8f && (!q.Hidden || q == prey && heard && SpotOf(q) < 0) && Nav.Sees(Pos, q.At, s.Closed)) { Face(q.At); Kill(q); break; }
         }
         /// <summary>One death ends the hunt: it stays a moment over what it did.</summary>
-        void Kill(Soul q) { q.Alive = false; Emit(Act.Kill, Pos, null, false, q.Id); Stalking = Stalk.Feeding; modeTime = Math.Min(modeTime, 3f); path.Clear(); step = 0; toCheck.Clear(); }
+        void Kill(Soul q) { q.Alive = false; Emit(Act.Kill, Pos, null, false, q.Id); Stalking = Stalk.Feeding; Fell(q); modeTime = Math.Min(modeTime, 3f); path.Clear(); step = 0; toCheck.Clear(); }
 
         /// <summary>What each kind does during a hunt that gives it away.</summary>
         void Habits(float dt, Senses s, bool view)

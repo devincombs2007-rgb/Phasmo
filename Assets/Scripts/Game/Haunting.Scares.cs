@@ -15,7 +15,7 @@ namespace Phasmo
             bool big = k == Scare.BehindYou || k == Scare.FarFigure || k == Scare.FakeHunt || k == Scare.WindowFace;
             if (big && Random.value < .6f) StartCoroutine(Hushed(k, m, p)); else Go(k, m, p);
         }
-        void Go(Scare k, Match m, Player p) { Mix.Private = true; Do(k, m, p); Mix.Private = false; }
+        void Go(Scare k, Match m, Player p) { Mix.Private = true; try { Do(k, m, p); } finally { Mix.Private = false; } }
         IEnumerator Hushed(Scare k, Match m, Player p)
         {
             var w = World.I; float wait = Random.Range(2.4f, 4.2f); for (float t = 0; t < wait; t += Time.deltaTime) { if (World.I != w || !p || p.Dead || m.Hunting) yield break; w.Hush = 0; yield return null; }

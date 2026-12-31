@@ -19,7 +19,7 @@ namespace Phasmo.Core
         static float Noise(Act a) => a switch
         {
             Act.StartHunt => 1, Act.Cry => 1, Act.Kill => 1, Act.Throw => .9f, Act.Knock => .85f, Act.Repelled => .8f,
-            Act.Hum => .65f, Act.DoorMove => .6f, Act.Footsteps => .55f, Act.SaltStep => .4f, Act.TapOn => .35f,
+            Act.Rap => .85f, Act.Hum => .65f, Act.DoorMove => .6f, Act.Footsteps => .55f, Act.SaltStep => .4f, Act.TapOn => .35f,
             Act.Whisper => .3f, Act.LightFlip => .2f, _ => 0
         };
         /// <summary>0..1 at the listening post. Walls in the way take most of it.</summary>
@@ -41,7 +41,7 @@ namespace Phasmo.Core
         static float Weight(Act a) => a switch
         {
             Act.StartHunt => 10, Act.Kill => 10, Act.Show => 7, Act.Writing => 5, Act.Cry => 5, Act.Throw => 4.5f,
-            Act.DoorMove => 3.5f, Act.PowerCut => 4, Act.Speak => 3.5f, Act.Knock => 3, Act.CandleOut => 3, Act.Hum => 4,
+            Act.DoorMove => 3.5f, Act.PowerCut => 4, Act.Speak => 3.5f, Act.Knock => 3, Act.Rap => 3, Act.CandleOut => 3, Act.Hum => 4,
             Act.SaltStep => 3, Act.LightFlip => 2.5f, Act.Footsteps => 2, Act.TapOn => 2, Act.Whisper => 1.5f, _ => 0
         };
         public void Add(Act a) { float w = Weight(a); if (w <= 0) return; level = Math.Min(10, Math.Max(level, w) + w * .25f); peak = Math.Max(peak, level); }

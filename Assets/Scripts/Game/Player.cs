@@ -44,7 +44,7 @@ namespace Phasmo
             Notice(m); me.Pos = transform.position; me.Yaw = Yaw; me.Pitch = pitch; me.Noise = Loud; me.Crouch = crouch; me.Run = !crouch && body.velocity.magnitude > 2.6f; me.Torch = Torch.enabled; me.Hidden = Hiding >= 0 || Tucked(m); me.Held = Held;
         }
         /// <summary>Crouched right behind big furniture with your light off also counts as hiding, as long as it can't see you.</summary>
-        bool Tucked(Match m) => crouch && !TorchOn && Hiding < 0 && !Dead && m.Ghost && Physics.Linecast(m.Ghost.transform.position + Vector3.up * 1.7f, Head, 1 << World.SolidLayer, QueryTriggerInteraction.Ignore);
+        bool Tucked(Match m) => m.Hunting && crouch && !TorchOn && Hiding < 0 && !Dead && m.Ghost && Physics.Linecast(m.Ghost.transform.position + Vector3.up * 1.7f, Head, 1 << World.SolidLayer, QueryTriggerInteraction.Ignore);
 
         /// <summary>Counts what you actually saw or measured toward the side jobs.</summary>
         void Notice(Match m)
@@ -62,7 +62,10 @@ namespace Phasmo
         {
             if (Hiding >= 0) { var h = World.I.Hides[Hiding]; transform.position = Vector3.Lerp(transform.position, h.Inside, dt * 8); hideT += dt; if (free && hideT > .5f && Pad.Interact) { m.Do(new Fx { K = Msg.Hide, A = Hiding }); Place2(h.Out); Hiding = -1; hideT = 0; } return; }
             hideT += dt; var mv = free ? Pad.Move : Vector2.zero; if (free && Pad.Crouch) crouch = !crouch; if (Prefs.S.RunToggle) { if (free && Pad.RunPress) running = !running; if (mv.y <= .3f) running = false; } bool run = free && (Prefs.S.RunToggle ? running : Pad.Run) && mv.y > .3f && stamina > .1f && !crouch; stamina = Mathf.Clamp(stamina + (run ? -dt : dt * .6f), 0, 5); float sp = Dead ? 3.2f : crouch ? .95f : run ? 3.1f : 1.65f;
-            body.height = crouch ? 1.05f : 1.7f; body.center = new Vector3(0, body.height / 2 + .02f, 0); fall = body.isGrounded ? -1 : fall - 12 * dt; go = Vector3.MoveTowards(go, (transform.right * mv.x + transform.forward * mv.y) * sp, dt * (mv.sqrMagnitude > .01f ? 11 : 15)); body.Move(go * dt + Vector3.up * fall * dt); if (transform.position.y < -6) Place2(World.I.VanSpot + Vector3.up);
+            body.height = crouch ? 1.05f : 1.7f; body.center = new Vector3(0, body.height / 2 + .02f, 0); fall = body.isGrounded ? -1 : fall - 12 * dt; go = Vector3.MoveTowards(go, (transform.right * mv.x + transform.forward * mv.y) * sp, dt * (mv.sqrMagnitude > .01f ? 11 : 15));
+            // The dead can't work a door handle, so doors and walls stop meaning anything to them.
+            if (Dead) { body.enabled = false; var q = transform.position + go * dt; transform.position = new Vector3(Mathf.Clamp(q.x, -20, 20), Mathf.MoveTowards(q.y, 0, dt), Mathf.Clamp(q.z, -30, 16)); return; }
+            body.Move(go * dt + Vector3.up * fall * dt); if (transform.position.y < -6) Place2(World.I.VanSpot + Vector3.up);
             step += new Vector2(body.velocity.x, body.velocity.z).magnitude * dt; if (step > (run ? 1.15f : .78f)) { step = 0; if (!Dead) Art.Play(Homestead.Step(transform.position), transform.position, crouch ? .07f : run ? .5f : .24f, 6, Random.Range(.9f, 1.1f)); }
         }
         void Place2(Vector3 p) { body.enabled = false; transform.position = p; body.enabled = true; }
@@ -126,7 +129,7 @@ namespace Phasmo
             sway = Vector3.Lerp(sway, Vector3.ClampMagnitude(new Vector3(-Pad.Look(1).x, -Pad.Look(1).y) * .1f, 1), dt * 7); bool any = false; if (shown != Held) { shown = Held; equip = 0; } equip = Mathf.MoveTowards(equip, 1, dt * 3.4f); press = Mathf.MoveTowards(press, 0, dt * 5); float low = (1 - equip) * (1 - equip); var kick = new Vector3(0, -.24f * low + .006f * Mathf.Sin(press * Mathf.PI), .035f * Mathf.Sin(press * Mathf.PI)); foreach (var i in m.Items) { if (i.Holder != m.MeId) continue; bool show = i.Id == Held && !Dead && Hiding < 0; i.View.Show(show); if (!show) { i.View.transform.position = transform.position + Vector3.up; continue; } var t = i.View.transform; i.View.HoldPose(out var p, out var r); t.position = Cam.transform.TransformPoint(p + kick + sway * .02f + new Vector3(Mathf.Sin(bob * 2.1f) * .006f, Mathf.Abs(Mathf.Sin(bob * 2.1f)) * -.006f, 0) * Prefs.S.Bob); t.rotation = Cam.transform.rotation * r; any = true; glove.transform.position = t.position + Cam.transform.rotation * i.View.Grip; glove.transform.rotation = Cam.transform.rotation; }
             glove.SetActive(any);
         }
-        public void Die() { if (Dead) return; Dead = true; Hiding = -1; Shake = 1; Pad.Rumble(1, 1, 1.2f); Art.Play("kill", Head, 1, 20, 1, true); App.I.Killed(); Held = wanted = -1; }
+        public void Die() { if (Dead) return; Dead = true; if (Hiding >= 0 && Hiding < World.I.Hides.Count) Place2(World.I.Hides[Hiding].Out); Hiding = -1; Shake = 1; Pad.Rumble(1, 1, 1.2f); Art.Play("kill", Head, 1, 20, 1, true); App.I.Killed(); Held = wanted = -1; }
     }
 
     /// <summary>A piece of ghost-hunting gear, in the world or in someone's hand.</summary>
