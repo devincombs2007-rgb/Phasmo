@@ -1,0 +1,44 @@
+# Cuts the game's sounds from real CC0 recordings (OpenGameArt, mirrored on GitHub). PHASMO_SRC=<folder with the opengameart-sound-effect-* repos>.
+# Every source and its page is written to Assets/Resources/Audio/SOURCES.txt. The say_* ghost box words are not covered here.
+import os, subprocess, glob, wave, numpy as np
+SRC=os.environ.get("PHASMO_SRC","/home/claude/src/z"); OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),"../Assets/Resources/Audio"); R=44100; credits={}
+def get(pack,folder,name,used=None):
+    repo=f"{SRC}/opengameart-sound-effect-{pack}"; ls=subprocess.run(["git","-C",repo,"ls-tree","-r","-z","HEAD","--name-only",folder],capture_output=True,text=True).stdout.split("\0"); p=next(f for f in ls if f.endswith("/"+name)); 
+    if not os.path.exists(f"{repo}/{p}"): subprocess.run(["git","-C",repo,"checkout","-q","HEAD","--",p],check=True)
+    a=np.frombuffer(subprocess.run(["ffmpeg","-v","error","-i",f"{repo}/{p}","-ac","1","-ar",str(R),"-f","f32le","-"],capture_output=True,check=True).stdout,np.float32).astype(float); assert len(a),p; get.last=(folder,name); return a
+def speed(a,k): n=int(len(a)/k); return np.interp(np.arange(n)*k,np.arange(len(a)),a)
+def low(a,f): F=np.fft.rfft(a); q=np.fft.rfftfreq(len(a),1/R); return np.fft.irfft(F/(1+(q/f)**4)**.5,len(a))
+def high(a,f): F=np.fft.rfft(a); q=np.fft.rfftfreq(len(a),1/R); return np.fft.irfft(F*(q/f)**2/np.sqrt(1+(q/f)**4),len(a))
+def trim(a,db=-38): e=np.abs(a); e=np.convolve(e,np.ones(441)/441,"same"); i=np.nonzero(e>e.max()*10**(db/20))[0]; return a[max(0,i[0]-300):i[-1]+2000]
+def hits(a,gap=.22,db=-14):
+    """Splits a recording of repeated steps into single ones."""
+    e=np.convolve(np.abs(a),np.ones(600)/600,"same"); t=e.max()*10**(db/20); o=[]; last=-R
+    for i in np.nonzero((e[1:]>t)&(e[:-1]<=t))[0]:
+        if i-last>gap*R: o.append(max(0,i-500)); last=i
+    return o
+def loop(a,x=1.2): n=int(x*R); n=min(n,len(a)//3); w=np.linspace(0,1,n); b=a[:-n].copy(); b[:n]=b[:n]*np.sqrt(w)+a[-n:]*np.sqrt(1-w); return b
+def save(name,a,peak=.9,rms=None,fade=.01,cut=None,looped=False):
+    if cut: a=a[:int(cut*R)]
+    a=np.array(a,float); a-=a.mean()
+    if rms: a*=rms/max(1e-6,np.sqrt((a**2).mean()))
+    m=np.abs(a).max(); a=a*(peak/m) if not rms or m>peak else a
+    if not looped: n=min(int(fade*R),len(a)//4); k=min(int(.25*R),len(a)//3); a[:60]*=np.linspace(0,1,60); a[-k:]*=np.linspace(1,0,k)**1.5
+    w=wave.open(f"{OUT}/{name}.wav","wb"); w.setnchannels(1); w.setsampwidth(2); w.setframerate(R); w.writeframes((np.clip(a,-1,1)*32767).astype("<i2").tobytes()); w.close(); credits[name]=get.last
+G=get
+s=G(10,"steps-in-wood-floor","steps in wood floor.wav"); h=hits(s); print("steps",len(h))
+for i in range(5): j=h[(i*max(1,len(h)//5))%len(h)]; save(f"step{i}",trim(s[j:j+int(.42*R)]),.8)
+for i,f in enumerate(("wood01.ogg","wood02.ogg","wood03.ogg","stone01.ogg")): a=G(11,"different-steps-on-wood-stone-leaves-gravel-and-mud",f); q=hits(a) or [0]; save(f"ghoststep{i}",low(speed(a[q[0]:q[0]+int(.5*R)],.62),2600),.95)
+save("creak",trim(G(3,"creaky-door-hinge-spooky","creaky_door_hinge.wav")),.8,cut=2.8); d=G(12,"door-open-door-close-set","qubodup-DoorClose01.flac"); save("latch",trim(d),.6,cut=.9); d=G(12,"door-open-door-close-set","qubodup-DoorClose04.flac"); save("slam",low(speed(trim(d),.78),7000),.98,cut=2.2)
+save("switch",trim(G(3,"light-switch-turn-on-and-off-sfx-0","light_switch_turn_on.mp3")),.6,cut=.5); save("breaker",trim(G(10,"sfx-circuit-breaker","switch off.wav")),.95,cut=2)
+k=trim(G(9,"saw-or-wood-impact","saw_-_starninjas_0.ogg"))[:int(.45*R)]; k=low(speed(k,.7),1500); o=np.zeros(int(2.2*R)); [o.__setitem__(slice(p,p+len(k)),o[p:p+len(k)]+k*v) for p,v in((0,.9),(int(.42*R),1),(int(.80*R),.85)) if p+len(k)<=len(o)]; save("knock",o,.9)
+save("thud",speed(trim(G(10,"75-cc0-breaking-falling-hit-sfx","bfh1_falling_03.ogg")),.8),.95,cut=1.5); save("crash",trim(G(11,"glass-break","glass_breaking.wav")),.9,cut=2.2)
+save("tap",trim(G(9,"waterflow-sound","waterflow.mp3")),.6,cut=4.5,rms=.1); save("static",loop(G(8,"radio-noise-1","radio_noise_loop.wav")[:R*9]),.7,rms=.12,looped=True)
+b=trim(G(11,"beep-tone-sound-sfx","beep.wav"))
+for i in range(5): save(f"beep{i+1}",speed(b,.85+.13*i),.5,cut=.14)
+save("wind",loop(G(3,"windy-ambient-noise","windy_ambiance_0.ogg")[:R*24]),.8,rms=.1,looped=True); save("crickets",loop(G(11,"cricket-sounds","cricketsounds090613.wav")[:R*20]),.7,rms=.07,looped=True); save("house",loop(G(8,"ambient-horror","ambient_horror.wav")[:R*30]),.7,rms=.09,looped=True); save("hunt",loop(G(4,"low-rumbling","low-rumbling-176033.mp3")[:R*20]),.9,rms=.16,looped=True)
+save("heart",trim(G(12,"heartbeat-single-sound","heartbeat.mp3_.flac")),.95,cut=1.0); save("breath",loop(G(8,"horror-breathing","horrorbreathing.ogg")[:R*9],.4),.85,rms=.12,looped=True)
+save("scream",trim(G(11,"horror-scream1","scream_horror1_0.mp3")),.98,cut=3.6); save("kill",trim(G(3,"jumpscare-sound","jumpscare.wav")),1,cut=3.4); save("cry",speed(trim(G(11,"ghost-monster-voice-moaning-growling","qubodup-GhostMoan03.wav")),.9),.8,cut=7); save("hum",G(8,"ghostly-humming","ghostly_humming.ogg"),.7,cut=9)
+save("sting",trim(G(4,"mystery-sting","mystery_sting.ogg")),.85,cut=6); save("riser",trim(G(11,"horror-sfx","horror_effect1.wav")),.85,cut=3.2); save("match",trim(G(12,"zippo-click-sound","zipclick.flac")),.7,cut=1); save("blow",speed(trim(G(12,"short-wind-sound","short wind sound.wav")),1.3),.6,cut=.9)
+save("salt",trim(G(11,"adding-salt","adding_salt_01.ogg")),.6,cut=1.2); save("scribble",trim(G(9,"pencil-sounds","pencil_write.flac")),.8,cut=2.4); save("engine",trim(G(10,"car-engine-start-01","generic_car_startengine.wav")),.8,cut=4); save("tick",trim(G(11,"clock-tick-0","Timetick.ogg")),.7,cut=.25); save("page",trim(G(9,"10-book-page-flips","book_flip.3.ogg")),.6,cut=.8); save("pickup",trim(G(9,"various-paper-sound-effects","paper_sound_-_2.mp3")),.5,cut=.45); save("gong",speed(trim(G(10,"pleasing-bell-sound-effect","pleasing-bell.wav")),.42),.8,cut=6)
+for i,(p,d,f) in enumerate(((9,"voices-of-madness","a2-scared.ogg"),(9,"voices-of-madness","b1-menacing.ogg"),(8,"answer-me-0","answer_me_1.ogg"),(11,"i-see-you-voice","i_see_you_voice_0.mp3"),(9,"voices-of-madness","b4-scared.ogg"),(12,"ghost-breath","ghostbreath.flac"))): save(f"whisper{i}",high(trim(G(p,d,f)),260),.75,cut=3.6)
+open(f"{OUT}/SOURCES.txt","w").write("Real recordings, all CC0, from OpenGameArt.org (page name, file):\n"+"".join(f"{k}: https://opengameart.org/content/{v[0]} ({v[1]})\n" for k,v in sorted(credits.items()))); print(len(credits),"sounds")

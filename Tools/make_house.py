@@ -2,8 +2,8 @@
 import json, os
 R=lambda n,x0,z0,x1,z1,wall,floor:dict(name=n,x0=x0,z0=z0,x1=x1,z1=z1,wall=wall,floor=floor)
 rooms=[R("Hallway",6,0,8,11,"wallpaper_green","wood_floor"),R("Living Room",0,0,6,5,"wallpaper_red","wood_floor"),
-R("Kitchen",0,5,6,11,"plaster","tile"),R("Bedroom",8,0,14,4.5,"wallpaper_blue","wood_floor"),
-R("Bathroom",8,4.5,11,7,"tile","tile"),R("Utility",11,4.5,14,7,"plaster","concrete"),R("Nursery",8,7,14,11,"wallpaper_yellow","wood_floor")]
+R("Kitchen",0,5,6,11,"plaster","tile_floor"),R("Bedroom",8,0,14,4.5,"wallpaper_blue","wood_floor"),
+R("Bathroom",8,4.5,11,7,"tile","tile_floor"),R("Utility",11,4.5,14,7,"plaster","concrete"),R("Nursery",8,7,14,11,"wallpaper_yellow","wood_floor")]
 D=lambda n,x,z,axis,a,b,open_=False,w=0.95:dict(name=n,x=x,z=z,axis=axis,a=a,b=b,width=w,arch=open_)
 doors=[D("Front Door",7,0,"x","Hallway","Outside",w=1.0),D("Living Door",6,2.5,"z","Living Room","Hallway"),D("Kitchen Door",6,8,"z","Kitchen","Hallway"),
 D("Bedroom Door",8,2.2,"z","Hallway","Bedroom"),D("Bathroom Door",8,5.7,"z","Hallway","Bathroom"),D("Nursery Door",8,9,"z","Hallway","Nursery"),

@@ -1,0 +1,14 @@
+# Real scanned CC0 surfaces (Poly Haven) under the names the house already uses. Run once after changing the list.
+from assets import *
+S=[("wood_floor","wood_floor_worn",1.9,(.62,.55,.5)),("dark_wood","wood_cabinet_worn_long",1.1,(.55,.5,.5)),("old_wood","wood_table_worn",1.3,(1,1,1)),("white_paint","distressed_painted_planks",1.5,(1.18,1.14,1.02)),("blue_paint","blue_painted_planks",1.3,(1,1,1)),("green_paint","green_rough_planks",1.3,(.9,1,.88)),
+("plaster","worn_plaster_wall",2.6,(1.1,1.02,.88)),("ceiling","peeling_painted_wall",3.0,(.95,1.15,1.05)),("tile","long_white_tiles",1.2,(.72,.74,.66)),("tile_floor","worn_tile_floor",1.6,(1.1,1.08,1)),("concrete","concrete_floor_worn_001",2.4,(1,.97,.92)),
+("fabric_cream","rough_linen",.5,(1.25,.98,.62)),("fabric_dark","caban",.5,(.5,.5,.55)),("fabric_red","velour_velvet",.6,(.55,.4,.4)),("canvas","hessian_230",.6,(.8,.78,.7)),("leather","fabric_leather_02",.6,(.55,.42,.34)),("rug","dirty_carpet",1.6,(1,1,1)),
+("brick","red_brick",1.6,(.62,.55,.5)),("siding","dark_planks",1.8,(1.25,1.25,1.2)),("roof","grey_roof_01",2.4,(.6,.58,.56)),("rust","rusty_metal_04",1.2,(1,1,1)),("bark","pine_bark",1.1,(1,1,1)),("gravel","gravel_floor_02",2.2,(.75,.72,.66)),("grass","leafy_grass",3.0,(.55,.62,.45)),("field","farm_furrows",4.0,(.7,.65,.6)),("barn_wood","worn_planks",2.4,(.62,.36,.3)),("tin_roof","worn_corrugated_iron",2.2,(.9,.85,.8)),("silo_metal","corrugated_iron_02",1.8,(1.2,1.2,1.2)),("van_paint","blue_metal_plate",1.6,(.35,.45,.5)),("grey_wood","weathered_planks",1.6,(1,1,1))]
+for n,s,m,c in S: surface(n,s,m,2048,c)
+for w,c in(("green",(.72,.92,.66)),("red",(1.15,.62,.56)),("blue",(.62,.80,1.0)),("yellow",(1.25,1.08,.66))): surface("wallpaper_"+w,"decrepit_wallpaper",2.0,2048,c)
+import shutil
+for w in("red","blue","yellow"):   # one picture, four tints
+    ADDED["wallpaper_"+w]["tex"]="wallpaper_green"
+    for e in("",'_n','_arm'): f=f"{TEX}/wallpaper_{w}{e}.jpg"; os.path.exists(f) and os.remove(f)
+for n,b,c in(("metal","rust",None),): pass
+commit(); print(len(ADDED),"surfaces")

@@ -36,7 +36,7 @@
    "x1": 6,
    "z1": 11,
    "wall": "plaster",
-   "floor": "tile"
+   "floor": "tile_floor"
   },
   {
    "name": "Bedroom",
@@ -54,7 +54,7 @@
    "x1": 11,
    "z1": 7,
    "wall": "tile",
-   "floor": "tile"
+   "floor": "tile_floor"
   },
   {
    "name": "Utility",

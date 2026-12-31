@@ -11,3 +11,5 @@ Assets/Resources/Textures/*.png
 !Assets/Resources/Textures/ghost_skin.png
 !Assets/Resources/Textures/ghost_skin_n.png
 !Assets/Resources/Textures/fx_*.png
+!Assets/Resources/Textures/*_hair.png
+!Assets/Resources/Textures/ph_*.png

@@ -8,6 +8,12 @@ def material(n):
     if m: return m
     d=MATS[n]; m=bpy.data.materials.new(n); m.use_nodes=True; t=m.node_tree; b=next(x for x in t.nodes if x.type=="BSDF_PRINCIPLED"); L=t.links.new
     b.inputs["Metallic"].default_value=d["metal"]
+    if d["tex"] and d.get("own"):
+        pre=f"{RES}/Textures/{d['tex']}"; I=lambda f,data=False:(lambda i:(setattr(i,"image",bpy.data.images.load(f,check_existing=True)),data and setattr(i.image.colorspace_settings,"name","Non-Color"),i)[2])(t.nodes.new("ShaderNodeTexImage")); c=I(pre+(".png" if d.get("leaf") else ".jpg")); mx=t.nodes.new("ShaderNodeVectorMath"); mx.operation="MULTIPLY"; mx.inputs[1].default_value=[q**2.2 for q in d["color"]]; L(c.outputs["Color"],mx.inputs[0]); L(mx.outputs[0],b.inputs["Base Color"])
+        if d.get("leaf"): L(c.outputs["Alpha"],b.inputs["Alpha"])
+        if os.path.exists(pre+"_arm.jpg"): a=I(pre+"_arm.jpg",True); sp=t.nodes.new("ShaderNodeSeparateColor"); L(a.outputs["Color"],sp.inputs[0]); L(sp.outputs[1],b.inputs["Roughness"]); L(sp.outputs[2],b.inputs["Metallic"])
+        if os.path.exists(pre+"_n.jpg"): k=I(pre+"_n.jpg",True); q=t.nodes.new("ShaderNodeNormalMap"); L(k.outputs["Color"],q.inputs["Color"]); L(q.outputs["Normal"],b.inputs["Normal"])
+        return m
     if d["tex"]:
         i=t.nodes.new("ShaderNodeTexImage"); i.image=bpy.data.images.load(f"{RES}/Textures/{d['tex']}.png",check_existing=True); i.image.alpha_mode="CHANNEL_PACKED"; L(i.outputs["Color"],b.inputs["Base Color"]); 
         if d.get("cut"): L(i.outputs["Alpha"],b.inputs["Alpha"]); b.inputs["Roughness"].default_value=1-d["smooth"]; i.extension="REPEAT" if n=="dc_grime" else "CLIP"; return m

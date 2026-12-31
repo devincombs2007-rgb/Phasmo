@@ -114,7 +114,7 @@ def grass():
 def shell():
     p=Part("shell"); X=max(r["x1"] for r in H["rooms"]); Z=max(r["z1"] for r in H["rooms"]); h=W/2
     for r in H["rooms"]:
-        a,b,c,d=r["x0"]+h,r["x1"]-h,r["z0"]+h,r["z1"]-h; w=r["wall"]; p.quad(r["floor"],(r["x0"],r["z0"],0),(r["x1"],r["z0"],0),(r["x1"],r["z1"],0),(r["x0"],r["z1"],0)); p.quad("plaster",(r["x0"],r["z0"],C),(r["x0"],r["z1"],C),(r["x1"],r["z1"],C),(r["x1"],r["z0"],C))
+        a,b,c,d=r["x0"]+h,r["x1"]-h,r["z0"]+h,r["z1"]-h; w=r["wall"]; p.quad(r["floor"],(r["x0"],r["z0"],0),(r["x1"],r["z0"],0),(r["x1"],r["z1"],0),(r["x0"],r["z1"],0)); p.quad("ceiling",(r["x0"],r["z0"],C),(r["x0"],r["z1"],C),(r["x1"],r["z1"],C),(r["x1"],r["z0"],C))
         side(p,w,"x",r["z0"],a,b,1); side(p,w,"x",r["z1"],a,b,-1); side(p,w,"z",r["x0"],c,d,1); side(p,w,"z",r["x1"],c,d,-1)
     side(p,"siding","x",0,-h,X+h,-1,-.4,C+.2,False); side(p,"siding","x",Z,-h,X+h,1,-.4,C+.2,False); side(p,"siding","z",0,-h,Z+h,-1,-.4,C+.2,False); side(p,"siding","z",X,-h,Z+h,1,-.4,C+.2,False)
     for l in(0,5,Z,4.5,7): reveals(p,"x",l)

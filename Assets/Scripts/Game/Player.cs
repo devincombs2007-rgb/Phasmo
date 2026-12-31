@@ -141,9 +141,15 @@ p = new Vector3(.16f, -.14f, .42f); r = Quaternion.identity; switch (it.Kind) { 
     public class MateView : MonoBehaviour
     {
         Mate m; Puppet pup; Light torch; public Transform Hand => pup.Hand; Vector3 vel, last; float step;
-        static readonly Color[] Jackets = { new Color(.16f, .20f, .17f), new Color(.30f, .10f, .08f), new Color(.10f, .15f, .28f), new Color(.34f, .25f, .08f) };
-        public static MateView Create(Mate m) { var p = Art.MakePuppet("hunter"); var v = p.gameObject.AddComponent<MateView>(); v.m = m; v.pup = p; Dress(p, m.Id); p.transform.position = v.last = m.Pos; var t = new GameObject("torch"); t.transform.SetParent(p.transform, false); v.torch = Gfx.Torch(t, 26); var c = p.gameObject.AddComponent<CapsuleCollider>(); c.isTrigger = true; c.height = 1.75f; c.center = Vector3.up * .9f; c.radius = .25f; return v; }
-        public static void Dress(Puppet p, int id) { var ms = p.Skin.sharedMaterials; for (int i = 0; i < ms.Length; i++) if (ms[i] != null && ms[i].name == "jacket") { ms[i] = new Material(ms[i]); ms[i].SetColor("_BaseColor", Jackets[id % 4]); } p.Skin.sharedMaterials = ms; }
+        public static MateView Create(Mate m) { var p = Art.MakePuppet("hunter"); var v = p.gameObject.AddComponent<MateView>(); v.m = m; v.pup = p; p.transform.position = v.last = m.Pos; var t = new GameObject("torch"); t.transform.SetParent(p.transform, false); v.torch = Gfx.Torch(t, 26); var c = p.gameObject.AddComponent<CapsuleCollider>(); c.isTrigger = true; c.height = 1.75f; c.center = Vector3.up * .9f; c.radius = .25f; return v; }
+        /// <summary>The gamertag over a friend's head. Walls hide it, and so do closets and death.</summary>
+        void OnGUI()
+        {
+            if (Event.current.type != EventType.Repaint || !m.Alive || m.Hidden || Player.I == null || App.I.NightVision) return; var cam = Player.I.Cam; var at = pup.Head.position + Vector3.up * .34f; float d = Vector3.Distance(cam.transform.position, at); if (d > 16 || Physics.Linecast(cam.transform.position, at, 1 << World.SolidLayer, QueryTriggerInteraction.Ignore)) return;
+            var q = cam.WorldToScreenPoint(at); if (q.z < .2f) return; float k = Screen.height / 1080f * Mathf.Lerp(1.15f, .7f, d / 16); if (tag == null) tag = new GUIStyle { alignment = TextAnchor.MiddleCenter, font = App.I.Type }; tag.fontSize = Mathf.RoundToInt(26 * k); float a = Mathf.Clamp01((16 - d) / 4) * .9f; var r = new Rect(q.x - 250, Screen.height - q.y - 20, 500, 40);
+            tag.normal.textColor = new Color(0, 0, 0, a * .8f); GUI.Label(new Rect(r.x + 2 * k, r.y + 2 * k, r.width, r.height), m.Name, tag); tag.normal.textColor = VoiceChat.I.Talking(m.Id) ? new Color(.62f, 1, .66f, a) : new Color(1, 1, 1, a); GUI.Label(r, m.Name, tag);
+        }
+        new GUIStyle tag;
         void Update()
         {
             float dt = Time.deltaTime; if (!m.Alive) { pup.Play("dead", .5f); pup.Look = Vector2.zero; torch.enabled = false; return; } transform.position = Vector3.Lerp(transform.position, m.Pos, 1 - Mathf.Exp(-dt * 14)); transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.Euler(0, m.Yaw, 0), 1 - Mathf.Exp(-dt * 14)); vel = Vector3.Lerp(vel, (transform.position - last) / Mathf.Max(dt, .001f), dt * 8); last = transform.position; float s = new Vector2(vel.x, vel.z).magnitude;
