@@ -68,8 +68,8 @@ namespace Phasmo
                     else Toggle("I'm ready", ready, v => ready = v, "The host starts the job.", "Yes", "Not yet");
                     Add("Settings", () => Open(Panel.Settings)); Add(net == null ? "Back" : "Leave", AskLeave); break;
                 case Page.Results:
-                    if (StoryReady) Add("Story of the night", OpenStory);
                     if (match != null && match.Hosting) Add("Back to the hideout", Again);
+                    if (StoryReady) Add("Story of the night", OpenStory);
                     Add("Main menu", () => { if (net != null && match != null && match.Mates.Count > 1) AskLeave(); else ToMenu(); }); break;
             }
         }
