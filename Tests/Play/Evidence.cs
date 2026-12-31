@@ -80,6 +80,22 @@ namespace Harness
             var problems = Boxes.SelectMany(b => b.Sim.Problems).ToList(); if (problems.Count > 0) Fail(problems[0]);
         }
 
+        // ---------- nothing of last night comes along ----------
+        static void Fresh()
+        {
+            Full(); Drive(1, 62); var ben = Crew[1]; var cat = Crew[2];
+            const int answer = 3; Switch(ben); M.Do(new Fx { K = Msg.Guess, A = answer }); Run(.5f);
+            Switch(Host); M.Brain.Events.Add(new Happening { Act = Act.Kill, At = M.Brain.Pos, Target = IdOf(cat) }); Run(6f);
+            Quit(cat); Run(1f); Switch(Host); Call(M, "Finish"); Until(() => Crew.All(x => Page(x) == "Results"), 10, "results");
+            Run(1.5f); Menu(Host, "Back to the hideout"); Until(() => Crew.All(x => Page(x) == "Lobby"), 10, "the hideout"); Run(2f);
+            // the next night's ghost happens to be the one Ben circled last night, and this time Ben circles nothing
+            Drive(1, Enumerable.Range(400, 5000).First(s => new System.Random(s).Next(GhostBook.All.Length) == answer));
+            foreach (var b in Crew) { Switch(b); Check(M.Me.Alive && !P.Dead, b.Name + " started the night dead"); Check(M.Mates.Values.All(m => m.Guess < 0), b.Name + " starts with last night's answers"); }
+            Rejoin(cat); Switch(Host); Check(M.Mates[IdOf(cat)].Alive, "Cat came back dead from a death the night before"); Switch(cat); Check(!P.Dead, "Cat's own console says they're dead");
+            Switch(Host); Call(M, "Finish"); Until(() => Crew.All(x => Page(x) == "Results"), 10, "results again");
+            Switch(ben); Check(Get<int>(App, "guess") < 0 && Get<int>(App, "basePay") == 25, "Ben was paid for last night's answer: $" + Get<int>(App, "basePay"));
+        }
+
         // ---------- nobody is left behind ----------
         static void Aboard()
         {
