@@ -16,7 +16,7 @@ namespace Phasmo.Core
     public static class GhostBook
     {
         public static readonly string[] EvidenceNames = { "Magnetic Surge", "Killing Cold", "Spirit Voice", "Grave Script", "Handprints", "Drifting Lights" };
-        public static readonly string[] EvidenceHow = { "EMF reader hits 5", "Thermometer drops below freezing", "Answers you through the spirit radio", "Writes in the open book", "Glowing prints under the UV light", "Lights floating on the camcorder's night vision" };
+        public static readonly string[] EvidenceHow = { "EMF reader hits 5", "Thermometer drops below freezing", "Answers the spirit radio, best in the dark", "Writes in the open book", "Glowing prints under the UV light", "Lights floating on the camcorder's night vision" };
         static GhostType T(string n, Evidence a, Evidence b, Evidence c, string lore, string s, string w) => new GhostType { Name = n, Clues = new[] { a, b, c }, Lore = lore, Strength = s, Weakness = w };
         public static readonly GhostType[] All = Make();
         static GhostType[] Make()
