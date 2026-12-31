@@ -129,3 +129,5 @@ def investigator(who="Male_Adult_05"):
     CLIPS.update(idle=(min(240,n("m_idle_breathe_01")),True,idle),walk=(n("m_walk_neutral_01"),True,walk),run=(n("m_run_neutral_01"),True,run),crouch=(min(150,n("m_crouch_idle")),True,crouch),look=(min(240,n("m_idle_look_around_02")),True,look),dead=(2,True,dead)); return o,a,X
 if __name__=="__main__":
     reset(); o,a,X=investigator(); commit(); print("OUT hunter",export(RES+"/Models/hunter.bytes",o,a,CLIPS),len(a.data.bones),{k:v[0] for k,v in CLIPS.items()})
+    # the clips the game plays come from Tools/anim/bake.py, which replaces the ones exported above
+    import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../anim")); import bake; bake.bake("hunter")

@@ -155,3 +155,5 @@ if __name__=="__main__":
     for who,out in(("woman","ghost"),("man","ghostm"),("thing","ghostt")):
         if [a for a in sys.argv[1:] if a!="paint"] and who not in sys.argv: continue
         reset(); CLIPS.clear(); MATS.update(ADD); o,a,X=globals()[who](); commit(); print("OUT",out,export(f"{RES}/Models/{out}.bytes",o,a,CLIPS),len(a.data.bones),flush=True)
+        # the clips the game plays come from Tools/anim/bake.py, which replaces the ones exported above
+        import os; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../anim")); import bake; bake.bake(out)
