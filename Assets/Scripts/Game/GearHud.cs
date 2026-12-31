@@ -13,8 +13,8 @@ namespace Phasmo
         void Reading(Item held)
         {
             var v = held.View; if (!v || v.Readout == null || held.Kind != Gear.Emf && held.Kind != Gear.Thermometer && held.Kind != Gear.Radio) return;
-            float w = Ui.Width(v.Readout, 52) + 44; Ui.Box(1806 - w, 836, w, 70, new Color(0, 0, 0, .62f));
-            Ui.Text(v.Readout, 1828 - w, 871, w, 52, !v.Alarm ? Ui.Bone : held.Kind == Gear.Thermometer ? new Color(.55f, .82f, 1) : Ui.Red, null, TextAnchor.MiddleLeft);
+            float w = Ui.Width(v.Readout, 52) + 44; Ui.Box(1806 - w, 796, w, 70, new Color(0, 0, 0, .62f));
+            Ui.Text(v.Readout, 1828 - w, 831, w, 52, !v.Alarm ? Ui.Bone : held.Kind == Gear.Thermometer ? new Color(.55f, .82f, 1) : Ui.Red, null, TextAnchor.MiddleLeft);
         }
 
         /// <summary>A candle standing somewhere takes a second button.</summary>
