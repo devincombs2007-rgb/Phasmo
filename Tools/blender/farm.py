@@ -1,3 +1,4 @@
+import math
 # The farm you can see from the yard and the windows: barn, silo, dead corn, power line, a car nobody came back for. Real scanned surfaces and props.
 import random; from assets import *; from real import Done; import house
 G=-.42; hg=lambda x,y:G if (-4<x<18 and -12<y<14) else G+.35*math.sin(x*.21)*math.cos(y*.17)+.012*max(0,abs(x-7)-14)**1.6
@@ -97,14 +98,35 @@ def scarecrow():
     for c in((.93,.0,sh-.12),(-.93,0,sh-.20),(.09,.02,.72),(-.09,.02,.70),(0,.06,sh+.05)): [p.tube("hay",[Vector(c)+Vector((r.uniform(-.03,.03),r.uniform(-.03,.03),0)),Vector(c)+Vector((r.uniform(-.13,.13),r.uniform(-.1,.13),r.uniform(-.26,.04)))],.0022,3) for _ in range(26)]
     return Done(merge("scarecrow",p,q))
 def van():
-    """An old work van with its back doors open: where the job starts."""
+    """A walk-in box truck with its ramp down: where the job starts. Inside is 2.5 wide, 4.6 long and 2.3 tall,
+    floor at .55. VanStation.cs and World.cs carry the same numbers."""
     p=Part("van"); W="van_paint"
-    p.box(W,(0,-.2,2.13),(1.92,3.9,.07),bevel=.03); p.box("black_metal",(0,-.2,.60),(1.86,3.9,.08),bevel=.01); [p.box(W,(s*.95,-.2,1.38),(.06,3.9,1.5),bevel=.02) for s in(-1,1)]; p.box(W,(0,1.72,1.38),(1.86,.06,1.5),bevel=.01)      # an open box you can see into
-    p.sheet(W,lambda u,v:((u-.5)*1.9,1.74+1.32*min(1,v*1.25)-.10*max(0,v-.8)*5*.2,(2.14 if v<.02 else 1.16-.12*v) if v>.55 else 2.14-.95*(v/.55)**1.3),10,18,two=True); p.box(W,(0,2.42,.80),(1.88,1.3,.62),bevel=.09); p.box("screen",(0,2.02,1.60),(1.62,.03,.66),(38,0,0),bevel=.01); [p.box(W,(s*.92,2.1,1.0),(.07,.85,.95),bevel=.02) or p.box("screen",(s*.945,2.02,1.55),(.03,.52,.42),bevel=.01) for s in(-1,1)]
-    p.box("black_plastic",(0,3.1,.52),(1.94,.14,.22),bevel=.03); p.box("black_plastic",(0,3.075,.84),(.95,.03,.24)); p.box("black_metal",(0,-2.2,.46),(1.9,.16,.14),bevel=.02); [p.cyl("lens",(s*.70,3.07,.86),.105,.03,(90,0,0)) or p.box("led_red",(s*.90,-2.165,1.0),(.09,.02,.26)) or p.box("black_plastic",(s*1.12,2.25,1.45),(.16,.06,.24),bevel=.02) for s in(-1,1)]
-    for s in(-1,1): p.box(W,(s*1.42,-2.30,1.38),(.94,.05,1.5),(0,0,-s*20),bevel=.02); p.box("screen",(s*1.42,-2.33,1.72),(.52,.03,.42),(0,0,-s*20),bevel=.02)
-    for z in(1.02,1.50): p.box("grey_wood",(-.72,-.45,z),(.42,2.9,.03)); [p.box("black_metal",(-.55,y,1.1),(.03,.03,1.0),bevel=0) for y in(-1.85,.95)]
-    p.box("old_wood",(.62,-1.0,1.06),(.58,1.5,.035)); p.box("paper",(.915,-.9,1.62),(.012,.78,.55),bevel=0); [p.quad(k,(.905,y,z),(.905,y-w,z),(.905,y-w,z+h),(.905,y,z+h),uv=1) for k,y,z,w,h in(("dc_photo0",-.62,1.62,.16,.2),("dc_photo2",-.86,1.5,.22,.17),("dc_paper",-1.12,1.56,.15,.22))]; p.tube("red_plastic",[(.90,-.70,1.72),(.90,-.96,1.58),(.90,-1.2,1.67)],.0025,3); p.tube("black_metal",[(0,-.6,2.08),(0,-1.6,2.08)],.018,6); p.box("lens",(0,-1.1,2.055),(.10,.9,.02),bevel=0)
-    T=[p]+[A("old_tyre",loc=(s*.86,y,0),rot=90,scale=(1.08,1.25,1.08)) for s in(-1,1) for y in(2.35,-1.35)]+[A("rusted_wheel_rim_01",loc=(s*.93,y,.10),rot=90 if s<0 else -90,scale=1.12,tris=3500) for s in(-1,1) for y in(2.35,-1.35)]
-    T+=[A("classic_laptop",drop=["stand"],loc=(.60,-1.35,1.078),rot=-90,scale=.5,tris=7000),A("metal_toolbox",loc=(-.72,-1.5,1.035),rot=90,tris=6000),A("cardboard_box_01",loc=(-.72,-.2,1.035),scale=.7,rot=5,tris=2500),A("plastic_crate_01",loc=(-.72,-1.45,1.515),scale=.9,tris=5000),A("vintage_suitcase",parts=["01_"],loc=(-.72,-.5,1.515),scale=.62,rot=88,tris=4000),A("plastic_thermos",loc=(.72,-.62,1.078),scale=.8,tris=2500),A("clipboard",loc=(.55,-.85,1.078),rot=30,tris=2500),A("rubber_boots",parts=["dirt"],loc=(-.70,.6,.64),scale=.9,tris=6000),A("metal_jerrycan",loc=(.68,.9,.64),rot=10,tris=4000)]
+    p.box("black_metal",(0,-.1,.49),(2.62,4.6,.12),bevel=.012); p.box("black_metal",(0,.3,.34),(1.9,4.6,.2),bevel=.02)
+    p.box("black_plastic",(0,-.1,.553),(2.44,4.56,.006),bevel=0)
+    for i in range(12): p.box("black_metal",(0,-2.2+i*.38,.558),(2.3,.022,.006),bevel=.001)
+    for s in(-1,1):
+        p.box(W,(s*1.295,-.1,1.70),(.05,4.6,2.3),bevel=.012); p.box("grey_wood",(s*1.262,-.1,1.05),(.016,4.56,.98),bevel=.002)
+        for y in(-2.34,-1.4,-.5,.4,1.3,2.14): p.box("black_metal",(s*1.248,y,1.70),(.022,.06,2.29),bevel=.005)
+        p.box("metal",(s*1.245,-.1,1.56),(.02,4.55,.05),bevel=.004)
+        p.box("black_metal",(s*1.29,-2.42,1.70),(.09,.07,2.36),bevel=.012)                       # rear posts
+        a=math.radians(35); h=(s*1.31,-2.44); c=(h[0]+s*math.cos(a)*.625,h[1]-math.sin(a)*.625)   # doors swung open
+        p.box(W,(c[0],c[1],1.70),(1.25,.05,2.3),(0,0,-s*35),bevel=.015)
+        for z in(.9,1.7,2.5): p.box("metal",(h[0],h[1],z),(.07,.07,.14),bevel=.01)
+        for u in(.45,1.05): p.cyl("metal",(h[0]+s*math.cos(a)*u,h[1]-math.sin(a)*u-.045,1.70),.014,2.2,n=10)
+        p.box("led_red",(s*1.29,-2.462,2.74),(.09,.018,.14))
+    p.box(W,(0,2.235,1.70),(2.62,.05,2.3),bevel=.012); p.box("grey_wood",(0,2.205,1.05),(2.48,.012,.98),bevel=.002)
+    p.box(W,(0,-.1,2.89),(2.66,4.68,.08),bevel=.03); p.box("black_metal",(0,-2.42,2.82),(2.66,.07,.14),bevel=.012)
+    for y in(-1.4,-.5,.4,1.3): p.box("black_metal",(0,y,2.835),(2.5,.05,.03),bevel=.004)
+    for y in(-.9,1.1): p.box("black_metal",(0,y,2.83),(.2,1.0,.035),bevel=.008); p.box("lens",(0,y,2.808),(.13,.9,.012),bevel=0)
+    # the ramp
+    a=math.atan2(.57,1.68); L=math.hypot(1.68,.57)
+    p.box("black_metal",(0,-3.26,.24),(1.7,L,.05),(math.degrees(a),0,0),bevel=.008)
+    for i in range(9): t=(i+.5)/9; p.box("metal",(0,-4.1+1.68*t,-.02+.57*t+.006),(1.58,.03,.014),(math.degrees(a),0,0),bevel=.003)
+    for s in(-1,1): p.box("yellow_plastic",(s*.82,-3.26,.268),(.06,L,.012),(math.degrees(a),0,0),bevel=.002)
+    # cab
+    p.box(W,(0,3.0,1.0),(2.45,1.45,.9),bevel=.1); p.sheet(W,lambda u,v:((u-.5)*2.4,2.3+1.35*v,2.28-.12*v if v<.55 else 2.21-.9*((v-.55)/.45)**1.3),10,12,two=True)
+    p.box("screen",(0,3.45,1.78),(2.1,.04,.72),(34,0,0),bevel=.012)
+    for s in(-1,1): p.box(W,(s*1.195,2.75,1.6),(.06,.95,.95),bevel=.02); p.box("screen",(s*1.228,2.8,1.72),(.02,.62,.44),bevel=.01); p.box("black_plastic",(s*1.42,3.35,1.62),(.14,.06,.3),bevel=.02); p.cyl("lens",(s*.9,3.735,1.02),.11,.03,(90,0,0))
+    p.box("black_plastic",(0,3.73,.62),(2.5,.14,.22),bevel=.03); p.box("black_plastic",(0,3.73,1.0),(1.2,.03,.3))
+    T=[p]+[A("old_tyre",loc=(s*1.13,y,0),rot=90,scale=(1.08,1.3,1.08)) for s in(-1,1) for y in(2.95,-1.3)]+[A("rusted_wheel_rim_01",loc=(s*1.22,y,.10),rot=90 if s<0 else -90,scale=1.12,tris=3500) for s in(-1,1) for y in(2.95,-1.3)]
     return Done(merge("van",*T))

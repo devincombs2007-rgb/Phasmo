@@ -78,54 +78,55 @@ def tripodcam():
     p.cyl("metal",(.033,y,bot-.004),.006,.012,(0,90,0),n=12)
     return Done(merge("tripodcam",o,p))
 
-def geartable():
-    """A folding field table: .74 wide, 2.25 long, top at .76. Gear is laid straight onto it."""
-    p=Part("geartable"); W,L,T=.74,2.25,.76
-    for i in range(4): p.box("old_wood",(-W/2+W/8+i*W/4,0,T-.014),(W/4-.004,L-.03,.028),bevel=.004)
-    for s in(-1,1):
-        p.box("metal",(s*(W/2-.004),0,T-.018),(.012,L-.01,.034),bevel=.003); p.box("metal",(0,s*(L/2-.008),T-.018),(W,.016,.034),bevel=.003)
-        for y in(-L/2+.02,L/2-.02): p.box("black_metal",(s*(W/2-.012),y,T-.018),(.036,.05,.04),bevel=.006)        # corner guards
-        p.box("black_metal",(s*(W/2-.07),0,T-.048),(.03,L-.2,.04),bevel=.004)
-    for y,s in((-.93,-1),(.93,1)):                                               # folding leg frames, splayed
-        for x in(-.29,.29):
-            p.tube("black_metal",[(x,y,T-.05),(x*1.08,y+s*.11,.012)],.016,10); p.cyl("black_plastic",(x*1.08,y+s*.11,.012),.021,.024,n=14); p.cyl("metal",(x,y,T-.052),.011,.05,(0,90,0),n=12)
-        p.tube("black_metal",[(-.305,y+s*.07,.3),(.305,y+s*.07,.3)],.011,8)
-        for x in(-.29,.29): p.tube("black_metal",[(x*1.06,y+s*.075,.26),(x,y-s*.33,T-.06)],.008,6)
-    for i in range(3): p.box("old_wood",(-.2+i*.2,0,.318),(.17,1.9,.02),bevel=.003)          # a shelf slung across the frames
-    T2=[p,A("plastic_crate_01",loc=(0,-.48,.328),scale=.8,rot=92,tris=3500,size=512),A("vintage_suitcase",parts=["01_"],loc=(.0,.45,.328),scale=.55,rot=84,tris=3500,size=512),A("metal_jerrycan",loc=(.05,.02,.328),scale=.75,rot=8,tris=2500,size=512)]
-    return Done(merge("geartable",*T2))
-
 def vanrig():
-    """What hangs across the back of the van, in the van's own coordinates: rail, monitor case and status board.
-    The screens and writing are added by the game at y -2.139 to -2.145, so nothing here may cross in front of them."""
+    """Everything fitted inside the truck: gear wall, desk, screen frames, bench, boards. The screens and writing are
+    added by the game at y 2.165 to 2.17, so nothing here may cross in front of them."""
     p=Part("vanrig")
-    p.box("black_metal",(-.27,-2.128,1.15),(1.07,.046,.03),bevel=.006)
-    for x in(-.8,.25): p.box("black_metal",(x,-2.108,.9),(.032,.032,.52),bevel=.005); p.box("black_metal",(x,-2.1,.646),(.09,.07,.012),bevel=.003)
-    def case(x0,x1,z0,z1,skin,depth):
-        """A box behind the glass with a raised lip round it; the glass runs x0..x1, z0..z1."""
-        cx,cz=(x0+x1)/2,(z0+z1)/2; w,h=x1-x0,z1-z0; b=.026
-        p.box(skin,(cx,-2.137+depth/2,cz),(w+b*2,depth,h+b*2),bevel=.012)
-        for z in(z0-b/2,z1+b/2): p.box(skin,(cx,-2.146,z),(w+b*2,.018,b),bevel=.005)
-        for x in(x0-b/2,x1+b/2): p.box(skin,(x,-2.146,cz),(b,.018,h),bevel=.005)
-        for x in(x0-b/2,x1+b/2):
-            for z in(z0-b/2,z1+b/2): p.cyl("metal",(x,-2.156,z),.0055,.003,(90,0,0),n=10)
-    case(-.762,-.258,1.204,1.487,"black_plastic",.085)
-    case(-.186,.206,1.19,1.57,"black_metal",.04)
-    # monitor: hood, knobs, power lamp, carry handle
-    p.box("black_plastic",(-.51,-2.158,1.518),(.54,.046,.008),(8,0,0),bevel=.002)
-    for x in(-.34,-.3): p.cyl("metal",(x,-2.158,1.191),.0085,.012,(90,0,0),n=16)
-    p.ball("led_red",(-.73,-2.1555,1.191),.0045)
-    for i in range(7): p.box("screen",(-.232+.0004,-2.11,1.27+i*.022),(.004,.04,.008),bevel=.001)
-    p.tube("black_metal",[(-.62,-2.09,1.51),(-.6,-2.085,1.555),(-.42,-2.085,1.555),(-.4,-2.09,1.51)],.008,8)
-    # the board's name strip and clip
-    p.box("paper",(.01,-2.157,1.583),(.17,.002,.022),(0,0,0),bevel=.0004); p.box("metal",(.01,-2.16,1.6),(.07,.012,.018),bevel=.004)
-    # cables down to a battery on the floor
-    def wire(pts,r=.006): p.tube("black_plastic",pts,r,7)
-    wire([(-.56,-2.09,1.18),(-.57,-2.07,1.0),(-.5,-2.0,.8),(-.36,-1.93,.69),(-.2,-1.9,.74)])
-    wire([(.05,-2.09,1.17),(.07,-2.04,.98),(.0,-1.96,.8),(-.08,-1.91,.76)])
-    p.box("black_plastic",(-.14,-1.89,.70),(.28,.19,.12),bevel=.014)
-    for x,m in((-.22,"led_red"),(-.06,"black_metal")): p.cyl(m,(x,-1.89,.768),.012,.018,n=10)
-    p.box("yellow_plastic",(-.14,-1.987,.71),(.15,.004,.045),bevel=.001)
-    return p
+    # gear wall: three shelves down the left side
+    for top in(1.0,1.45,1.9):
+        p.box("old_wood",(-1.08,-.75,top-.015),(.34,3.0,.03),bevel=.004); p.box("metal",(-.908,-.75,top-.008),(.012,3.0,.035),bevel=.003)
+        for y in(-2.2,-1.25,-.3,.66): p.box("black_metal",(-1.09,y,top-.04),(.30,.03,.02),bevel=.003)
+    for y in(-2.26,-.75,.76): p.box("black_metal",(-1.225,y,1.45),(.03,.04,1.8),bevel=.004)
+    # desk across the front
+    T=1.31
+    p.box("old_wood",(0,1.92,T-.02),(2.4,.55,.04),bevel=.008); p.box("black_metal",(0,1.648,T-.022),(2.42,.016,.048),bevel=.004)
+    for x in(-1.14,0,1.14): p.box("black_metal",(x,1.7,.92),(.04,.04,.72),bevel=.006)
+    p.box("black_plastic",(-.05,1.79,T+.012),(.44,.16,.022),(0,0,3),bevel=.006)
+    for r in range(4):
+        for k in range(12): p.box("black_metal",(-.245+k*.036,1.735+r*.035,T+.026),(.028,.026,.008),(0,0,3),bevel=.002)
+    p.lathe("enamel",(.55,1.8,T),[(.0,0),(.042,0),(.046,.1),(.04,.1),(.037,.012),(0,.012)],n=18)
+    p.box("paper",(-.62,1.8,T+.004),(.22,.29,.005),(0,0,-11),bevel=.001); p.box("paper",(-.55,1.86,T+.008),(.19,.25,.003),(0,0,17),bevel=.001)
+    p.box("black_plastic",(.9,1.9,T+.06),(.22,.14,.12),bevel=.016); p.ball("led_red",(.84,1.828,T+.09),.006); p.cyl("metal",(.98,1.9,T+.22),.004,.2,n=8)
+    def case(cx,cz,w,h,skin):
+        """A frame on the front wall with a lip round the glass."""
+        b=.028; p.box(skin,(cx,2.19,cz),(w+b*2,.026,h+b*2),bevel=.008)
+        for z in(cz-h/2-b/2,cz+h/2+b/2): p.box(skin,(cx,2.165,z),(w+b*2,.04,b),bevel=.005)
+        for x in(cx-w/2-b/2,cx+w/2+b/2):
+            p.box(skin,(x,2.165,cz),(b,.04,h),bevel=.005)
+            for z in(cz-h/2-b/2,cz+h/2+b/2): p.cyl("metal",(x,2.143,z),.0055,.004,(90,0,0),n=10)
+    case(0,1.98,.9,.506,"black_plastic"); case(-.86,1.98,.6,.5,"black_metal"); case(.86,1.98,.52,.58,"black_metal")
+    for x,w,m in((-.86,.3,"paper"),(0,.34,"paper"),(.86,.26,"paper")): p.box(m,(x,2.2,2.39),(w,.006,.05),bevel=.001)
+    for x in(-.5,.5):
+        case(x,2.6,.34,.2,"black_plastic"); p.ball("led_green",(x+.15,2.142,2.49),.006)
+    def wire(pts,r=.007): p.tube("black_plastic",pts,r,7)
+    wire([(-.3,2.17,1.68),(-.34,2.14,1.4),(-.4,2.1,1.1),(-.2,2.0,.72)]); wire([(.3,2.17,1.68),(.36,2.14,1.36),(.3,2.06,.9),(.05,2.0,.72)])
+    wire([(-.9,2.17,1.7),(-1.0,2.12,1.2),(-.7,2.05,.66),(-.2,2.0,.68)]); wire([(-1.23,1.6,2.78),(-1.21,.2,2.72),(-1.22,-1.3,2.77),(-1.23,-2.3,2.72)],.011)
+    p.box("black_plastic",(-.08,1.98,.70),(.42,.26,.26),bevel=.02); p.box("yellow_plastic",(-.08,1.845,.72),(.22,.006,.06),bevel=.001)
+    for x,m in((-.2,"led_red"),(0,"led_green")): p.ball(m,(x,1.845,.80),.009)
+    # right wall: bench, corkboard, notes, the button that shuts the doors
+    p.box("fabric_dark",(1.07,.55,.99),(.34,1.5,.09),bevel=.03); p.box("old_wood",(1.08,.55,.925),(.34,1.5,.04),bevel=.006)
+    for y in(-.15,1.25): p.box("black_metal",(1.08,y,.73),(.3,.04,.36),bevel=.006)
+    p.box("old_wood",(1.238,.15,1.98),(.012,1.4,.74),bevel=.003); p.box("canvas",(1.229,.15,1.98),(.008,1.32,.66),bevel=.001)
+    p.box("black_metal",(1.235,-.98,1.85),(.014,.56,.72),bevel=.004); p.box("paper",(1.224,-.98,1.83),(.004,.48,.62),bevel=.001); p.box("metal",(1.218,-.98,2.17),(.02,.14,.04),bevel=.005)
+    p.box("black_metal",(1.21,-1.9,1.70),(.07,.24,.34),bevel=.012); p.box("black_plastic",(1.17,-1.9,1.66),(.012,.18,.18),bevel=.004)
+    for r in range(3):
+        for k in range(3): p.box("metal",(1.162,-1.955+k*.055,1.60+r*.052),(.008,.038,.036),bevel=.003)
+    p.ball("led_green",(1.17,-1.95,1.81),.012); p.ball("led_red",(1.17,-1.85,1.81),.012)
+    for y in(1.45,1.62,1.79): p.cyl("metal",(1.215,y,1.9),.01,.06,(0,90,0),n=8)
+    p.sheet("jacket",lambda u,v:(1.205-.05*math.sin(v*3.1),1.45+.34*u*(1-.2*(1-v))+.05*(1-v),1.9-.78*v+.03*math.sin(u*9)*v),8,10,two=True)
+    T2=[p,A("plastic_crate_01",loc=(-1.05,-1.75,.556),scale=.8,rot=90,tris=3500,size=512),A("vintage_suitcase",parts=["01_"],loc=(-1.06,-.9,.556),scale=.55,rot=90,tris=3500,size=512),
+        A("metal_jerrycan",loc=(-1.08,.35,.556),scale=.75,rot=8,tris=2500,size=512),A("metal_toolbox",loc=(1.05,.8,.556),rot=90,tris=5000,size=512),A("cardboard_box_01",loc=(1.03,.15,.556),scale=.7,rot=6,tris=2000,size=512),
+        A("rubber_boots",parts=["dirt"],loc=(1.04,-.45,.556),scale=.9,tris=5000,size=512),A("classic_laptop",drop=["stand"],loc=(-.95,1.9,1.31),rot=28,scale=.5,tris=6000),A("plastic_thermos",loc=(1.05,.95,1.04),scale=.8,tris=2000,size=512)]
+    return Done(merge("vanrig",*T2))
 
-ALL=dict(photocam=photocam,lighter=lighter,pills=pills,motion=motion,listener=listener,tripodcam=tripodcam,geartable=geartable,vanrig=vanrig)
+ALL=dict(photocam=photocam,lighter=lighter,pills=pills,motion=motion,listener=listener,tripodcam=tripodcam,vanrig=vanrig)

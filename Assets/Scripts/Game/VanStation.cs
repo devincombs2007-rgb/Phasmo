@@ -11,18 +11,20 @@ namespace Phasmo
     public class Gadget : Usable { public System.Func<string> Label; public System.Action Press; }
 
     /// <summary>
-    /// The back of the van: gear tables, the camera monitor, the status board and the photos hung up to look at.
+    /// Inside the truck: the gear wall, the camera screen, the site map, the status board and the photos pinned up.
     /// It also owns the two extra cameras that take the pictures and feed the monitor.
     /// </summary>
     public partial class VanStation : MonoBehaviour
     {
         const int MainHides = ~(1 << 10 | 1 << 11), FeedSees = ~(1 << 11), PhotoSees = ~(1 << 10);
-        const float TableTop = .76f, TableX = 1.75f, TableZ = -3.7f;
+        // The same numbers as farm.van() and gear.vanrig(), in the truck's own space.
+        const float ShelfX = -1.08f, FirstSlot = .60f, SlotStep = .30f; static readonly float[] Shelves = { 1.45f, 1.9f, 1.0f };
+        static readonly Vector3 Glass = new Vector3(0, 1.98f, 2.17f);
         static VanStation current;
         /// <summary>This player is at the monitor, looking at a camera.</summary>
         public static bool Watching => current && (current.watching || current.open);
 
-        Match m; Transform van; readonly float[] ground = new float[2];
+        Match m; Transform van; 
         Camera photoCam, feedCam; Light flash, illuminator, lit; float flashT, feedT; bool watching;
         RenderTexture feedTex; Renderer screen; Material feedMat; TextMesh screenText, boardText; readonly Transform[] bars = new Transform[ActivityMeter.Samples];
         readonly ActivityMeter meter = new ActivityMeter(); float boardT; string lastEvent = ""; float lastEventAt;
@@ -34,7 +36,7 @@ namespace Phasmo
         public static VanStation Create(Match match)
         {
             var g = new GameObject("van station"); g.transform.SetParent(World.I.transform, false); var s = current = g.AddComponent<VanStation>(); s.useGUILayout = false; s.m = match; s.van = World.I.Van;
-            s.Tables(); s.Cameras(); s.Panels(); match.OnGhost += s.Heard; return s;
+            s.Cameras(); s.Panels(); s.SiteMap(); match.OnGhost += s.Heard; return s;
         }
         void OnDestroy()
         {
@@ -44,22 +46,55 @@ namespace Phasmo
             foreach (var o in owned) { if (o is VolumeProfile grade) foreach (var part in grade.components) Destroy(part); if (o) Destroy(o); } if (feedTex) Destroy(feedTex);
         }
 
-        // ---------- gear tables ----------
-        void Tables()
-        {
-            for (int side = 0; side < 2; side++)
-            {
-                var c = van.TransformPoint(new Vector3(side == 0 ? -TableX : TableX, 0, TableZ)); ground[side] = Physics.Raycast(c + Vector3.up * 2, Vector3.down, out var h, 6, 1 << World.SolidLayer) ? h.point.y : c.y;
-                var t = new GameObject("gear table").transform; t.SetParent(transform, false); t.SetPositionAndRotation(new Vector3(c.x, ground[side], c.z), van.rotation);
-                Art.Make("geartable", t);
-                var top = new GameObject("top"); top.layer = World.SolidLayer; top.transform.SetParent(t, false); top.transform.localPosition = new Vector3(0, TableTop - .018f, 0); top.AddComponent<BoxCollider>().size = new Vector3(.74f, .036f, 2.25f);
-            }
-        }
-        /// <summary>Where the i-th piece of gear waits, and which way it faces.</summary>
+        // ---------- gear wall ----------
+        /// <summary>Where the i-th piece of gear waits on the shelves, and which way it faces. Ten to a shelf.</summary>
         public Vector3 Stock(int i, out float yaw)
         {
-            int side = i % 2, n = i / 2; var p = van.TransformPoint(new Vector3((side == 0 ? -TableX : TableX) + (n % 2 == 0 ? -.17f : .17f), 0, TableZ + .93f - (n / 2) * .31f));
-            yaw = van.eulerAngles.y + ((i * 37) % 17 - 8); return new Vector3(p.x, ground[side] + TableTop, p.z);
+            yaw = van.eulerAngles.y - 90 + ((i * 37) % 17 - 8); return van.TransformPoint(new Vector3(ShelfX, Shelves[i / 10 % 3], FirstSlot - i % 10 * SlotStep));
+        }
+
+        // ---------- site map ----------
+        readonly List<Transform> dots = new List<Transform>(); float mapScale, mapX, mapZ;
+        static readonly Vector3 MapAt = new Vector3(-.86f, 1.98f, 2.168f);
+        Vector3 OnMap(float x, float z, float lift) => new Vector3(MapAt.x + (x - mapX) * mapScale, MapAt.y + (z - mapZ) * mapScale, MapAt.z - lift);
+        GameObject Bar(string mat, Vector3 at, Vector3 size)
+        {
+            var b = GameObject.CreatePrimitive(PrimitiveType.Cube); Destroy(b.GetComponent<Collider>()); b.transform.SetParent(van, false); b.transform.localPosition = at; b.transform.localScale = size;
+            var r = b.GetComponent<Renderer>(); r.sharedMaterial = Art.Mat(mat); r.shadowCastingMode = ShadowCastingMode.Off; owned.Add(b); return b;
+        }
+        void SiteMap()
+        {
+            var rooms = World.I.House.rooms; float x0 = rooms.Min(r => r.x0), x1 = rooms.Max(r => r.x1), z0 = rooms.Min(r => r.z0), z1 = rooms.Max(r => r.z1);
+            mapScale = Mathf.Min(.54f / (x1 - x0), .42f / (z1 - z0)); mapX = (x0 + x1) / 2; mapZ = (z0 + z1) / 2;
+            Screen(MapAt + new Vector3(0, 0, .002f), .6f, .5f, Art.Mat("screen"));
+            foreach (var r in rooms)
+            {
+                float w = (r.x1 - r.x0) * mapScale, h = (r.z1 - r.z0) * mapScale;
+                Bar("led_green", OnMap(r.CX, r.z0, 0), new Vector3(w, .0025f, .001f)); Bar("led_green", OnMap(r.CX, r.z1, 0), new Vector3(w, .0025f, .001f));
+                Bar("led_green", OnMap(r.x0, r.CZ, 0), new Vector3(.0025f, h, .001f)); Bar("led_green", OnMap(r.x1, r.CZ, 0), new Vector3(.0025f, h, .001f));
+                var name = Words(OnMap(r.CX, r.CZ, .002f), .0014f, new Color(.55f, 1, .62f), TextAnchor.MiddleCenter); name.text = r.name.Replace(" ", "\n");
+            }
+            Words(MapAt + new Vector3(-.28f, .235f, -.002f), .0022f, new Color(.55f, 1, .62f), TextAnchor.UpperLeft).text = "SITE  red: cameras  yellow: sensors";
+        }
+        void Dot(ref int n, string mat, Vector3 world, float size)
+        {
+            if (World.I.House.RoomAt(world.x, world.z) == null) return;
+            if (n == dots.Count) dots.Add(Bar(mat, Vector3.zero, Vector3.one).transform);
+            var d = dots[n++]; d.gameObject.SetActive(true); d.GetComponent<Renderer>().sharedMaterial = Art.Mat(mat);
+            d.localPosition = OnMap(world.x, world.z, .006f); d.localScale = new Vector3(size, size, .002f);
+        }
+        // Who is in which room, and where the cameras and sensors were left.
+        void Plot()
+        {
+            int n = 0;
+            foreach (var i in m.Items)
+            {
+                if (!i.On || i.Holder >= 0) continue;
+                if (i.Kind == Gear.Tripod) Dot(ref n, "led_red", i.Pos, .011f);
+                else if (i.Kind == Gear.Motion || i.Kind == Gear.Listener) Dot(ref n, "yellow_plastic", i.Pos, .009f);
+            }
+            foreach (var q in m.Mates.Values) if (q.Alive) Dot(ref n, "paper", q.Pos, .013f);
+            for (int i = n; i < dots.Count; i++) dots[i].gameObject.SetActive(false);
         }
 
         // ---------- cameras ----------
@@ -98,17 +133,21 @@ namespace Phasmo
         Renderer Screen(Vector3 at, float w, float h, Material mat) { var q = GameObject.CreatePrimitive(PrimitiveType.Quad); Destroy(q.GetComponent<Collider>()); q.transform.SetParent(van, false); q.transform.localPosition = at; q.transform.localScale = new Vector3(w, h, 1); var r = q.GetComponent<Renderer>(); r.sharedMaterial = mat; r.shadowCastingMode = ShadowCastingMode.Off; owned.Add(q); return r; }
         void Panels()
         {
-            // The rail across the open back and both cases are one model; the glass, writing and aiming boxes go on here.
+            // Desk, gear wall and screen frames are one model; the glass, writing and aiming boxes go on here.
             Fit(Art.Make("vanrig", van));
             feedMat = new Material(Art.Mat("fx_screen")); feedMat.SetTexture("_UnlitColorMap", feedTex); owned.Add(feedMat);
-            screen = Screen(new Vector3(-.51f, 1.345f, -2.142f), .5f, .281f, Art.Mat("screen")); screenText = Words(new Vector3(-.74f, 1.475f, -2.145f), .0036f, new Color(.55f, 1, .62f), TextAnchor.UpperLeft);
-            var hit = new GameObject("monitor"); hit.layer = World.UsableLayer; hit.transform.SetParent(van, false); hit.transform.localPosition = new Vector3(-.51f, 1.34f, -2.13f); var box = hit.AddComponent<BoxCollider>(); box.isTrigger = true; box.size = new Vector3(.56f, .34f, .09f); var u = hit.AddComponent<Gadget>(); u.Kind = Use.Gadget; owned.Add(hit);
-            u.Label = () => "Look at the screens"; u.Press = Sit;
-            Screen(new Vector3(.01f, 1.38f, -2.139f), .39f, .38f, Art.Mat("screen"));
-            var desk = new GameObject("status board"); desk.layer = World.UsableLayer; desk.transform.SetParent(van, false); desk.transform.localPosition = new Vector3(.01f, 1.38f, -2.13f); var area = desk.AddComponent<BoxCollider>(); area.isTrigger = true; area.size = new Vector3(.4f, .39f, .09f); var w = desk.AddComponent<Gadget>(); w.Kind = Use.Gadget; w.Label = u.Label; w.Press = Sit; owned.Add(desk);
-            boardText = Words(new Vector3(-.172f, 1.56f, -2.142f), .003f, new Color(.62f, 1, .68f), TextAnchor.UpperLeft);
-            for (int i = 0; i < bars.Length; i++) { var b = GameObject.CreatePrimitive(PrimitiveType.Cube); Destroy(b.GetComponent<Collider>()); b.transform.SetParent(van, false); b.GetComponent<Renderer>().sharedMaterial = Art.Mat("led_green"); b.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off; bars[i] = b.transform; owned.Add(b); }
-            Fit(Props.Box(van, "black_metal", 1.6f, .006f, .006f, 0, new Vector3(0, 1.95f, -2.13f)));   // the line the pictures hang from
+            screen = Screen(Glass, .9f, .506f, Art.Mat("screen")); screenText = Words(Glass + new Vector3(-.41f, .23f, -.003f), .0065f, new Color(.55f, 1, .62f), TextAnchor.UpperLeft);
+            var u = Aim("monitor", Glass, new Vector3(.96f, .57f, .09f)); u.Label = () => "Look at the screens"; u.Press = Sit;
+            var at = new Vector3(.86f, 1.98f, 2.17f); Screen(at, .52f, .58f, Art.Mat("screen"));
+            var w = Aim("status board", at, new Vector3(.56f, .62f, .09f)); w.Label = u.Label; w.Press = Sit;
+            var map = Aim("site map", new Vector3(-.86f, 1.98f, 2.17f), new Vector3(.64f, .54f, .09f)); map.Label = u.Label; map.Press = Sit;
+            boardText = Words(at + new Vector3(-.23f, .27f, -.003f), .0038f, new Color(.62f, 1, .68f), TextAnchor.UpperLeft);
+            for (int i = 0; i < bars.Length; i++) bars[i] = Bar("led_green", at, Vector3.zero).transform;
+        }
+        Gadget Aim(string name, Vector3 at, Vector3 size)
+        {
+            var hit = new GameObject(name); hit.layer = World.UsableLayer; hit.transform.SetParent(van, false); hit.transform.localPosition = at + new Vector3(0, 0, -.02f);
+            var box = hit.AddComponent<BoxCollider>(); box.isTrigger = true; box.size = size; var u = hit.AddComponent<Gadget>(); u.Kind = Use.Gadget; owned.Add(hit); return u;
         }
 
         readonly List<Item> cameras = new List<Item>(); int captioned = -99;
@@ -133,8 +172,8 @@ namespace Phasmo
             var p = new Picture { Tex = new RenderTexture(360, 240, 24), Pos = pos, Rot = rot, Caught = caught, Shot = shot };
             p.Mat = new Material(Art.Mat("fx_screen")); p.Mat.SetTexture("_UnlitColorMap", p.Tex); owned.Add(p.Mat); owned.Add(p.Tex);
             int n = pictures.Count; pictures.Add(p); develop.Enqueue(p); if (mine) { print = p; printT = 4.5f; }
-            var at = new Vector3(-.62f + .31f * (n % 5), 1.85f - .175f * (n / 5), -2.14f);
-            Fit(Props.Box(van, "paper", .222f, .162f, .004f, .001f, at + new Vector3(0, -.006f, .006f))); Screen(at, .21f, .14f, p.Mat);
+            var at = new Vector3(1.215f, 2.19f - .21f * (n / 5 % 3), .65f - .25f * (n % 5));
+            Fit(Props.Box(van, "paper", .004f, .162f, .222f, .001f, at + new Vector3(.006f, -.006f, 0))); Screen(at, .21f, .14f, p.Mat).transform.localRotation = Quaternion.Euler(0, 90, 0);
             if (!quiet) { Art.Play("latch", pos, .7f, 9, 1.7f); Art.Play("page", van.TransformPoint(at), .4f, 6, 1.4f); }
         }
 
@@ -142,9 +181,9 @@ namespace Phasmo
         {
             if (m == null || !m.Running) return; float dt = Time.deltaTime; meter.Tick(dt); printT -= dt;
             if (flashT > 0 && (flashT -= dt) <= 0) flash.enabled = false;
-            ViewInput(); var me = m.Me; var head = Player.I.Head; var monitor = van.TransformPoint(new Vector3(-.51f, 1.34f, -2.14f));
+            ViewInput(); var me = m.Me; var head = Player.I.Head; var monitor = van.TransformPoint(Glass);
             watching = me != null && me.Alive && Vector3.Distance(head, monitor) < 3.6f && Vector3.Angle(Player.I.Cam.transform.forward, monitor - head) < 48;
-            if ((boardT -= dt) <= 0) { boardT = .5f; Board(); }
+            if ((boardT -= dt) <= 0) { boardT = .5f; Board(); Plot(); }
         }
 
         void Board()
@@ -154,7 +193,7 @@ namespace Phasmo
             int posts = 0; foreach (var i in m.Items) if (i.Kind == Gear.Listener && i.On && i.Holder < 0) { heard.TryGetValue(i.Id, out var v); heard[i.Id] = v * .8f; var room = RoomName(i.Pos); s += (room.Length > 12 ? room.Substring(0, 12) : room).PadRight(14) + new string('|', Mathf.Clamp(Mathf.RoundToInt(v * 8), 0, 8)) + "\n"; if (++posts == 2) break; }
             if (lastEvent.Length > 0 && m.Clock - lastEventAt < 90) s += lastEvent + "  " + Mathf.RoundToInt(m.Clock - lastEventAt) + "s\n";
             boardText.text = s + "\nACTIVITY " + meter.Level;
-            for (int i = 0; i < bars.Length; i++) { float h = .004f + meter.History[i] * .0085f; if (i == bars.Length - 1) h = Mathf.Max(h, .004f + meter.Level * .0085f); bars[i].localScale = new Vector3(.011f, h, .002f); bars[i].localPosition = new Vector3(-.165f + i * .0152f, 1.198f + h / 2, -2.141f); }
+            for (int i = 0; i < bars.Length; i++) { float h = .005f + meter.History[i] * .011f; if (i == bars.Length - 1) h = Mathf.Max(h, .005f + meter.Level * .011f); bars[i].localScale = new Vector3(.014f, h, .002f); bars[i].localPosition = new Vector3(.645f + i * .0196f, 1.73f + h / 2, 2.163f); }
         }
 
         // One extra camera at most renders in a frame. It is switched on here, after everything has moved.

@@ -20,6 +20,21 @@ namespace Phasmo
         public static World I; public House House; public NavGrid Nav; public readonly List<DoorView> Doors = new List<DoorView>(); public readonly List<LightView> Lights = new List<LightView>(); public readonly List<HideView> Hides = new List<HideView>(); public bool Power = true; public Transform Van; public AudioSource Wind, Crickets, Room; public float Hush = 1; /* the weather sets these */ public float Gale, Chirp = 1; public Vector3 VanSpot; public Transform Rocker;
         static readonly Dictionary<string, float> Tall = new Dictionary<string, float> { { "sofa", .75f }, { "armchair", .8f }, { "coffee_table", .45f }, { "fireplace", 2.7f }, { "tv", 1 }, { "bookshelf", 2 }, { "clock", 2.1f }, { "counter", .92f }, { "stove", 1 }, { "fridge", 1.5f }, { "table", .77f }, { "chair", .9f }, { "bed", .7f }, { "nightstand", .62f }, { "dresser", .86f }, { "tub", .62f }, { "toilet", .7f }, { "sink", .9f }, { "washer", 1 }, { "heater", 1.6f }, { "crib", 1 }, { "rocking_chair", 1 }, { "toy_chest", .45f }, { "dollhouse", .85f }, { "hall_table", .8f }, { "coat_rack", 1.7f }, { "covered", 1.36f }, { "shelves", 1.82f }, { "spinwheel", 1 }, { "radiostand", .9f } };
 
+        // The truck you can walk about in: floor, walls, roof, ramp and the furniture. Same numbers as farm.van().
+        void Truck()
+        {
+            void Solid(float x, float y, float z, float sx, float sy, float sz, float pitch = 0, float yaw = 0)
+            {
+                var g = new GameObject("truck solid"); g.layer = SolidLayer; g.transform.SetParent(Van, false); g.transform.localPosition = new Vector3(x, y, z); g.transform.localRotation = Quaternion.Euler(pitch, yaw, 0);
+                g.AddComponent<BoxCollider>().size = new Vector3(sx, sy, sz);
+            }
+            Solid(0, .25f, -.1f, 2.62f, .6f, 4.6f); Solid(-1.28f, 1.7f, -.1f, .06f, 2.3f, 4.6f); Solid(1.28f, 1.7f, -.1f, .06f, 2.3f, 4.6f); Solid(0, 1.7f, 2.23f, 2.62f, 2.3f, .06f); Solid(0, 2.89f, -.1f, 2.62f, .08f, 4.6f);
+            Solid(0, 1.2f, 3.05f, 2.5f, 2.4f, 1.55f); Solid(0, .24f, -3.26f, 1.7f, .05f, 1.78f, -18.7f);
+            for (int s = -1; s <= 1; s += 2) Solid(s * 1.82f, 1.7f, -2.8f, 1.25f, 2.3f, .06f, 0, s * 35);
+            foreach (var top in new[] { 1f, 1.45f, 1.9f }) Solid(-1.08f, top - .015f, -.75f, .34f, .03f, 3f);
+            Solid(0, 1.29f, 1.92f, 2.4f, .05f, .55f); Solid(1.08f, .79f, .55f, .34f, .48f, 1.5f);
+        }
+
         public static World Build()
         {
             var w = I = new GameObject("World").AddComponent<World>(); w.House = JsonUtility.FromJson<House>(Resources.Load<TextAsset>("house").text); w.Nav = new NavGrid(w.House); var h = w.House; var root = w.transform;
@@ -44,13 +59,13 @@ namespace Phasmo
                 w.Lights.Add(new LightView { Def = l, Lamp = L, Switch = sw.transform, Bulb = br, Room = h.RoomNamed(l.room) }); var rm = h.RoomNamed(l.room); w.Lights[i].Reach = new Vector2(rm.x1 - rm.x0, rm.z1 - rm.z0).magnitude / 2 + .9f; w.Lights[i].Mirror = Gfx.Mirror(root, new Vector3(rm.CX, 1.45f, rm.CZ), new Vector3(rm.x1 - rm.x0, h.ceiling + .2f, rm.z1 - rm.z0));
             }
             var fb = new GameObject("fuse"); fb.layer = UsableLayer; fb.transform.SetParent(root, false); fb.transform.position = new Vector3(h.fuseX, 1.5f, h.fuseZ); fb.AddComponent<BoxCollider>().size = new Vector3(.3f, .7f, .5f); fb.AddComponent<Usable>().Kind = Use.Fuse;
-            w.Van = Art.Make("van", root, new Vector3(h.truckX, -.4f, h.truckZ), 160).transform; w.Van.gameObject.layer = SolidLayer; var vb = w.Van.gameObject.AddComponent<BoxCollider>(); vb.center = new Vector3(0, 1, .25f); vb.size = new Vector3(2, 2, 4.7f); w.VanSpot = w.Van.TransformPoint(new Vector3(0, 0, -3.1f));
-            var lv = new GameObject("leave"); lv.layer = UsableLayer; lv.transform.SetParent(w.Van, false); lv.transform.localPosition = new Vector3(.55f, 1.4f, -2.2f); lv.AddComponent<BoxCollider>().size = new Vector3(.55f, .7f, .25f); lv.AddComponent<Usable>().Kind = Use.Leave;
-            var vl = new GameObject("van light"); vl.transform.SetParent(w.Van, false); vl.transform.localPosition = new Vector3(0, 1.8f, -2.6f); Gfx.Lamp(vl, LightType.Point, new Color(.78f, .88f, 1), 1.8f, 8, true, .1f);
+            w.Van = Art.Make("van", root, new Vector3(h.truckX, -.4f, h.truckZ), 160).transform; w.Van.gameObject.layer = SolidLayer; w.Truck(); w.VanSpot = w.Van.TransformPoint(new Vector3(0, 0, -3.1f));
+            var lv = new GameObject("leave"); lv.layer = UsableLayer; lv.transform.SetParent(w.Van, false); lv.transform.localPosition = new Vector3(1.15f, 1.7f, -1.9f); lv.AddComponent<BoxCollider>().size = new Vector3(.2f, .45f, .5f); lv.AddComponent<Usable>().Kind = Use.Leave;
+            var vl = new GameObject("van light"); vl.transform.SetParent(w.Van, false); vl.transform.localPosition = new Vector3(0, 2.5f, -3.2f); Gfx.Lamp(vl, LightType.Point, new Color(.78f, .88f, 1), 1.8f, 8, true, .1f);
             var moon = new GameObject("moon"); moon.transform.SetParent(root, false); moon.transform.rotation = Quaternion.Euler(38, 28, 0); RenderSettings.sun = Gfx.Moon(moon);
             Homestead.Create(w); Scarecrow.Create(root);
             // The barn and the back of the van mirror themselves too, so their metal and glass don't show open sky.
-            Gfx.Mirror(root, new Vector3(-15.5f, 1.9f, 3.5f), new Vector3(9, 3.9f, 13)); Gfx.Mirror(root, w.Van.TransformPoint(new Vector3(0, 1.4f, -.2f)), new Vector3(2.8f, 1.9f, 4.4f));
+            Gfx.Mirror(root, new Vector3(-15.5f, 1.9f, 3.5f), new Vector3(9, 3.9f, 13)); Gfx.Mirror(root, w.Van.TransformPoint(new Vector3(0, 1.7f, -.1f)), new Vector3(2.6f, 2.4f, 4.6f));
             w.Wind = Art.Loop(w.gameObject, "wind", .3f, true); w.Crickets = Art.Loop(w.gameObject, "crickets", .2f, true); w.Room = Art.Loop(w.gameObject, "house", 0, true); w.Wind.Play(); w.Crickets.Play(); w.Room.Play(); var ck = h.furniture.First(f => f.kind == "clock"); var ct = new GameObject("clock tick").AddComponent<Ticker>(); ct.transform.SetParent(root, false); ct.transform.position = new Vector3(ck.x, 1.6f, ck.z); return w;
         }
         /// <summary>Four scraps of the family's story, left where they would have been left.</summary>

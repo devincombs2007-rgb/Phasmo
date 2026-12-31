@@ -187,7 +187,7 @@ namespace Phasmo
             HideoutLeave(); Difficulty = diff; var w = World.I; var spawn = w.VanSpot; var known = Prepare(w, seed); var rules = known.Rules; Goals = new Objectives(new System.Random(seed ^ 77), Brain?.Shown, Mates.Count); Case = new CaseFile(Who, null, new System.Random(seed ^ 991)); w.Notes(Case); WeatherBegin(seed); LoreBegin(seed);
             Album = new PhotoBook(); motionCool.Clear(); shots.Clear(); shotAt = -9; Station = VanStation.Create(this); var kinds = GearBook.Loadout();
             for (int i = 0; i < kinds.Length; i++) { var p = Station.Stock(i, out float facing); var it = new Item { Id = i, Kind = kinds[i], Pos = p, Yaw = facing }; it.View = ItemView.Create(it); Items.Add(it); }
-            CurioBegin(seed); foreach (var m in Mates.Values) { m.Sanity = rules.StartSanity; m.Pos = spawn; if (m.Id != MeId) m.View = MateView.Create(m); } GhostView.Seed = seed; Ghost = GhostView.Create(this); Running = true; Haunting.I.Begin(seed ^ (MeId * 7919)); App.I.StartPlaying(w.Van.TransformPoint(new Vector3(-1 + .7f * MeId, .1f, -4.2f)), w.Van.eulerAngles.y); Toast(Terms.FuseStartsOn ? "Get your gear. The power's on." : "Get your gear. The power's out. The fuse box is in the utility room.");
+            CurioBegin(seed); foreach (var m in Mates.Values) { m.Sanity = rules.StartSanity; m.Pos = spawn; if (m.Id != MeId) m.View = MateView.Create(m); } GhostView.Seed = seed; Ghost = GhostView.Create(this); Running = true; Haunting.I.Begin(seed ^ (MeId * 7919)); App.I.StartPlaying(w.Van.TransformPoint(new Vector3(-.45f + .4f * MeId, .58f, -.9f)), w.Van.eulerAngles.y); Toast(Terms.FuseStartsOn ? "Get your gear. The power's on." : "Get your gear. The power's out. The fuse box is in the utility room.");
         }
     }
 }

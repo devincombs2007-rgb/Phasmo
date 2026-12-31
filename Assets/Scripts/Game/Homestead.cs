@@ -113,7 +113,8 @@ namespace Phasmo
         {
             Kindle(transform, new Vector3(12.3f, .35f, 10.8f), LightType.Point, new Color(1, .52f, .36f), .14f, 2.8f, true, .08f, 0, .3f, true);    // nursery night light
             Kindle(transform, new Vector3(.62f, .22f, 4.05f), LightType.Point, new Color(1, .32f, .08f), .22f, 3.2f, false, .7f, 0, .4f, false);   // what's left of a fire
-            Kindle(w.Van, new Vector3(0, 1.9f, -1.0f), LightType.Point, new Color(1, .87f, .68f), 1.1f, 3.8f, false, 0, 20, .2f, false);           // the van's ceiling strip
+            Kindle(w.Van, new Vector3(0, 2.65f, -.9f), LightType.Point, new Color(1, .87f, .68f), 1.1f, 3.8f, false, 0, 20, .2f, false);           // the van's ceiling strip
+            Kindle(w.Van, new Vector3(0, 2.65f, 1.1f), LightType.Point, new Color(1, .87f, .68f), 1.1f, 3.8f, false, 0, 20, .2f, false);           // the van's ceiling strip
         }
 
         void Voices()

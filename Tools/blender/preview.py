@@ -24,11 +24,12 @@ put("van",HOUSE["truckX"],-.4,HOUSE["truckZ"],160); put("scarecrow",2.2,-.42,-15
 def vanspot(lx,ly,lz): a=math.radians(160); return (HOUSE["truckX"]+lx*math.cos(a)+lz*math.sin(a),-.4+ly,HOUSE["truckZ"]-lx*math.sin(a)+lz*math.cos(a))
 if shot.split("_")[0] in("van","station","gear"):
     put("vanrig",HOUSE["truckX"],-.4,HOUSE["truckZ"],160)
-    for side,tx in enumerate((-1.75,1.75)): t=vanspot(tx,0,-3.7); put("geartable",t[0],-.42,t[2],160)
     items=("emf","thermometer","radio","uvlight","camcorder","book","photocam","lighter","lighter","candle","candle","candle","salt","salt","smoke","smoke","ward","ward","motion","motion","listener","listener","tripodcam","tripodcam","pills","pills","pills","pills")
     rest=dict(camcorder=.08,emf=.026,radio=.03,uvlight=.03,thermometer=.09,ward=.02,smoke=.02,photocam=.045,lighter=.029,motion=.029,tripodcam=.09)
     for i,n in enumerate(items):
-        side,k=i%2,i//2; t=vanspot((-1.75 if side==0 else 1.75)+(-.17 if k%2==0 else .17),0,-3.7+.93-(k//2)*.31); put(n,t[0],-.42+.76+rest.get(n,0),t[2],160+((i*37)%17-8))
+        t=vanspot(-1.08,0,.60-(i%10)*.30); put(n,t[0],-.4+(1.45,1.9,1.0)[i//10]+rest.get(n,0),t[2],160-90+((i*37)%17-8))
+    if shot=="van_inside" or shot=="van_wall":
+        for z in(-.9,1.1): t=vanspot(0,0,z); lamp=D.lights.new("v","POINT"); lamp.energy=26; lamp.color=(1,.87,.68); lamp.shadow_soft_size=.15; o=D.objects.new("v",lamp); o.location=(t[0],t[2],-.4+2.65); sc.collection.objects.link(o)
 for f in HOUSE["furniture"]:
     if outdoors or barn: break
     put(f["kind"],f["x"],0,f["z"],f["rot"])
@@ -67,7 +68,9 @@ S=dict(station=((10.65,1.25,-4.1),(11.0,.85,-5.7),28,((10.6,1.2,-3.9),(11,.8,-5.
  back=((3.8,1.6,12.0),(-3,1.4,15.8),22,((3.6,1.5,12.2),(-1,.4,15.8),260)),
  living=((5.5,1.6,4.4),(1.6,.8,1.2),20,((5.4,1.4,4.3),(2,.7,1.4),60)),hall=((6.75,1.62,1.0),(7.02,1.25,9),22,((6.9,1.42,.95),(7,1.15,7),110)),kitchen=((5.4,1.62,5.6),(1.0,.9,10),20,((5.3,1.4,5.6),(1.4,.8,9.5),80)),
  bedroom=((8.5,1.6,.9),(13,.9,2.8),20,((8.6,1.4,1.0),(12.6,.7,2.6),60)),utility=((11.2,1.6,4.8),(13,.9,6.7),18,((11.25,1.4,4.85),(12.6,.8,6.6),35)),nursery=((8.5,1.6,8.0),(13,.75,10),21,((8.6,1.4,8.1),(12.8,.7,9.6),60)))
-cam,at,lens,tl=S[shot.split("_")[0]]
+vp=vanspot
+S.update(van_inside=(vp(.55,2.3,-2.9),vp(-.15,1.6,1.6),19,None),van_wall=(vp(.85,2.15,1.0),vp(-1.1,1.35,-1.0),20,None),van_out=(vp(2.9,2.3,-6.2),vp(0,1.3,-1.0),32,None))
+cam,at,lens,tl=S.get(shot) or S[shot.split("_")[0]]
 if tl: torch(*tl)
 if not outdoors and not barn:
     for l in HOUSE["lights"]:
