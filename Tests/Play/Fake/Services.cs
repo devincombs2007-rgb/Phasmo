@@ -29,7 +29,7 @@ namespace UnityEngine
     public class TextAsset : Object { public byte[] bytes; public string text => System.Text.Encoding.UTF8.GetString(bytes); }
     public static class JsonUtility { public static T FromJson<T>(string s) => JsonSerializer.Deserialize<T>(s, new JsonSerializerOptions { IncludeFields = true, PropertyNameCaseInsensitive = false }); }
     public static class Resources
-    {
+    { public static object UnloadUnusedAssets() => null;
         public static string Root;
         static readonly HashSet<string> materials = new HashSet<string>();
         static readonly Dictionary<string, byte[]> files = new Dictionary<string, byte[]>();

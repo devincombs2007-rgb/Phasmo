@@ -97,6 +97,7 @@ namespace UnityEngine
 
     public class MonoBehaviour : Behaviour
     {
+        public bool useGUILayout;
         internal bool awake, started; readonly List<Coroutine> running = new List<Coroutine>();
         static readonly Dictionary<(Type, string), MethodInfo> methods = new Dictionary<(Type, string), MethodInfo>();
         internal void Message(string name)
