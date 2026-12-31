@@ -18,7 +18,8 @@ namespace Phasmo
         GhostBrain Truth => truth ?? (truth = m.Brain ?? new GhostBrain(World.I.House, World.I.Nav, Rules.All[m.Difficulty], Seed)); GhostBrain truth; public static int Seed; /// <summary>Which body it wears. Never says what kind of ghost it is.</summary>
         public static string Model = "ghost";
         public void Net(Vector3 at, float y, float mv, Mood md) { target = at; yaw = y; moving = mv; mood = md; }
-        public int Emf(Vector3 p) { if (m.Brain != null) return m.Brain.Emf(new P(p.x, p.z)); if (surge > 0) { float d = Vector2.Distance(new Vector2(p.x, p.z), new Vector2(surgeAt.x, surgeAt.z)); if (d < 3.2f) return Mathf.Clamp((int)(surgeLevel * (1.25f - d / 3.2f)), 1, surgeLevel); } return Vector3.Distance(p, target) < 1.6f ? 1 : 0; }
+        public void LairAt(int room) { if (m.Brain == null) Truth.LairIs(room); }
+        public int Emf(Vector3 p) { if (m.Brain != null) return m.Brain.Emf(new P(p.x, p.z)); if (surge > 0) { float d = Vector2.Distance(new Vector2(p.x, p.z), new Vector2(surgeAt.x, surgeAt.z)); if (d < 3.2f) return Mathf.Clamp((int)(surgeLevel * (1.25f - d / 3.2f)), 1, surgeLevel); } var flat = p - target; flat.y = 0; return flat.magnitude < 1.3f ? 1 : 0; }
         public float Temperature(Vector3 p) { if (m.Brain == null) Truth.Clock = Mathf.Max(Truth.Clock, m.Clock); if (m.Brain == null) Truth.Pos = new P(target.x, target.z); return Truth.Temperature(new P(p.x, p.z), World.I.Power); }
 
         public void React(Happening e, int level)
@@ -57,7 +58,14 @@ namespace Phasmo
         }
         /// <summary>Is a drifting light actually on this player's screen?</summary>
         public bool OrbSeen(Vector3 from, Vector3 look) => orbs.Any(o => o.activeSelf && Vector3.Angle(look, o.transform.position - from) < 28 && !Physics.Linecast(from, o.transform.position, 1 << World.SolidLayer, QueryTriggerInteraction.Ignore));
-        void Orbs() { bool on = App.I.NightVision && Truth.Has(Evidence.DriftingLights) && !m.Hunting; var r = Truth.Lair; for (int i = 0; i < orbs.Count; i++) { orbs[i].SetActive(on); if (!on) continue; float t = Time.time * .11f + i * 13.7f; orbs[i].transform.position = new Vector3(Mathf.Lerp(r.x0 + .4f, r.x1 - .4f, Mathf.PerlinNoise(t, i)), .5f + Mathf.PerlinNoise(i, t) * 1.8f, Mathf.Lerp(r.z0 + .4f, r.z1 - .4f, Mathf.PerlinNoise(t + 40, i + 9))); } }
+        void Orbs() { bool on = (App.I.NightVision || VanStation.Watching) && Truth.Has(Evidence.DriftingLights) && !m.Hunting; var r = Truth.Lair; for (int i = 0; i < orbs.Count; i++) { orbs[i].SetActive(on); if (!on) continue; float t = Time.time * .11f + i * 13.7f; orbs[i].transform.position = new Vector3(Mathf.Lerp(r.x0 + .4f, r.x1 - .4f, Mathf.PerlinNoise(t, i)), .5f + Mathf.PerlinNoise(i, t) * 1.8f, Mathf.Lerp(r.z0 + .4f, r.z1 - .4f, Mathf.PerlinNoise(t + 40, i + 9))); } }
+        /// <summary>A camera's flash can show it for one picture.</summary>
+        public void Reveal() { pup.Skin.enabled = true; rim.enabled = true; }
+        /// <summary>Prints a UV light is showing right now, for the camera.</summary>
+        public IEnumerable<(Vector3 at, bool foot)> LitPrints()
+        {
+            foreach (var kv in prints) { var g = kv.Value; if (!g) continue; var r = g.GetComponentsInChildren<Renderer>(); if (r.Length == 0 || !r[0].enabled) continue; bool door = g.transform.childCount > 1; yield return (door ? g.transform.TransformPoint(new Vector3(.68f, 1.28f, 0)) : g.transform.position + Vector3.up * .05f, !door); }
+        }
         void Uv()
         {
             foreach (var g in prints.Values) { if (!g) continue; float lit = 0; foreach (var i in m.Items) if (i.Kind == Gear.Uv && i.On) { var t = i.View.transform; var d = g.transform.TransformPoint(g.transform.childCount > 1 ? new Vector3(.68f, 1.28f, 0) : Vector3.zero) - t.position; float a = Vector3.Angle(t.forward, d); lit = Mathf.Max(lit, Mathf.Clamp01(1.3f - d.magnitude / 4) * Mathf.Clamp01((38 - a) / 14)); } foreach (var r in g.GetComponentsInChildren<Renderer>()) { r.enabled = lit > .02f; if (r.enabled) r.material.SetColor("_UnlitColor", new Color(.25f, 1.3f, .75f, 1) * lit); } }

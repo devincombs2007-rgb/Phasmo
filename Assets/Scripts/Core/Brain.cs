@@ -30,7 +30,7 @@ namespace Phasmo.Core
     public class GhostBrain
     {
         public readonly GhostType Type; public readonly GhostIdentity Who; public readonly Rules Rules; public readonly NavGrid Nav; readonly House house; readonly Random rng;
-        public Room Lair { get; private set; } public P Pos; public float Yaw, Anger, Clock, Moving; public Mood Mood = Mood.Haunting; public bool Named; public int Chasing = -1;
+        public Room Lair { get; private set; } public int LairIndex => Array.IndexOf(house.rooms, Lair); public void LairIs(int room) { if (room >= 0 && room < house.rooms.Length) Lair = house.rooms[room]; } public P Pos; public float Yaw, Anger, Clock, Moving; public Mood Mood = Mood.Haunting; public bool Named; public int Chasing = -1;
         readonly HashSet<string> wet = new HashSet<string>(); public int SurgeLevel => surge > 17.5f ? surgeLevel : 0; float modeTime, nextAct = 12, nextWander, cooldown, repath, lostFor, repel, surge, humAt = -1, seenFor, nextLure = 45, lureLife; int step, surgeLevel; P lastSeen, surgeAt, lureAt; int lureFor = -1;
         List<P> path = new List<P>(); readonly HashSet<int> salted = new HashSet<int>(); readonly HashSet<P> usedWards = new HashSet<P>();
         public readonly List<Happening> Events = new List<Happening>();
