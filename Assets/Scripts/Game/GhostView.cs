@@ -70,9 +70,13 @@ namespace Phasmo
         void Update()
         {
             float dt = Time.deltaTime; jolt = Mathf.MoveTowards(jolt, 0, dt * .8f); TorchSick -= dt; torchOut -= dt; var m = Match.I; var p = Player.I; if (m == null || !m.Running || m.Over || dread == null || p == null || p.Dead || m.Me == null) { Clear(); StopAllCoroutines(); return; } var me = m.Me;
-            float hunt = m.Hunting && m.Ghost ? Mathf.Clamp01(1.2f - Vector3.Distance(m.Ghost.transform.position, p.transform.position) / 12) : 0; float fear = Mathf.Max(hunt, (1 - me.Sanity / 100) * .55f, jolt); heart -= dt; Pulse = Mathf.MoveTowards(Pulse, 0, dt * 2.5f); if (me.Inside && fear > .3f && heart <= 0) { heart = Mathf.Lerp(1.25f, .46f, fear); Pulse = fear; Art.Play("heart", p.Head, fear * .75f, 4, 1, true); }
+            float hunt = m.Hunting && m.Ghost ? Mathf.Clamp01(1.2f - Vector3.Distance(m.Ghost.transform.position, p.transform.position) / 12) : 0; float fear = Mathf.Max(hunt, (1 - me.Sanity / 100) * .55f, jolt); heart -= dt; Pulse = Mathf.MoveTowards(Pulse, 0, dt * 2.5f);
+            // Hidden with it just the other side of the door: your heart is the loudest thing you own.
+            bool atDoor = m.Hunting && m.Ghost && p.Hiding >= 0 && Vector3.Distance(m.Ghost.transform.position, p.transform.position) < 2.2f; if (atDoor) { fear = 1; heart = Mathf.Min(heart, .42f); }
+            if (me.Inside && fear > .3f && heart <= 0) { heart = Mathf.Lerp(1.25f, .42f, fear); Pulse = fear; Mix.Warning = atDoor; Art.Play("heart", p.Head, atDoor ? .4f : fear * .75f, 4, 1, true); Mix.Warning = false; }
             Act2(dt, m, p); if (m.Hunting) { if (figure) Clear(); StopAllCoroutines(); }
-            float alone = m.Mates.Count > 1 ? m.Mates.Values.Where(q => q != me && q.Alive).Select(q => Vector3.Distance(q.Pos, me.Pos)).DefaultIfEmpty(12).Min() : 9; var k = dread.Tick(dt, me.Sanity, alone, me.Inside, m.Hunting || m.Ghost.Seen, World.I.Lit(World.I.House.RoomAt(me.Pos.x, me.Pos.z)), m.Mates.Values.Count(q => q.Alive) > 1); if (k != Scare.None && Mix.Allow(Cue.PrivateScare)) { Play(k, m, p); Mix.Heard(Cue.PrivateScare, k == Scare.BehindYou || k == Scare.FakeHunt ? 1 : .4f); }
+            float alone = m.Mates.Count > 1 ? 99 : 9; int living = 0; foreach (var q in m.Mates.Values) { if (!q.Alive) continue; living++; if (q != me) alone = Mathf.Min(alone, Vector3.Distance(q.Pos, me.Pos)); } if (alone > 98) alone = 12;
+            var k = dread.Tick(dt, me.Sanity, alone, me.Inside, m.Hunting || !m.Ghost || m.Ghost.Seen, World.I.Lit(World.I.House.RoomAt(me.Pos.x, me.Pos.z)), living > 1); if (k != Scare.None && Mix.Allow(Cue.PrivateScare)) { Play(k, m, p); Mix.Heard(Cue.PrivateScare, k == Scare.BehindYou || k == Scare.FakeHunt ? 1 : .4f); }
         }
         bool InView(Vector3 at, float deg = 34) => Vector3.Angle(Player.I.Cam.transform.forward, at - Player.I.Head) < deg && !Physics.Linecast(Player.I.Head, at, 1 << World.SolidLayer);
         void Spawn(string who, Vector3 at, string clip, string p, float time) { Clear(); figure = Art.MakePuppet(who); figure.transform.position = at; var d = Player.I.transform.position - at; figure.transform.rotation = Quaternion.Euler(0, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, 0); figure.Play(clip, 0); plan = p; life = time; }
@@ -91,7 +95,7 @@ namespace Phasmo
                 case Scare.WindowFace: { var c = w.House.windows.Where(x => x.axis == "x" ? x.z < 1 || x.z > 10 : x.x < 1 || x.x > 13).Select(x => x.axis == "x" ? new Vector3(x.x, -.42f, x.z < 1 ? -.55f : x.z + .55f) : new Vector3(x.x < 1 ? -.55f : x.x + .55f, -.42f, x.z)).OrderBy(q => Vector3.Distance(q, pos)).First(); if (Vector3.Distance(c, pos) < 7) Spawn(GhostView.Model, c, "stand", "vanish", 20); break; }
             }
         }
-        System.Collections.IEnumerator Behind(int n, float gap) { for (int i = 0; i < n; i++) { var p = Player.I; if (!p) yield break; var at = p.transform.position - p.transform.forward * (2.6f - i * .5f); Art.Play(Homestead.Step(at), at, .32f, 7, .88f); yield return new WaitForSeconds(gap); } }
+        System.Collections.IEnumerator Behind(int n, float gap) { for (int i = 0; i < n; i++) { var p = Player.I; if (!p) yield break; var at = p.transform.position - p.transform.forward * (2.6f - i * .5f); Mix.Private = true; Art.Play(Homestead.Step(at), at, .32f, 7, .88f); Mix.Private = false; yield return new WaitForSeconds(gap); } }
         System.Collections.IEnumerator Dark() { var w = World.I; var pos = Player.I.transform.position; foreach (var l in w.Lights.Where(l => l.On).OrderByDescending(l => Vector3.Distance(l.Lamp.transform.position, pos)).ToList()) { if (World.I != w || !l.Lamp) yield break; l.Flicker = Mathf.Max(l.Flicker, .5f); Art.Play("thud", l.Lamp.transform.position, .6f, 16); yield return new WaitForSeconds(.8f); } TorchSick = 1.2f; w.Hush = 0; }
         void Act2(float dt, Match m, Player p)
         {
