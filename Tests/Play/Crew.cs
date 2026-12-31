@@ -77,7 +77,7 @@ namespace Harness
         }
 
         // ---------- hands ----------
-        public static int IdOf(Box b) { Switch(b); return M.MeId; }
+        public static int IdOf(Box b) { Switch(b); return M != null ? M.MeId : -1; }
         public static Item ItemOn(Box b, int id) { Switch(b); return M.Items[id]; }
         public static Item Find(Gear kind, Func<Item, bool> with = null) { Switch(Host); return M.Items.FirstOrDefault(i => i.Kind == kind && (with == null || with(i))); }
 
