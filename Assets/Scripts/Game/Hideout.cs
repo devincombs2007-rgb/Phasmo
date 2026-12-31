@@ -34,7 +34,7 @@ namespace Phasmo
         public string Call = ""; public float CallAt = -9;
         readonly int[] ballIn = new int[HideoutCourt.Balls]; readonly Vector3[] drift = new Vector3[HideoutCourt.Balls]; readonly float[] ease = new float[HideoutCourt.Balls];
         int wasCount, wasSpot, wasLetters, wasTurn = -1, wasRound = -1; bool wasRunning;
-        int aimBall = -1, dartSum, dartCount, myStreak; float held, moved, textTime; readonly HoopSim hoop = new HoopSim(); bool triggerWas, offDribble; string dartsShown = "";
+        int aimBall = -1, dartSum, dartCount, myStreak; float held, moved, textTime; int dartsSeen = DartMix(null); readonly HoopSim hoop = new HoopSim(); bool triggerWas, offDribble;
         AudioSource[] voices; int voice; readonly Dictionary<CourtCue, AudioClip> sounds = new Dictionary<CourtCue, AudioClip>(); AudioClip swish; AudioClip[] bounces, boards;
 
         public static Hideout Create(Match match)
@@ -51,11 +51,12 @@ namespace Phasmo
         {
             if (I == this) I = null; enabled = false; SaveBook();
             foreach (var f in friends.Values) if (f.View) Destroy(f.View.gameObject); friends.Clear();
-            if (mine) Destroy(mine.gameObject); if (room.Root) Destroy(room.Root.gameObject);
+            if (mine) Destroy(mine.gameObject); room.Free(); if (room.Root) Destroy(room.Root.gameObject);
             if (M) M.HideoutLeave(); Destroy(gameObject);
         }
         public void SaveBook() { PlayerPrefs.SetString("trophies", Book.Save()); }
 
+        Func<int, H3> whereIs; readonly List<int> goneFriends = new List<int>();
         H3 Local(Vector3 world) { var p = world - Origin; return new H3(p.x, p.y, p.z); }
         public HideoutCourt Court => court;
         public Ball InHand => court.HeldBy(M.MeId);
@@ -66,8 +67,8 @@ namespace Phasmo
             float dt = Mathf.Min(Time.deltaTime, .1f); var me = M.Me; var player = Player.I;
             if (World.I) World.I.Hush = Mathf.Min(World.I.Hush, .2f);      // the night outside stays outside
             court.Authority = M.Hosting;
-            if (M.Hosting) court.Keep(M.Mates.Keys, id => M.Mates.TryGetValue(id, out var m) ? Local(m.Pos) : default);
-            court.Tick(dt); foreach (var e in court.Events.ToArray()) { Happened(e); M.HideoutTell(e); } court.Events.Clear();
+            if (M.Hosting) court.Keep(M.Mates.Keys, whereIs ??= id => M.Mates.TryGetValue(id, out var m) ? Local(m.Pos) : default);
+            court.Tick(dt); if (court.Events.Count > 0) { foreach (var e in court.Events.ToArray()) { Happened(e); M.HideoutTell(e); } court.Events.Clear(); }
 
             var ball = InHand;
             var eye = Local(player.Head); var f = player.Cam.transform.forward; var look = new H3(f.x, f.y, f.z);
@@ -239,7 +240,8 @@ namespace Phasmo
         // ---------- your friends ----------
         void Friends(float dt)
         {
-            foreach (var id in friends.Keys.Where(k => !M.Mates.ContainsKey(k) || !Inside(M.Mates[k])).ToList()) { if (friends[id].View) Destroy(friends[id].View.gameObject); friends.Remove(id); }
+            goneFriends.Clear(); foreach (var k in friends.Keys) if (!M.Mates.TryGetValue(k, out var there) || !Inside(there)) goneFriends.Add(k);
+            foreach (var id in goneFriends) { if (friends[id].View) Destroy(friends[id].View.gameObject); friends.Remove(id); }
             foreach (var m in M.Mates.Values)
             {
                 if (m.Id == M.MeId || !Inside(m)) continue; m.Torch = false; m.Alive = true; m.Hidden = false;
@@ -291,10 +293,12 @@ namespace Phasmo
             bool mark = court.Game.Target(M.MeId, out var spot) || court.Game.Running && court.Game.Mode == HoopMode.Horse && court.Game.Matching;
             if (mark && !court.Game.Target(M.MeId, out spot)) spot = court.Game.Mark;
             room.Mark(mark, S.V(spot), court.Game.Mode, Time.time);
-            var darts = string.Join(";", court.Darts.Select(d => d.Player + "," + d.X + "," + d.Y));
-            if (darts != dartsShown) { dartsShown = darts; foreach (Transform old in room.DartRoot) Destroy(old.gameObject); foreach (var d in court.Darts) room.Dart(d); }
+            var darts = DartMix(court.Darts);   // a number, not a string: this is looked at every frame
+            if (darts != dartsSeen) { dartsSeen = darts; foreach (Transform old in room.DartRoot) Destroy(old.gameObject); foreach (var d in court.Darts) room.Dart(d); }
             if ((textTime -= dt) > 0) return; textTime = .25f; Writing();
         }
+
+        static int DartMix(List<Stuck> darts) { int h = 17; if (darts != null) foreach (var d in darts) h = unchecked(((h * 31 + d.Player) * 31 + d.X.GetHashCode()) * 31 + d.Y.GetHashCode()); return h; }
 
         public string NameOf(int id) => M.Mates.TryGetValue(id, out var m) ? m.Name : "?";
 
@@ -358,6 +362,7 @@ namespace Phasmo
         }
 
         // ---------- sounds: real recordings (Tools/court_sounds.py); only the dart and a spare swish are made up ----------
+        static AudioClip madeSwish, madeDart;
         void Sounds()
         {
             voices = new AudioSource[8];
@@ -367,10 +372,11 @@ namespace Phasmo
             sounds[CourtCue.Bounce] = sounds[CourtCue.Miss] = bounces[0]; sounds[CourtCue.Board] = boards[0];
             sounds[CourtCue.Rim] = Real("rim"); sounds[CourtCue.Make] = Real("drop");
             swish = Resources.Load<AudioClip>("Audio/swish");            // a real recording, if one is there
-            if (!swish) { var made = HoopSim.Swish(24000); swish = AudioClip.Create("swish", made.Length, 1, 24000, false); swish.SetData(made, 0); }
+            if (!swish && !(swish = madeSwish)) { var made = HoopSim.Swish(24000); swish = madeSwish = AudioClip.Create("swish", made.Length, 1, 24000, false); swish.SetData(made, 0); }
+            if (madeDart) { sounds[CourtCue.Dart] = madeDart; return; }
             var rng = new System.Random(7); const int rate = 24000; var tap = new float[rate * 15 / 100];
             for (int i = 0; i < tap.Length; i++) { float t = (float)i / rate; tap[i] = Mathf.Clamp(((float)rng.NextDouble() - .5f) * Mathf.Exp(-t * 90) + Mathf.Sin(t * 240 * 2 * Mathf.PI) * Mathf.Exp(-t * 40) * .5f, -1, 1); }
-            var dart = AudioClip.Create("dart", tap.Length, 1, rate, false); dart.SetData(tap, 0); sounds[CourtCue.Dart] = dart;
+            var dart = madeDart = AudioClip.Create("dart", tap.Length, 1, rate, false); dart.SetData(tap, 0); sounds[CourtCue.Dart] = dart;
         }
         void Sound(AudioClip clip, Vector3 at, float loud)
         {

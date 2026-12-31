@@ -33,7 +33,7 @@ namespace Phasmo
 
         public static VanStation Create(Match match)
         {
-            var g = new GameObject("van station"); g.transform.SetParent(World.I.transform, false); var s = current = g.AddComponent<VanStation>(); s.m = match; s.van = World.I.Van;
+            var g = new GameObject("van station"); g.transform.SetParent(World.I.transform, false); var s = current = g.AddComponent<VanStation>(); s.useGUILayout = false; s.m = match; s.van = World.I.Van;
             s.Tables(); s.Cameras(); s.Panels(); match.OnGhost += s.Heard; return s;
         }
         void OnDestroy()
@@ -41,7 +41,7 @@ namespace Phasmo
             if (open || closing) { if (Player.I) Player.I.Locked = false; } if (bigTex) { bigTex.Release(); Destroy(bigTex); }
             if (current == this) current = null; if (m) m.OnGhost -= Heard;
             if (feedTex) feedTex.Release(); foreach (var p in pictures) if (p.Tex) p.Tex.Release();
-            foreach (var o in owned) if (o) Destroy(o); if (feedTex) Destroy(feedTex);
+            foreach (var o in owned) { if (o is VolumeProfile grade) foreach (var part in grade.components) Destroy(part); if (o) Destroy(o); } if (feedTex) Destroy(feedTex);
         }
 
         // ---------- gear tables ----------

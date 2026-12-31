@@ -175,6 +175,8 @@ namespace Phasmo
         }
 
         Mesh netMesh; Vector3[] netPoints, netNormals;
+        /// <summary>The net is the one mesh that belongs to this room alone; the rest are shared and kept.</summary>
+        public void Free() { if (netMesh) Object.Destroy(netMesh); }
 
         /// <summary>Each strand of the net is a thin square cord between two knots.</summary>
         public void DrawNet(HoopSim hoop)

@@ -31,7 +31,7 @@ namespace Phasmo
 
         void Awake()
         {
-            I = this; Application.targetFrameRate = 120; QualitySettings.vSyncCount = 0;   // runs free, never past 120
+            I = this; useGUILayout = false; Application.targetFrameRate = 120; QualitySettings.vSyncCount = 0;   // runs free, never past 120
             Application.runInBackground = true; Type = Resources.Load<Font>("Fonts/type"); Hand = Resources.Load<Font>("Fonts/hand"); Ui.Init(Type);
             Prefs.Load(); money = Bank(LoadCareer()); diff = JobSetup.Index(Phasmo.Core.Difficulty.Load(PlayerPrefs.GetString("difficulty", "1|P1"))); playerName = PlayerPrefs.GetString("name", "");
             if (playerName.Length == 0) { playerName = "Player " + UnityEngine.Random.Range(10, 99); PlayerPrefs.SetString("name", playerName); }
@@ -87,7 +87,7 @@ namespace Phasmo
             // Only a house that has had a job in it needs putting back, and that takes long enough to say so.
             if (dirty) card = new Card { Title = "Heading back", Work = () => { Fresh(); TitleView(); } }; else TitleView();
         }
-        void Fresh() { NightVision = false; Player.I.transform.SetParent(null); if (World.I) DestroyImmediate(World.I.gameObject); World.Build(); dirty = false; }
+        void Fresh() { NightVision = false; Player.I.transform.SetParent(null); if (World.I) DestroyImmediate(World.I.gameObject); World.Build(); dirty = false; Resources.UnloadUnusedAssets(); }
         void OnApplicationQuit() => net?.Dispose();
 
         void Host() { try { OpenLobby(NetLink.Host(playerName)); } catch (Exception e) { Toast("Couldn't host: " + e.Message); } }
