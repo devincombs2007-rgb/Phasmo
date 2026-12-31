@@ -65,7 +65,7 @@ namespace Phasmo
         }
         void LeftGame(int id)
         {
-            if (!Hosting) { Toast(Net.TimedOut ? "Lost the connection to the host." : "The host left."); App.I.ToMenu(); return; }
+            if (!Hosting) { Toast(Net.TimedOut ? "Lost the connection to the host." : "The host left."); Detach(); App.I.ToMenu(); return; }
             ready.Remove(id); inJob.Remove(id); if (!Mates.TryGetValue(id, out var m)) return;
             if (Running && !Over) gone[m.Name] = (m.Alive, m.Sanity, m.Guess);
             Toast(m.Name + (Net.TimedOut ? " lost connection." : " left.")); foreach (var i in Items.Where(i => i.Holder == id).ToList()) { i.Holder = -1; i.Pos = m.Pos; SendItem(i); }

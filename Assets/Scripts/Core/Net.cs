@@ -15,7 +15,7 @@ namespace Phasmo.Core
         enum Why : byte { Full, Closed, Version }
         class Peer
         {
-            public int Id; public uint Session; public IPEndPoint At; public string Name; public ushort Out, In; public double Seen;
+            public int Id; public uint Session; public IPEndPoint At; public string Name, Asked; public ushort Out, In; public double Seen;
             public readonly SortedDictionary<ushort, (byte[] d, double t)> Wait = new SortedDictionary<ushort, (byte[], double)>(); public readonly Dictionary<ushort, byte[]> Early = new Dictionary<ushort, byte[]>();
             public readonly ushort[] LatestOut = new ushort[Channels], LatestIn = new ushort[Channels]; public readonly bool[] LatestSeen = new bool[Channels];
         }
@@ -129,10 +129,10 @@ namespace Phasmo.Core
                     if (p == null)
                     {
                         // Someone restarting on the same machine before we noticed they were gone.
-                        var ghost = peers.FirstOrDefault(x => x.Name == name && x.At.Address.Equals(from.Address) && Now - x.Seen > 2.5); if (ghost != null) { Drop(ghost, true); if (closed) return; }
+                        var ghost = peers.FirstOrDefault(x => x.Asked == name && x.At.Address.Equals(from.Address) && Now - x.Seen > 2.5); if (ghost != null) { Drop(ghost, true); if (closed) return; }
                         if (!Open) { Refuse(from, Why.Closed); return; }
                         if (peers.Count >= MaxPlayers - 1) { Refuse(from, Why.Full); return; }
-                        int id = 1; while (peers.Any(x => x.Id == id)) id++; p = new Peer { Id = id, At = from, Name = Unique(name), Seen = Now, Session = ses }; peers.Add(p); Blast(from, S(K.Welcome, ses, w => w.Write(id))); Joined?.Invoke(id, p.Name);
+                        int id = 1; while (peers.Any(x => x.Id == id)) id++; p = new Peer { Id = id, At = from, Name = Unique(name), Asked = name, Seen = Now, Session = ses }; peers.Add(p); Blast(from, S(K.Welcome, ses, w => w.Write(id))); Joined?.Invoke(id, p.Name);
                     }
                     else { p.Seen = Now; Blast(from, S(K.Welcome, p.Session, w => w.Write(p.Id))); }
                     return;

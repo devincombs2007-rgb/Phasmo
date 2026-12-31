@@ -40,7 +40,7 @@ static class NetSessionTests
 
     public static void Run(Action<bool, string> ok)
     {
-        Names(ok); Latest(ok); Leaving(ok); Forgotten(ok);
+        Names(ok); Latest(ok); Leaving(ok); Forgotten(ok); Restart(ok);
     }
 
     static void Names(Action<bool, string> ok)
@@ -55,6 +55,17 @@ static class NetSessionTests
         Exception seen = null; host.Error += e => seen = e; int got = 0; host.Got += (id, d) => { got++; if (d[0] == 9) throw new InvalidOperationException("bad message"); };
         a.Send(new byte[] { 9 }, true); a.Send(new byte[] { 1 }, true); Spin(1000, () => got == 2, host.Poll, a.Poll);
         ok(got == 2 && seen != null, "a handler that throws doesn't stall the messages behind it");
+    }
+
+    // The game crashed and was reopened before the host noticed: the old seat is given back, under the old name.
+    static void Restart(Action<bool, string> ok)
+    {
+        using var host = Net.Host("Dev", 0); var at = new IPEndPoint(IPAddress.Loopback, host.ListenPort);
+        var joins = new List<string>(); int left = 0; host.Joined += (id, n) => joins.Add(id + " " + n); host.Left += id => left++;
+        using var first = Net.Client("Dev"); first.Join(at); Spin(2000, () => first.Connected, host.Poll, first.Poll);
+        Spin(2700, () => false, host.Poll);                          // the first one has stopped answering
+        using var second = Net.Client("Dev"); second.Join(at); Spin(2000, () => second.Connected, host.Poll, second.Poll);
+        ok(left == 1 && joins.SequenceEqual(new[] { "1 Dev 2", "1 Dev 2" }), "a restarted game takes its old seat back: " + string.Join(", ", joins));
     }
 
     static void Latest(Action<bool, string> ok)
