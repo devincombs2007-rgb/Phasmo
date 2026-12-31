@@ -98,6 +98,19 @@ namespace Harness
             Run(.5f); Check(Press(ben, u => u.Kind == Use.Leave), "Ben couldn't reach the keypad again"); Until(() => Crew.All(x => Page(x) == "Results"), 10, "results with Cat up at the front of the truck");
         }
 
+        // ---------- nothing is picked up through a wall ----------
+        static void Walls()
+        {
+            Full(); Drive(1, 63); var ben = Crew[1];
+            var emf = Find(Gear.Emf); Check(Take(ben, emf.Id), "Ben couldn't take the EMF"); Run(.3f); var spot = RoomSpot(1); DropAt(ben, spot); Run(.8f);
+            Switch(ben); var at = M.Items[emf.Id].View.transform.position; var from = new Vector3(at.x, 0, at.z - 1.3f);
+            // a wall a hand's width short of it
+            var wall = new GameObject("test wall"); wall.layer = World.SolidLayer; wall.transform.position = new Vector3(at.x, 1.2f, at.z - .5f); wall.AddComponent<BoxCollider>().size = new Vector3(3, 2.4f, .12f);
+            Teleport(ben, from); Run(.3f); Switch(ben); LookAt(ben, at); Call(P, "Hands", M, M.Me); Check(P.AimItem == null, "the reader can be aimed at through a wall");
+            A(ben); Run(.3f); Switch(Host); Check(M.Items[emf.Id].Holder < 0, "the reader was picked up through a wall");
+            Switch(ben); UnityEngine.Object.DestroyImmediate(wall); Run(.3f); Switch(ben); LookAt(ben, at + new Vector3(.08f, 0, 0)); Call(P, "Hands", M, M.Me); Check(P.AimItem == M.Items[emf.Id], "a near miss should still find it in the open");
+        }
+
         // ---------- what happens around a death ----------
         static void Remains()
         {

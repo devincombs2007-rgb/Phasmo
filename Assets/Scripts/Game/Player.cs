@@ -81,7 +81,7 @@ namespace Phasmo
         {
             if (Pad.Torch) { TorchOn = !TorchOn; Art.Play("switch", Head, .4f, 4, 1.4f); } Aim = null; AimItem = null; if (Dead || Hiding >= 0) return;
             if (Physics.Raycast(Head, Cam.transform.forward, out var h, 2.1f, 1 << World.UsableLayer | 1 << World.SolidLayer, QueryTriggerInteraction.Collide)) { var u = h.collider.GetComponent<Usable>(); if (u != null) { Aim = u; if (u.Kind == Use.Item) AimItem = m.Items[u.Index]; } }
-            if (Aim == null) { float best = .16f; foreach (var i in m.Items) if (i.Holder < 0) { var d = i.View.transform.position - Head; if (d.magnitude > 2.3f) continue; float off = Vector3.Cross(Cam.transform.forward, d).magnitude; if (Vector3.Dot(d, Cam.transform.forward) > 0 && off < best) { best = off; AimItem = i; Aim = i.View.GetComponent<Usable>(); } } }
+            if (Aim == null) { float best = .16f; foreach (var i in m.Items) if (i.Holder < 0) { var d = i.View.transform.position - Head; if (d.magnitude > 2.3f) continue; float off = Vector3.Cross(Cam.transform.forward, d).magnitude; if (Vector3.Dot(d, Cam.transform.forward) > 0 && off < best && !Walled(Head, i.View.transform.position + Vector3.up * .05f)) { best = off; AimItem = i; Aim = i.View.GetComponent<Usable>(); } } }
             mine.Clear(); foreach (var i in m.Items) if (i.Holder == m.MeId) mine.Add(i); // Picked up: put it in hand only once the host agrees it is yours.
             if (wanted >= 0) { if (Carried(wanted)) { Held = wanted; wanted = -1; } else if (Time.time > wantedT) wanted = -1; }
             if (Held >= 0 && !Carried(Held)) Held = -1; if (Held < 0 && mine.Count > 0) Held = mine[mine.Count - 1].Id; if (Pad.Next && mine.Count > 1) { Held = mine[(mine.FindIndex(i => i.Id == Held) + 1) % mine.Count].Id; Art.Play("pickup", Head, .25f, 4); }
@@ -100,6 +100,8 @@ namespace Phasmo
             var spot = Floor(out bool ok); bool placed = GearBook.NeedsFloor(it.Kind);
             if (use) { if (placed && !ok) { App.I.Toast("Aim at the floor to set it down."); return; } m.Do(new Fx { K = Msg.Use, A = Held, X = spot.x, Y = spot.y, Z = spot.z, W = Yaw }); } else m.Do(new Fx { K = Msg.Drop, A = Held, X = spot.x, Y = spot.y, Z = spot.z, W = Yaw });
         }
+        /// <summary>Something solid well short of it: a wall, not the shelf or table it is lying on.</summary>
+        static bool Walled(Vector3 eye, Vector3 at) { var d = at - eye; return Physics.Raycast(eye, d.normalized, out _, d.magnitude - .2f, 1 << World.SolidLayer, QueryTriggerInteraction.Ignore); }
         /// <summary>Works out what is really in the frame, then sends the picture off to be developed.</summary>
         void TakePhoto(Match m)
         {
