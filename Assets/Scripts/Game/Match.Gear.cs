@@ -15,6 +15,8 @@ namespace Phasmo
         /// <summary>Host: someone used a piece of the newer gear. True when there is nothing more to do.</summary>
         bool UseGear(Item it, Mate m, Fx f)
         {
+            if (GearBook.IsKeepsake(it.Kind)) { UseCurio(it, m, f); return true; }
+            if (Smothered && !it.On && it.Holder == m.Id && Flame(it.Kind)) { Emit(new Fx { K = Msg.Toast, A = m.Id, S = "It won't catch." }); return true; }
             if (GearBook.NeedsFlame(it.Kind) && !(it.Kind == Gear.Candle && it.On) && !(it.Kind == Gear.Smoke && it.Spent) && !HasFlame(m.Id)) { Emit(new Fx { K = Msg.Toast, A = m.Id, S = "You need the lighter in your pockets." }); return true; }
             switch (it.Kind)
             {

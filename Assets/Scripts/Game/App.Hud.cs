@@ -145,6 +145,7 @@ namespace Phasmo
         {
             if (it.Spent) return "used up";
             if (it.On) return it.Kind == Gear.Candle || it.Kind == Gear.Lighter ? "lit" : "on";
+            if (GearBook.IsKeepsake(it.Kind)) return "costs " + Cursed.Rule((CursedItem)(it.Kind - Gear.Plumb)).Cost + " nerve";
             switch (it.Kind)
             {
                 case Gear.Photo: return m.Album.Left + " shots left";

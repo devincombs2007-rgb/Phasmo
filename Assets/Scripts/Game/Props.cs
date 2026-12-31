@@ -32,6 +32,7 @@ namespace Phasmo
         public static string ModelName(Gear g) => g == Gear.Photo ? "photocam" : g == Gear.Lighter ? "lighter" : g == Gear.Pills ? "pills" : g == Gear.Motion ? "motion" : g == Gear.Listener ? "listener" : "tripodcam";
         public static GameObject Make(Gear kind)
         {
+            if (GearBook.IsKeepsake(kind)) return Keepsakes.Make(kind);
             string model = ModelName(kind);
             if (kind != Gear.Tripod && Resources.Load<TextAsset>("Models/" + model)) return Art.Make(model);
             var root = new GameObject(model); var t = root.transform;
