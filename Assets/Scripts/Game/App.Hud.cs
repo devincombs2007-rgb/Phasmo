@@ -82,7 +82,7 @@ namespace Phasmo
         {
             var me = match ? match.Me : null; if (me == null) return; var p = Player.I; var v = VoiceChat.I;
             if (!me.Alive) { float a = dieT < DeathScene.Length ? 0 : dieT < 3.2f ? 1 : Mathf.Clamp01(1 - (dieT - 3.2f) / 2.5f); /* its face first, then the dark */ if (a > 0) Ui.Box(-400, -200, 2720, 1480, new Color(.03f, 0, 0, a)); if (dieT > DeathScene.Length + .2f && dieT < 5.4f) Ui.Centre("You're one of them now.", 540, 60, new Color(.72f, .09f, .06f, a)); if (dieT > 5) Ui.Centre("Only the dead can hear you.", 1030, 28, Ui.Dim); }
-            if (NightVision) NightFrame();
+            if (NightVision && !VanStation.Viewing) NightFrame();
             bool clear = !Busy && !VanStation.Viewing;
             if (clear && me.Alive) Aim(p, v);
             if (v.Sending || Pad.Walkie || v.Level > .03f)
