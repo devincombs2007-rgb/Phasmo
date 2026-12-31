@@ -65,7 +65,7 @@ namespace Phasmo
             return e;
         }
 
-        public static bool InVan(World w, Vector3 p) { var q = w.Van.InverseTransformPoint(p); return Mathf.Abs(q.x) < 1.1f && q.z > -2.4f && q.z < 2.7f && q.y < 2.4f; }
+        public static bool InVan(World w, Vector3 p) { if ((p - w.Van.position).sqrMagnitude > 16) return false; var q = w.Van.InverseTransformPoint(p); return Mathf.Abs(q.x) < 1.1f && q.z > -2.4f && q.z < 2.7f && q.y < 2.4f; }
 
         /// <summary>A few thousand little quads falling round the camera, kept out from under every roof.</summary>
         sealed class Streaks
