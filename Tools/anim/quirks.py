@@ -228,7 +228,8 @@ def winter_widow(X, clip, t):
     X.turn("jaw", x=-2-2.5*max(0.0, wave(t, 29, .25)))   # teeth chattering
     if clip == "crawl": X.turn("head", y=1.5*shiver); return
     X.turn("Spine2", z=.9*shiver); X.turn("head", y=1.3*shiver, z=.8*shiver)
-    if clip == "kill": return
+    if clip == "kill":   # the lamp hangs from that hand: it must not swing up across her face
+        X.aim("R UpperArm", (.55, .10, -1)); X.aim("R Forearm", (.40, .45, -.85)); X.aim("handR", (.15, .50, -.85)); X.curl("R", 58, 23); return
     X.turn("Spine1", x=-5); X.neck(x=5)
     c = X.pos("Spine2")
     reach_hand(X, "L", (c[0]-.035+.004*shiver, c[1]+.17, c[2]+.085), (-.5, -.1, -1), 1.0, (.85, -.25, .45), 62)
