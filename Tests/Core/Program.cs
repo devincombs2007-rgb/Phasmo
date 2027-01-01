@@ -16,7 +16,7 @@ static class T
         var who = new GhostIdentity(new Random(3));
         foreach (var (say, want) in new[] { ("Where are you?", Intent.WhereAreYou), ("how old are you", Intent.HowOld), ("Yo ghost, give us a sign!", Intent.GiveSign), ("what's your name", Intent.WhoAreYou), ("I'm not scared of you", Intent.Taunt), ("is anybody here", Intent.AreYouHere), ("how did you die", Intent.HowDied), ("When did you die?", Intent.HowLongDead), ("can you turn off the lights", Intent.Lights), ("pizza is good", Intent.None), ("", Intent.None), ("I'm sorry", Intent.Kind), (who.First, Intent.Name), ("show yourself", Intent.ShowYourself), ("I'm scared bro", Intent.Scared), ("write something in the book", Intent.Write) }) { var got = Speech.Understand(say, who).Intent; Ok(got == want, $"'{say}' -> {got}, wanted {want}"); }
         foreach (Intent i in Enum.GetValues(typeof(Intent))) for (int k = 0; k < 40; k++) { for (int z = 0; z < 60; z++) { var w = Speech.Reply(i, new GhostIdentity(new Random(z)), k % 6, true, k % 2 == 0, new Random(k + z * 77)); if (w != null) words.Add(w); } }
-        foreach (var w in words) foreach (var g in "mf") Ok(File.Exists($"{root}/Assets/Resources/Audio/say_{g}_{w}.wav"), "voice for " + w);
+        foreach (var w in words) foreach (var g in GhostVoices.All) Ok(File.Exists($"{root}/Assets/Resources/Audio/{GhostVoices.Clip(g, GhostVoices.Fit(g, w))}.wav"), "voice for " + w);
         File.WriteAllLines(root + "/Tools/reply_words.txt", words.OrderBy(w => w)); Ok(Speech.Phrases.Count() > 100, "phrase list");
         // long simulations: each ghost, four players wandering
         foreach (var g in GhostBook.All)

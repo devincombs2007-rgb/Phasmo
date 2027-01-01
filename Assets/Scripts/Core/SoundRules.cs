@@ -50,6 +50,9 @@ namespace Phasmo.Core
         /// <summary>Whatever the silence was waiting for has happened.</summary>
         public void Break() => still = 0;
 
+        /// <summary>Something that has to be heard is going on: a clue, a hunt, a scare or a held silence. Small talk waits.</summary>
+        public bool Busy => hunt || clue > 0 || quiet > 0 || still > 0;
+
         public bool Allow(Cue cue)
         {
             if ((uint)cue >= Count) return false;

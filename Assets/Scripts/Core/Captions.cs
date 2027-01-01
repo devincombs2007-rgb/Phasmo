@@ -16,8 +16,9 @@ namespace Phasmo.Core
                 var word = clip.Substring(4);
                 if (word.Length > 2 && word[1] == '_') word = word.Substring(2);
                 voice = true;
-                return "Radio: \"" + word.Replace('_', ' ') + "\"";
+                return "Radio: \"" + (Noise(word) ?? word.Replace('_', ' ')) + "\"";
             }
+            if (clip.StartsWith("ghost_", StringComparison.Ordinal)) { voice = true; return "Something laughing"; }
             if (clip.StartsWith("whisper", StringComparison.Ordinal)) { voice = true; return "Whispering"; }
             if (clip.StartsWith("amb_thunder", StringComparison.Ordinal)) return "Thunder";
             if (clip.StartsWith("ghoststep", StringComparison.Ordinal)) return "Heavy footsteps";
@@ -42,6 +43,7 @@ namespace Phasmo.Core
             }
         }
 
+        static string Noise(string word) => word == "laugh" ? "(laughing)" : word == "breath" ? "(breathing)" : word == "sob" ? "(sobbing)" : word == "growl" ? "(growling)" : null;
         /// <summary>Where a sound is, given its angle from where you face. Positive is to the right.</summary>
         public static string Side(float degrees)
         {

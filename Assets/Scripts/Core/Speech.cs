@@ -5,7 +5,7 @@ using System.Text;
 namespace Phasmo.Core
 {
     // New meanings go on the end so saved numbers keep their sense.
-    public enum Intent { None, Hello, AreYouHere, WhereAreYou, HowOld, HowDied, HowLongDead, WhoAreYou, WhatDoYouWant, GiveSign, Knock, Lights, Door, Write, ShowYourself, Leave, Taunt, Kind, Scared, Name, ThisYourHouse, AreYouDead, HurtUs, Alone }
+    public enum Intent { None, Hello, AreYouHere, WhereAreYou, HowOld, HowDied, HowLongDead, WhoAreYou, WhatDoYouWant, GiveSign, Knock, Lights, Door, Write, ShowYourself, Leave, Taunt, Kind, Scared, Name, ThisYourHouse, AreYouDead, HurtUs, Alone, Play }
     public struct Heard { public Intent Intent; public float Anger; public bool Named; /* knocks asked for, 0 if no number was said */ public int Count; }
 
     /// <summary>
@@ -37,6 +37,7 @@ namespace Phasmo.Core
             (Intent.Kind, -6, 0, "i want to help you|i am sorry|rest in peace|we are friendly|i will not hurt you|it is okay|you are safe|we come in peace|we are here to help|i am your friend|we mean no harm|we will not hurt you|you can rest now|i forgive you|we forgive you|it was not your fault|we miss you|sorry for bothering you|thank you|we respect you|do not be scared|do not be afraid|you can trust us|we are not here to hurt you|god bless you"),
             (Intent.Scared, 2, 0, "i am scared|oh my god|what was that|did you hear that|run|hide|i am afraid|i am terrified|i am freaking out|this is creepy|that was scary|oh no|nope|holy crap|i do not like this|we need to go|did you see that|something touched me|i am getting out of here|it is coming|get in the closet|please do not hurt me|help me|oh lord"),
             (Intent.AreYouHere, 1, 1, "is anyone here|is anybody here|are you here|is there anybody in this room|are you with me|can you hear me|can you speak|talk to me|speak to me|is anyone there|is anybody there|is someone here|is somebody here|is there anyone here|is there a ghost here|is there a spirit here|is there a spirit with us|are you there|can you hear us|can you talk|talk to us|speak to us|say something|answer me|are you with us|are you listening|if you are here say something|is there someone with us|can you say hello|give me an answer|you there"),
+            (Intent.Play, 3, 0, "do you want to play|play with me|play with us|let us play|play a game|want to play a game|hide and seek|want to play hide and seek|ready or not|can you play|do you like games|count to ten"),
             (Intent.Hello, 0, 0, "hello|hello ghost|good evening|hey ghost|hi there|hello there|hi ghost|howdy|good night|hello spirit|hey there|hello is anyone home|hi"),
         };
         static readonly string[][] Dress = { new[] { "" }, new[] { "", "hey ", "ghost ", "spirit ", "hey ghost " }, new[] { "", "can you ", "please ", "ghost " } };
@@ -89,6 +90,7 @@ namespace Phasmo.Core
             bool W(string list) { foreach (var x in list.Split(' ')) if (words.Contains(x)) return true; return false; }
             bool P(string list) { foreach (var x in list.Split('|')) if (pad.Contains(" " + x + " ")) return true; return false; }
             bool you = W("you your yourself"), ask = W("what who why how where which when are is do did can will were was have would should could am");
+            if (P("hide and seek|want to play|play with|let us play|lets play|play a game")) return Intent.Play;
             if (W("not never no") && W("scared afraid frightened")) return P("do not be|not be scared|not be afraid") ? Intent.Kind : Intent.Taunt;
             if (P("do not scare|can not scare|can not hurt me|not real")) return Intent.Taunt;
             if (W("not never") && W("hurt harm")) return Intent.Kind;
@@ -144,26 +146,30 @@ namespace Phasmo.Core
         public static string Reply(Intent i, GhostIdentity who, float distance, bool sameRoom, bool lies, Random r)
         {
             string Pick(params string[] o) => o[r.Next(o.Length)];
+            // "laugh", "breath", "sob" and "growl" are noises rather than words.
             switch (i)
             {
-                case Intent.WhereAreYou: if (lies) return Pick("far", "close", "upstairs"); return distance < 1.6f ? "behind_you" : distance < 4 ? "close" : sameRoom ? "here" : "far";
+                case Intent.WhereAreYou:
+                    if (lies) return Pick("far", "close", "upstairs", "under_the_floor");
+                    return distance < 1.6f ? "behind_you" : distance < 4 ? Pick("close", "close", "closer", "breath") : sameRoom ? Pick("here", "here", "inside", "find_me") : Pick("far", "far", "find_me");
                 case Intent.HowOld: int a = lies ? 7 : who.Age; return a < 13 ? "child" : a < 30 ? "young" : a < 60 ? "grown" : "old";
                 case Intent.HowDied: return lies ? Pick("fire", "water", "murder") : who.Death;
                 case Intent.HowLongDead: return who.YearsDead < 20 ? "ten_years" : who.YearsDead < 70 ? "fifty_years" : "hundred_years";
                 case Intent.WhoAreYou: return lies ? "no_one" : who.Woman ? "woman" : "man";
-                case Intent.WhatDoYouWant: return Pick("you", "leave", "death", "blood", "stay");
-                case Intent.HurtUs: return Pick("yes", "soon", "run", "blood");
-                case Intent.ThisYourHouse: return Pick("mine", "yes", "always");
-                case Intent.AreYouDead: return Pick("yes", "cold", "death");
-                case Intent.Alone: return lies ? "no_one" : Pick("no", "always");
-                case Intent.AreYouHere: return Pick("yes", "here", "always");
-                case Intent.Hello: return Pick("hello", "yes");
-                case Intent.Leave: return Pick("no", "mine", "never");
-                case Intent.Taunt: return Pick("die", "run", "soon");
-                case Intent.Kind: return Pick("liar", "cold", "help_me");
-                case Intent.Scared: return Pick("good", "run");
-                case Intent.ShowYourself: return Pick("soon", "look");
-                case Intent.Name: return Pick("what", "yes", "do_not");
+                case Intent.WhatDoYouWant: return Pick("you", "leave", "death", "blood", "stay", "let_me_out", "get_out", "remember_me", who.Age < 13 ? "play" : "your_turn");
+                case Intent.HurtUs: return Pick("yes", "soon", "run", "blood", "not_yet", "your_turn", "counting", "laugh");
+                case Intent.ThisYourHouse: return Pick("mine", "yes", "always", "get_out", "under_the_floor");
+                case Intent.AreYouDead: return Pick("yes", "cold", "death", "so_cold", "it_hurts", "why", "sob");
+                case Intent.Alone: return lies ? "no_one" : Pick("no", "always", "so_alone", "counting");
+                case Intent.AreYouHere: return Pick("yes", "here", "always", "see_you", "inside", "breath");
+                case Intent.Hello: return Pick("hello", "yes", "see_you", "shh", "breath");
+                case Intent.Leave: return Pick("no", "mine", "never", "get_out", "why", "growl");
+                case Intent.Taunt: return Pick("die", "run", "soon", "your_turn", "closer", "laugh", "growl");
+                case Intent.Kind: return Pick("liar", "cold", "help_me", "let_me_out", "remember_me", "so_cold", "it_hurts", "sob");
+                case Intent.Scared: return Pick("good", "run", "shh", "see_you", "laugh");
+                case Intent.ShowYourself: return Pick("soon", "look", "dont_look", "closer", "find_me", "laugh");
+                case Intent.Name: return Pick("what", "yes", "do_not", "why", "remember_me");
+                case Intent.Play: return who.Age < 13 ? Pick("play", "yes", "counting", "find_me", "laugh") : Pick("no", "soon", "not_yet", "your_turn");
                 default: return null;
             }
         }

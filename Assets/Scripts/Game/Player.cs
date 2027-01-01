@@ -268,12 +268,14 @@ p = new Vector3(.16f, -.14f, .42f); r = Quaternion.identity; switch (it.Kind) { 
     {
         public int Look;
         /// <summary>One of their recorded lines, from where their mouth is.</summary>
-        public void Say(string id)
+        public AudioSource Say(string id)
         {
-            if (!Prefs.S.HisVoice || !Art.Has(Cast.Clip(Look, id))) return;
-            var s = Art.Play(Cast.Clip(Look, id), transform.position + Vector3.up * 1.6f, .9f, 12); if (s == null) return;
+            if (!Prefs.S.HisVoice || !Art.Has(Cast.Clip(Look, id))) return null;
+            var s = Art.Play(Cast.Clip(Look, id), transform.position + Vector3.up * 1.6f, .9f, 12); if (s == null) return null;
+            if (Vector3.Distance(s.transform.position, Player.I ? Player.I.Head : transform.position) < 14) Barks.Spoke(s.clip.length);
             s.transform.SetParent(transform, true); var mouth = GetComponent<Mouth>(); if (mouth) mouth.Speak(s);
-            Captions.Log.Add(m.Name + ": \"" + Chatter.Text(id) + "\"", "", true, s.clip.length + .8f);
+            Captions.Log.Add(m.Name + ": \"" + Chatter.Text(Look, id) + "\"", "", true, s.clip.length + .8f);
+            return s;
         }
         Mate m; Puppet pup; Light torch; public Transform Hand => pup.Hand; Vector3 vel, last; float step;
         public static MateView Create(Mate m) { var p = Art.MakePuppet(Cast.Models[Cast.Clamp(m.Look)]); var v = p.gameObject.AddComponent<MateView>(); v.Look = m.Look; Mouth.Give(p, m); Breath.Give(p.gameObject, m); v.useGUILayout = false; v.m = m; v.pup = p; p.transform.position = v.last = m.Pos; var t = new GameObject("torch"); t.transform.SetParent(p.transform, false); v.torch = Gfx.Torch(t, 26); var c = p.gameObject.AddComponent<CapsuleCollider>(); c.isTrigger = true; c.height = 1.75f; c.center = Vector3.up * .9f; c.radius = .25f; return v; }

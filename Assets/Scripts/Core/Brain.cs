@@ -6,7 +6,7 @@ namespace Phasmo.Core
     public enum Mood { Haunting, Showing, Warning, Hunting, Resting }
     // Sent over the network by number: only ever add to the end.
     public enum Act { Knock, Whisper, DoorMove, LightFlip, TapOn, Throw, Footsteps, Handprint, Writing, PowerCut, CandleOut, Cry, Hum, Show, WarnHunt, StartHunt, EndHunt, Kill, Repelled, SaltStep, Speak, Lure,
-        Vanish, Rap, Approach, DoorCreep, DoorShut, SlamAll, LightOut, BulbPop, Scratch, WetStep, DoorBang, DoorOpen, Listen, Check, Rip, Shriek, Blink, Snarl, Still, Ear, Overhead, Latch, DoorEase, Prowl, Coax, Turn }
+        Vanish, Rap, Approach, DoorCreep, DoorShut, SlamAll, LightOut, BulbPop, Scratch, WetStep, DoorBang, DoorOpen, Listen, Check, Rip, Shriek, Blink, Snarl, Still, Ear, Overhead, Latch, DoorEase, Prowl, Coax, Turn, Giggle }
     public struct Happening { public Act Act; public P At; public string Word; public bool Clue; public int Target, Voice; }
 
     /// <summary>One living (or dead) player as the ghost knows them.</summary>
@@ -81,6 +81,7 @@ namespace Phasmo.Core
             var me = s.Souls.FirstOrDefault(q => q.Id == speaker); if (h.Intent == Intent.None || me == null || !me.Alive || !me.Inside || Hushed) return null;
             float d = P.Dist(me.At, Pos); if (d > 9 && !Is("Listener")) return null;
             Anger = Math.Max(0, Math.Min(100, Anger + h.Anger * (Is("Listener") ? 1.5f : 1) + (Is("Visitor") ? 2 : 0))); if (h.Named) Named = true;
+            if (h.Intent == Intent.ShowYourself && Dare(s)) { Giggled(me, s); return dareWord; }
             if (Mood == Mood.Haunting) switch (h.Intent)
             {
                 case Intent.Knock: if (Chance(60)) KnockBack(h.Count); break;
@@ -94,7 +95,14 @@ namespace Phasmo.Core
             if (Mood == Mood.Hunting && (h.Intent == Intent.Taunt || h.Named)) Provoked(me, h.Intent == Intent.Taunt);
             if (!me.Radio || !Has(Evidence.SpiritVoice) || Mood == Mood.Hunting || Mood == Mood.Warning || Replying) return null;
             bool same = house.RoomAt(me.At.x, me.At.z) == house.RoomAt(Pos.x, Pos.z); if (!same && d > 4 || me.RoomLit && Chance(75)) return null;   // it likes the dark
-            string w = Speech.Reply(h.Intent, Who, d, same, Is("Visitor") && Chance(50), rng); if (w != null) Soon(Rnd(1.1f, 1.65f), Act.Speak, Pos, w, speaker, true);   // the radio says LISTENING, and then it answers
+            string w = Speech.Reply(h.Intent, Who, d, same, Is("Visitor") && Chance(50), rng);
+            if (w != null)
+            {
+                // Pushed far enough, the voice that answers isn't the one it had in life.
+                bool furious = (Anger >= GhostVoices.Furious || Turned >= 2) && (h.Intent == Intent.Taunt || h.Intent == Intent.Leave || h.Intent == Intent.HurtUs || h.Intent == Intent.ShowYourself);
+                w = GhostVoices.Fit(furious ? "d" : GhostVoices.Of(Who), w);
+                Soon(Rnd(1.1f, 1.65f), Act.Speak, Pos, furious ? GhostVoices.Angry(w) : w, speaker, true);   // the radio says LISTENING, and then it answers
+            }
             return w;
         }
 
@@ -168,6 +176,7 @@ namespace Phasmo.Core
         {
             nextWander -= dt; var team = TeamSanity(s); bool anyIn = s.Living.Any(q => q.Inside);
             if (Bidden(dt, s)) return;
+            if (Daring(dt, s)) return;
             if (Omens(s, team)) return;
             if (Is("Echo") && Lure(dt, s)) return;
             if (nextWander <= 0)
@@ -181,6 +190,12 @@ namespace Phasmo.Core
             if (humAt > 0) { humAt -= dt; if (humAt <= 0) Warn(WarnSeconds, s); return; }
             if (!anyIn || Clock < Rules.Grace || cooldown > 0 || team > HuntThreshold) return;
             if (rng.NextDouble() > dt / (Pacing == Beat.Quiet ? 40 : 14)) return;   // rarely out of a quiet stretch, often as the tension peaks
+            StartHunting(s);
+        }
+
+        /// <summary>The last things that can still stop a hunt, then the warning.</summary>
+        void StartHunting(Senses s)
+        {
             if (Is("Burned") && s.Candles.Any(c => P.Dist(c, Pos) < 4)) { cooldown = 10; return; }
             if (Warded(s)) return;
             if (Is("Hollow Child")) { humAt = 6; Emit(Act.Hum, Pos); return; }

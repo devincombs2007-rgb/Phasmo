@@ -46,7 +46,8 @@ namespace Phasmo
                 case Act.Handprint: Print(w.Doors.FindIndex(d => d.Def.name == e.Word)); break;
                 case Act.SaltStep: if (level >= 0) Art.Play("ghoststep" + Random.Range(0, 4), at, .8f, 12); if (e.Clue) PrintAt(at + up * .012f, Quaternion.Euler(90, Random.Range(0, 360), 0)); break;
                 case Act.Speak:
-                    var c = "say_" + (woman ? "f" : "m") + "_" + e.Word; var src = m.Items.Where(i => i.Kind == Gear.Radio && i.On).OrderBy(i => (i.View.transform.position - at).sqrMagnitude).FirstOrDefault(); Art.Play(c, src != null ? src.View.transform.position : at, 1, 9); if (src != null) src.View.Answer(e.Word.Replace('_', ' ')); if (e.Target == m.MeId) Haunting.I.Jolt(.25f); break;
+                    var said = GhostVoices.Read(e.Word, GhostVoices.Of(m.Who)); var c = GhostVoices.Clip(said.voice, said.word); var src = m.Items.Where(i => i.Kind == Gear.Radio && i.On).OrderBy(i => (i.View.transform.position - at).sqrMagnitude).FirstOrDefault(); Art.Play(c, src != null ? src.View.transform.position : at, 1, 9); if (src != null) src.View.Answer(GhostVoices.IsSound(said.word) ? "..." : said.word.Replace('_', ' ')); if (e.Target == m.MeId) Haunting.I.Jolt(.25f); break;
+                case Act.Giggle: Art.Play(GhostVoices.Giggle(GhostVoices.Of(m.Who)), at + up * 1.5f, 1, 22); w.Hush = .1f; if (e.Target == m.MeId && Player.I && !Player.I.Dead) Haunting.I.Jolt(.35f); break;
                 case Act.Show: Appear(at, e); break;
                 case Act.Vanish:
                     showFor = 0; w.Flicker(at, 6, .5f); if ((e.Word == "rush" || e.Word == "crawl") && Mine(e) && Vector3.Distance(Player.I.transform.position, at) < 2.2f) { Haunting.I.Jolt(1); Art.Play("sting", Player.I.Head, .9f, 9, 1.35f, true); }
