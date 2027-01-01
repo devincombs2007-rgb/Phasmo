@@ -21,12 +21,47 @@ namespace Phasmo
             Speak(Cast.Clamp(q.Id == m.MeId ? Prefs.S.Character : q.Look), id, q.Id == m.MeId ? "" : q.Name);
         }
 
+        /// <summary>The last shot, once the guess can't be changed: what it really was, in its own shape.</summary>
+        protected const float Reveal = 3.6f;
+        Puppet truth; Light key, rim, fill; string verdict, mine; bool cried;
+        public bool Unmasking { get; private set; }
+        /// <summary>The body of each type, if it has been built.</summary>
+        protected static bool Built(GhostType g) => Resources.Load<TextAsset>("Models/" + g.Body) != null;
+        protected static float[] Shots(GhostType g, params float[] shots) => Built(g) ? shots.Append(Reveal).ToArray() : shots;
+        /// <summary>Gets the true body waiting in the wings. It is only ever loaded here, after the job.</summary>
+        protected void Wings(int type, int guess, float from)
+        {
+            var g = GhostBook.All[type]; verdict = "It was the " + g.Name + "."; mine = guess == type ? "You called it." : guess >= 0 && guess < GhostBook.All.Length ? "You had it down as the " + GhostBook.All[guess].Name + "." : "You never put a name to it.";
+            if (!Built(g)) return;
+            truth = Figure(g.Body); key = Glow(LightType.Point, new Color(1, .86f, .68f), .75f, 3.5f, true); rim = Glow(LightType.Point, new Color(.45f, .62f, 1), .9f, 3f); fill = Glow(LightType.Point, new Color(.7f, .75f, .85f), .18f, 4f);
+            reel.At(from, () => { FrontDoor(.95f, true); Sound("sting", Vector3.zero, .6f, 9, .55f, true); Sound("breath", Vector3.zero, .5f, 9, .7f, true); })
+                .At(from + Reveal - 1, () => { cried = true; Sound("riser", Vector3.zero, .45f, 9, 1.5f, true); });
+        }
+        /// <summary>True while the reveal has the screen; the shot is drawn here and the scene's own frame should stop.</summary>
+        protected bool Unmask()
+        {
+            Unmasking = false; if (truth == null) return false;
+            truth.gameObject.SetActive(false); key.enabled = rim.enabled = fill.enabled = false;
+            if (reel.Time < reel.Length - Reveal) return false;
+            Unmasking = true; float into = reel.Into, u = Reel.Ease(into / (Reveal - .5f));
+            var feet = At(7, 0, .2f); Stand(truth, feet, 180); if (cried) truth.Play("kill", .15f);
+            // from the whole of it, down at the yard, up to its face, whatever height it turns out to be
+            float head = truth.Head != null ? Mathf.Clamp(truth.Head.position.y - feet.y, .8f, 2.3f) : 1.6f;
+            var from = At(6.45f, 1.25f, -2.6f); var to = At(6.86f, head + .02f, -.72f);
+            LookFrom(Vector3.Lerp(from, to, u), Vector3.Lerp(feet + Vector3.up * head * .56f, feet + Vector3.up * (head + .01f), u), Mathf.Lerp(50, 44, u), cried ? .008f : .001f);
+            key.enabled = rim.enabled = fill.enabled = true;
+            key.transform.position = feet + new Vector3(-.75f, head + .45f, -1.0f); rim.transform.position = feet + new Vector3(.8f, head + .2f, .35f); fill.transform.position = feet + new Vector3(.6f, .5f, -1.2f);
+            Black = Mathf.Max(1 - Reel.Ramp(into, 0, .5f), Reel.Ramp(into, Reveal - .4f, Reveal));
+            Title = verdict; Under = mine; TitleAlpha = Mathf.Min(Reel.Ramp(into, .8f, 1.3f), 1 - Reel.Ramp(into, Reveal - .4f, Reveal));
+            return true;
+        }
+
         /// <summary>The job is over. Nobody left standing gets one ending, and everyone else gets the drive away.</summary>
-        public static void Play(Match match)
+        public static void Play(Match match, int type, int guess)
         {
             var me = match.Me; if (me == null) { App.I.EndingOver(); return; }
             int lost = match.Mates.Values.Count(q => !q.Alive);
-            if (lost == match.Mates.Count) WipeScene.Begin(match); else DepartureScene.Begin(match, !me.Alive, lost);
+            if (lost == match.Mates.Count) WipeScene.Begin(match, type, guess); else DepartureScene.Begin(match, !me.Alive, lost, type, guess);
         }
     }
 
@@ -39,9 +74,9 @@ namespace Phasmo
         const float First = 3.4f, Second = 2.8f;
         Puppet figure; Light porch, door, tailLeft, tailRight; GameObject bulbLeft, bulbRight; bool left; float crunch;
 
-        internal static void Begin(Match match, bool leftBehind, int lost)
+        internal static void Begin(Match match, bool leftBehind, int lost, int type, int guess)
         {
-            var s = Begin<DepartureScene>(match, First, Second); s.left = leftBehind;
+            var s = Begin<DepartureScene>(match, Shots(GhostBook.All[type], First, Second)); s.left = leftBehind; s.Wings(type, guess, First + Second);
             s.figure = s.Figure(GhostView.Model); s.door = s.Glow(LightType.Point, new Color(.7f, .8f, 1), .45f, 3.2f);
             s.Title = leftBehind ? "They left without you." : lost == 0 ? "Back to town." : lost == 1 ? "One seat is empty." : "Not everyone made it back.";
             s.FrontDoor(.95f, true);
@@ -69,6 +104,7 @@ namespace Phasmo
         {
             float u = reel.U, t = reel.Time, into = reel.Into; int shot = reel.Shot;
             HideTruck();
+            if (Unmask()) { figure.gameObject.SetActive(false); door.enabled = false; if (left) { tailLeft.enabled = tailRight.enabled = porch.enabled = false; bulbLeft.SetActive(false); bulbRight.SetActive(false); } return; }
             Black = Mathf.Max(1 - Reel.Ramp(t, 0, .5f), Reel.Ramp(t, First + Second - .45f, First + Second));
             TitleAlpha = Mathf.Min(Reel.Ramp(t, .5f, 1.1f), 1 - Reel.Ramp(t, First - .5f, First));
             if ((crunch -= dt) <= 0 && t < First + 1.5f) { crunch = .3f; Sound("step_gravel" + Random.Range(0, 5), Vector3.zero, left ? .3f * (1 - Reel.Ramp(t, 0, 4)) : .34f, 9, Random.Range(.55f, .7f), true); }
@@ -123,9 +159,9 @@ namespace Phasmo
         const float Truck = 2.6f, Hall = 3.1f, Outside = 2.4f;
         Puppet figure; Light lamp, glow; int hallLamp = -1; bool shut, dark; /* how far back the building's way in runs, against the farm's hall */ float deep = 1;
 
-        internal static void Begin(Match match)
+        internal static void Begin(Match match, int type, int guess)
         {
-            var s = Begin<WipeScene>(match, Truck, Hall, Outside);
+            var s = Begin<WipeScene>(match, Shots(GhostBook.All[type], Truck, Hall, Outside)); s.Wings(type, guess, Truck + Hall + Outside);
             s.figure = s.Figure(GhostView.Model); s.lamp = s.Glow(LightType.Point, new Color(1, .87f, .68f), .8f, 4); s.glow = s.Glow(LightType.Point, new Color(.75f, .84f, 1), .3f, 3);
             var hall = string.IsNullOrEmpty(s.w.House.hallRoom) ? "Hallway" : s.w.House.hallRoom; if (s.w.House.hallCam > 0) s.deep = s.w.House.hallCam / 9.9f;
             for (int i = 0; i < s.w.Lights.Count; i++) if (s.w.Lights[i].Def.room == hall) s.hallLamp = i;
@@ -156,6 +192,7 @@ namespace Phasmo
         {
             float u = reel.U, t = reel.Time, into = reel.Into; int shot = reel.Shot;
             figure.gameObject.SetActive(false); lamp.enabled = false; glow.enabled = false;
+            if (Unmask()) return;
             Black = Mathf.Max(1 - Reel.Ramp(t, 0, .7f), Reel.Ramp(t, Truck + Hall + Outside - .6f, Truck + Hall + Outside));
             Title = "Nobody drove home."; TitleAlpha = Reel.Ramp(t, Truck + Hall + .7f, Truck + Hall + 1.3f);
             if (hallLamp >= 0) w.Lights[hallLamp].Flicker = 0;

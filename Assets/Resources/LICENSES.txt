@@ -16,6 +16,7 @@ ElevenLabs Music) and the other files SOURCES.txt marks as ElevenLabs. Recording
 Court sounds (ball, rim, backboard, net): Kenney (kenney.nl) "Impact Sounds" and "RPG Audio", CC0 1.0, via npm game-sound-effects 0.2.6; cut by Tools/court_sounds.py
 === Bodies, faces, hair and motion capture: Microsoft Rocketbox Avatar Library ===
 The character animations are its motion capture, retargeted, retimed and posed further by Tools/anim/bake.py.
+The ghosts' true bodies (Models/true_*) are its avatars reshaped, repainted and dressed by Tools/blender/forms.py and forms2.py.
 MIT License
 
 Copyright (c) 2020 Microsoft

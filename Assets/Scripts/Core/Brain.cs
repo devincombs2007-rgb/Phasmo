@@ -6,7 +6,7 @@ namespace Phasmo.Core
     public enum Mood { Haunting, Showing, Warning, Hunting, Resting }
     // Sent over the network by number: only ever add to the end.
     public enum Act { Knock, Whisper, DoorMove, LightFlip, TapOn, Throw, Footsteps, Handprint, Writing, PowerCut, CandleOut, Cry, Hum, Show, WarnHunt, StartHunt, EndHunt, Kill, Repelled, SaltStep, Speak, Lure,
-        Vanish, Rap, Approach, DoorCreep, DoorShut, SlamAll, LightOut, BulbPop, Scratch, WetStep, DoorBang, DoorOpen, Listen, Check, Rip, Shriek, Blink, Snarl, Still, Ear, Overhead, Latch, DoorEase, Prowl, Coax, Turn, Giggle }
+        Vanish, Rap, Approach, DoorCreep, DoorShut, SlamAll, LightOut, BulbPop, Scratch, WetStep, DoorBang, DoorOpen, Listen, Check, Rip, Shriek, Blink, Snarl, Still, Ear, Overhead, Latch, DoorEase, Prowl, Coax, Turn, Giggle, Carry, Rearrange }
     public struct Happening { public Act Act; public P At; public string Word; public bool Clue; public int Target, Voice; }
 
     /// <summary>One living (or dead) player as the ghost knows them.</summary>
@@ -135,6 +135,10 @@ namespace Phasmo.Core
                 case "Burned": if (Chance(22)) { Emit(Act.Scratch, Pos, "burn"); return true; } break;
                 case "Hollow Child": if (Chance(30)) { if (Chance(50)) Emit(Act.Footsteps, Pos, "child"); else { Disturb(Pos); Emit(Act.Throw, Pos, "toy"); } return true; } break;
                 case "Mourner": if (Chance(18)) { Emit(Act.Cry, Pos, "soft"); return true; } break;
+                case "Hurler": if (Chance(30)) { Fit(); return true; } break;                                          // three at once
+                case "Magpie": if (Chance(35)) return CarryOff(s); break;
+                case "Landlady": if (Chance(40)) return Rearrange(s); break;
+                case "Night Hag": if (Chance(30)) return Sit(s); break;
                 case "Visitor": if (Chance(12)) { Emit(Act.Footsteps, InRoom(house.rooms[rng.Next(house.rooms.Length)])); return true; } break; // two places at once
             }
             return false;
@@ -157,7 +161,7 @@ namespace Phasmo.Core
             foreach (var q in s.Living) if (q.Inside)
             {
                 float rate = (q.RoomLit ? .02f : .11f) * Rules.DrainRate * DrainFactor * (RedSky ? 1.25f : 1); foreach (var c in s.Candles) if (P.Dist(c, q.At) < Reach(CareerTool.Candle)) { rate *= .4f; break; }
-                if (Mood == Mood.Showing && P.Dist(q.At, Pos) < 7) rate += 1.6f * Type.Drain; if (Mood == Mood.Hunting) rate += .3f; if (shaken.TryGetValue(q.Id, out var until) && Clock < until) rate *= 2; q.Sanity = Math.Max(0, q.Sanity - rate * dt);
+                if (Mood == Mood.Showing && P.Dist(q.At, Pos) < 7) rate += 1.6f * Type.Drain; if (Mood == Mood.Hunting) rate += .3f; if (shaken.TryGetValue(q.Id, out var until) && Clock < until) rate *= 2; if (Is("Night Hag") && Still(q) && !q.RoomLit) rate *= 3; q.Sanity = Math.Max(0, q.Sanity - rate * dt);
             }
             Later(dt);
             switch (Mood)

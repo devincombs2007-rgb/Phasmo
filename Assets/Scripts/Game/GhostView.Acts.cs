@@ -23,7 +23,7 @@ namespace Phasmo
         float listenT, checkT, twitchT = 2, twitch, gait, pace; string apparition; int shownTo = -1, hunts, sniffs; bool wetLeft, running; Vector3 was; readonly Queue<GameObject> marks = new Queue<GameObject>(); Vector2 look;
         string Kind => Truth.Type.Name;
         /// <summary>Some kinds are the wrong size, if you get a good look.</summary>
-        float Build => Kind == "Hollow Child" ? .72f : Kind == "Crooked Man" ? 1.13f : 1;
+        // While the case is open every kind of ghost wears the same sort of body at the same size: what it really is shows only once the guess is in.
         /// <summary>Stopped to listen or to look into a hiding place, or creeping back: the music holds its breath with it.</summary>
         public bool Quiet => listenT > 0 || checkT > 0 || prowl;
         bool Mine(Happening e) => e.Target == m.MeId && Player.I && !Player.I.Dead;
@@ -44,7 +44,9 @@ namespace Phasmo
                 case Act.Cry: Art.Play("cry", at + up * 1.5f, e.Word == "soft" ? .4f : e.Word == "long" ? 1 : .8f, e.Word == "long" ? 30 : 20, e.Word == "long" ? .82f : 1); break;
                 case Act.Hum: Art.Play("hum", at + up * 1.5f, .8f, 22); w.Hush = .1f; break;
                 case Act.TapOn: Art.Play("tap", at + up, .5f, 9); break;
-                case Act.Throw: StartCoroutine(Fling(at)); break;
+                case Act.Throw: if (e.Word != null && e.Word.StartsWith("gear:")) Art.Play("crash", at + up * .5f, .5f, 14, 1.35f); else StartCoroutine(Fling(at)); break;
+                case Act.Rearrange: if (level >= 0) Art.Play("creak", at + up * .3f, .9f, 14, .55f); break;
+                case Act.Carry: if (level >= 0) Art.Play("pickup", at + up * .2f, .6f, 10, .7f); break;
                 case Act.Handprint: Print(w.Doors.FindIndex(d => d.Def.name == e.Word)); break;
                 case Act.SaltStep: if (level >= 0) Art.GhostStep(at, .8f, 12); if (e.Clue) PrintAt(at + up * .012f, Quaternion.Euler(90, Random.Range(0, 360), 0)); break;
                 case Act.Speak:
@@ -69,11 +71,11 @@ namespace Phasmo
                 case Act.Shriek: Loud("cry", at + up * 1.6f, 1, 34, 1.3f); Art.Play("scream", at + up * 1.6f, .55f, 28, 1.25f); if (Near(at, 7)) Haunting.I.Jolt(.45f); break;
                 case Act.Blink: transform.position = target = at; Art.Play("blow", at + up, .7f, 14, .65f); w.Flicker(at, 7, .8f); break;
                 case Act.WarnHunt: w.Flicker(at, 40, 5); w.Hush = 0; Art.Play("riser", Vector3.zero, .6f, 10, .75f, true); Pad.Rumble(.25f, .05f, .6f); break;
-                case Act.StartHunt: transform.position = target = at; showFor = 0; listenT = checkT = 0; apparition = null; style = Kind == "Crooked Man" || Kind == "Hollow Child" ? "run" : Dice(Vector3.zero, ++hunts).NextDouble() < .3 ? "crawl" : "run"; Art.Play("scream", at + up * 1.7f, 1, 34, Kind == "Hollow Child" ? 1.3f : Kind == "Crooked Man" ? .8f : 1); break;
+                case Act.StartHunt: transform.position = target = at; showFor = 0; listenT = checkT = 0; apparition = null; style = Dice(Vector3.zero, ++hunts).NextDouble() < .3 ? "crawl" : "run"; Art.Play("scream", at + up * 1.7f, 1, 34, Kind == "Hollow Child" ? 1.3f : Kind == "Crooked Man" ? .8f : 1); break;
                 case Act.EndHunt: showFor = 0; listenT = checkT = 0; w.Hush = 0; w.Flicker(at, 40, .7f); break;   // then nothing at all
                 case Act.Snarl: Loud("scream", at + up * 1.6f, .7f, 26, .55f); if (e.Target == m.MeId && Player.I && !Player.I.Dead) Haunting.I.Jolt(.6f); break;
                 case Act.Kill:
-                    killT = 2.6f; pup.Play("kill", .05f, true); w.Flicker(at, 12, 2); if (e.Target == m.MeId && m.Terms.DeathCam) DeathScene.Play(at, Model, Build); else Art.Play("scream", at + up * 1.5f, .8f, 30, 1.15f); break;
+                    killT = 2.6f; pup.Play("kill", .05f, true); w.Flicker(at, 12, 2); if (e.Target == m.MeId && m.Terms.DeathCam) DeathScene.Play(at, Model, 1); else Art.Play("scream", at + up * 1.5f, .8f, 30, 1.15f); break;
                 case Act.Repelled: Art.Play(e.Word == "ward" ? "crash" : "blow", at + up, .8f, 14, .8f); w.Flicker(at, 9, 1.5f); break;
                 case Act.Lure:
                     if (e.Word == "trap" && e.Target == m.MeId) { Haunting.I.Jolt(1); Art.Play("sting", Vector3.zero, .9f, 9, 1.15f, true); showFor = 1.3f; transform.position = target = at; pup.Play("stand", 0, true); }
@@ -193,7 +195,7 @@ namespace Phasmo
             transform.position = Vector3.Lerp(transform.position, target, 1 - Mathf.Exp(-dt * 13)); if (Vector3.Distance(transform.position, target) > 4) transform.position = target;
             bool shown = showFor > 0, moves = shown && (apparition == "cross" || apparition == "rush" || apparition == "crawl");
             var cam = Player.I ? Player.I.Head : Vector3.zero; if (shown && !moves) { var d = cam - transform.position; yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg; }
-            transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.Euler(0, yaw, 0), 1 - Mathf.Exp(-dt * 9)); transform.localScale = Vector3.one * Build;
+            transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.Euler(0, yaw, 0), 1 - Mathf.Exp(-dt * 9));
             Gait(dt, hunt, shown, moves);
             float far = Vector3.Distance(cam, transform.position); Head(dt, cam, far, hunt);
             blink -= dt; if (blink <= 0) blink = Random.Range(.3f, .75f);
@@ -211,10 +213,10 @@ namespace Phasmo
             var step = transform.position - was; was = transform.position; step.y = 0;
             if (dt > 0 && step.sqrMagnitude < 1) pace = Mathf.Lerp(pace, step.magnitude / dt, 1 - Mathf.Exp(-dt * 10)); else pace = 0;   // a blink isn't a step
             if (killT > 0) { pup.Speed = 1; return; }
-            running = Gaits.Running(running, pace / Build, 1.7f);
+            running = Gaits.Running(running, pace, 1.7f);
             if (!shown) pup.Play(hunt && pace > .12f ? style == "crawl" && moving > 1.2f ? "crawl" : running ? "run" : "walk" : hunt && checkT > 0 && listenT <= 0 ? "peer" : "stand", .25f);
             else if (moves && pup.Playing != "crawl" && pace > .12f) pup.Play(running ? "run" : "walk", .25f);
-            float stride = pup.Stride(pup.Playing) * Build;
+            float stride = pup.Stride(pup.Playing);
             pup.Speed = stride > 0 ? Mathf.Clamp(pace / stride, .25f, 2.8f) : 1;
         }
         /// <summary>The head turns to you, sweeps while it listens, and now and then jerks in a way a neck shouldn't.</summary>

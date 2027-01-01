@@ -8,6 +8,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from dam import Dam
 from pose import *
 import mocap
+import quirks
 
 MODELS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../Assets/Resources/Models")
 TOES = ("L Toe0", "R Toe0"); PAWS = ("L Toe0", "R Toe0", "L Finger2", "R Finger2")
@@ -301,7 +302,9 @@ TALL = {"ghost": 1.08, "ghostm": 1.1, "ghostt": 1.25}
 
 def bake(model, say=print):
     path = f"{MODELS}/{model}.bytes"; d = Dam(path); rig = Rig(d)
-    made = investigator(rig) if model.startswith("hunter") else spirit(rig, TALL[model])
+    # the true bodies (true_*) take the crawl height from their own hips, and move in their own ways
+    made = investigator(rig) if model.startswith("hunter") else spirit(rig, TALL.get(model) or float(rig.head["hips"][2])*1.08)
+    if model.startswith("true_"): quirks.apply(model[5:], made)
     d.clips = {}
     for name, (loop, poses) in made.items():
         d.clips[name] = (len(poses), loop, np.array([p.keys() for p in poses], "f4"))

@@ -78,7 +78,7 @@ namespace Phasmo
             resultType = type; bool right = guess == type; died = me != null && !me.Alive; basePay = right ? (int)(120 * match.Terms.RewardMultiplier) : 25;
             lostPay = died ? basePay - basePay / 2 : 0; sidePay = match.GoalPay; earned = basePay - lostPay + sidePay; jobTime = match.Clock;
             xpGained = 0; levelUp = false; storyOpen = false; if (tutorial != null) TutorialSeen(); PlayerPrefs.Save();   // Settle pays it in
-            Captions.Log.Clear(); Show(Page.Results); EndingScene.Play(match);
+            Captions.Log.Clear(); Show(Page.Results); EndingScene.Play(match, type, guess);
         }
         public void ReadNote(int i) { note = match.Case.Notes[i]; noteFrame = Time.frameCount; notesRead.Add(i); Art.Play("page", Vector3.zero, .7f, 4, 1, true); }
 

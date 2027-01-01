@@ -47,6 +47,7 @@ namespace Phasmo
             {
                 var bone = new Color(Ui.Bone.r, Ui.Bone.g, Ui.Bone.b, a);
                 if (s is ArrivalScene) { Ui.Text(s.Title, 130, 828, 1600, 56, bone); Ui.Text(s.Under, 132, 908, 1600, 30, new Color(Ui.Dim.r, Ui.Dim.g, Ui.Dim.b, a)); }
+                else if (s is EndingScene e && e.Unmasking) { Ui.Centre(s.Title, 860, 60, bone); Ui.Centre(s.Under, 930, 28, new Color(Ui.Dim.r, Ui.Dim.g, Ui.Dim.b, a)); }
                 else Ui.Centre(s.Title, s is WipeScene ? 540 : 880, 60, bone);
             }
             Subtitles(960);

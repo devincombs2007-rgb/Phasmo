@@ -203,6 +203,12 @@ namespace Phasmo
 p = new Vector3(.16f, -.14f, .42f); r = Quaternion.identity; switch (it.Kind) { case Gear.Emf: p.y = -.11f; r = Quaternion.Euler(-52, 0, 0); break; case Gear.Thermometer: p = new Vector3(.15f, -.12f, .40f); break; case Gear.Radio: p = new Vector3(.16f, -.13f, .44f); r = Quaternion.Euler(-60, 0, 0); break; case Gear.Book: p = new Vector3(.13f, -.19f, .44f); r = Quaternion.Euler(-30, 0, 0); break; case Gear.Camcorder: p = new Vector3(.20f, -.15f, .42f); break; case Gear.Ward: p = new Vector3(.16f, -.06f, .44f); break; case Gear.Candle: case Gear.Salt: case Gear.Smoke: p = new Vector3(.16f, -.17f, .42f); break; case Gear.Photo: p = new Vector3(.13f, -.11f, .36f); break; case Gear.Lighter: p = new Vector3(.14f, -.13f, .34f); break; case Gear.Pills: p = new Vector3(.14f, -.15f, .36f); break; case Gear.Motion: p = new Vector3(.15f, -.13f, .40f); r = Quaternion.Euler(-12, 0, 0); break; case Gear.Listener: p = new Vector3(.16f, -.19f, .42f); break; case Gear.Tripod: p = new Vector3(.20f, -.17f, .44f); break; case Gear.Spike: p = new Vector3(.15f, -.11f, .40f); r = Quaternion.Euler(-35, 0, 0); break; case Gear.Gourd: p = new Vector3(.16f, -.21f, .42f); break; }
         }
         float Rest => GearBook.IsKeepsake(it.Kind) ? Keepsakes.Rest(it.Kind) : it.Kind switch { Gear.Camcorder => .08f, Gear.Emf => .026f, Gear.Radio => .03f, Gear.Uv => .03f, Gear.Thermometer => .09f, Gear.Ward => .02f, Gear.Smoke => .02f, Gear.Photo => .045f, Gear.Lighter => .029f, Gear.Motion => .029f, Gear.Tripod => it.On ? 0 : .09f, _ => 0 };
+        float hop;
+        /// <summary>Something flung it from there to where it now lies.</summary>
+        public void Tossed(Vector3 from)
+        {
+            fallFrom = from + Vector3.up * Rest; fallTo = transform.position; falling = 0; hop = .7f; transform.position = fallFrom; Tumble.Begin(gameObject, it, transform.rotation * Quaternion.Euler(160, 90, 40));
+        }
         public void Changed(int old, bool was)
         {
             bool held = it.Holder >= 0, gone = it.Kind == Gear.Pills && it.Spent; var box = GetComponent<BoxCollider>(); box.enabled = !held && !gone; bool mine = held && Match.I != null && it.Holder == Match.I.MeId; foreach (var q in GetComponentsInChildren<Renderer>(true)) Gfx.InHand(q, mine); Show(!gone);
@@ -248,7 +254,7 @@ p = new Vector3(.16f, -.14f, .42f); r = Quaternion.identity; switch (it.Kind) { 
         {
             var m = Match.I; if (m == null || !m.Running || m.Ghost == null) return; float dt = Time.deltaTime; if (m.Over) { if (loop && loop.isPlaying) loop.Stop(); if (hiss && hiss.isPlaying) hiss.Stop(); return; }   // the job is done: no static or beeping over the results
             if (it.Holder >= 0 && it.Holder != m.MeId && m.Mates.TryGetValue(it.Holder, out var o) && o.View) { bool show = o.Held == it.Id && o.Alive; Show(show); var h = o.View.Hand; transform.position = h.position + h.up * .05f; transform.rotation = o.View.transform.rotation; }
-            if (falling < 1) { falling = Mathf.Min(1, falling + dt * 3.2f); var at = Vector3.Lerp(fallFrom, fallTo, falling); at.y = Mathf.Lerp(fallFrom.y, fallTo.y, falling * falling); transform.position = at; if (falling >= 1) Art.Play("thud", fallTo, .12f, 6, 1.8f); }
+            if (falling < 1) { falling = Mathf.Min(1, falling + dt * 3.2f); var at = Vector3.Lerp(fallFrom, fallTo, falling); at.y = Mathf.Lerp(fallFrom.y, fallTo.y, falling * falling) + hop * 4 * falling * (1 - falling); if (falling >= 1) hop = 0; transform.position = at; if (falling >= 1) Art.Play("thud", fallTo, .12f, 6, 1.8f); }
             var here = transform.position; var g = m.Ghost; bool wild = m.Hunting && Vector3.Distance(g.transform.position, here) < 9;
             Stowed = it.Holder >= 0 && (it.Holder == m.MeId ? Player.I.Held != it.Id : !m.Mates.TryGetValue(it.Holder, out var keeper) || keeper.Held != it.Id);
             if (flame) flame.SetActive(it.On && !Stowed); if (glow) glow.enabled = it.On && !Stowed;

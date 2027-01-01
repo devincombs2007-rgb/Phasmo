@@ -5,12 +5,21 @@ namespace Phasmo.Core
 {
     public enum Evidence { Surge, KillingCold, SpiritVoice, GraveScript, Handprints, DriftingLights }
 
+    /// <summary>What sort of thing it is, as the journal files it.</summary>
+    public enum GhostKind { Ghost, Poltergeist, Demon }
+
     public class GhostType
     {
         public string Name, Lore, Strength, Weakness; public Evidence[] Clues;
         public float HuntAt = 50, Speed = 1.55f, SightSpeed = 1.95f, Hear = 7, Activity = 1, Drain = 1;
         /// <summary>Seconds to beat open a closed door, how readily it opens hiding places, how often it stops to listen.</summary>
         public float DoorTime = 1.6f, Search = .35f, Listens = 1;
+        public GhostKind Kind;
+        /// <summary>
+        /// The model of what it really is. Only the ending may show it: while the case is open every ghost wears a body
+        /// that says nothing about its type, or there would be nothing to work out.
+        /// </summary>
+        public string Body => "true_" + Name.ToLowerInvariant().Replace(' ', '_');
     }
 
     public static class GhostBook
@@ -34,7 +43,11 @@ namespace Phasmo.Core
                 T("Burned", S, K, V, "It still smells like the fire that took it.", "Every candle it blows out brings a hunt closer. Scorches walls. Crackles as it hunts.", "It won't start a hunt near a lit candle."),
                 T("Visitor", S, V, H, "It was never a person.", "Switches rooms, lies, and is suddenly elsewhere mid-hunt.", "It can't stand questions, so it shows itself more."),
                 T("Echo", V, G, H, "If you hear your friend call you from a dark room, look behind you first. They may be standing there.", "Calls you in your friends' own voices, even while it hunts.", "It can only repeat. Never answer a voice you can't see."),
-                T("Winter Widow", V, K, L, "She sat up for him the night of the big snow with the door wide open, and never got warm again.", "The cold walks with her. Whatever room she is in freezes, and the whole house loses its heat as the night goes on.", "Keep the power on. The warmth makes her slow.") };
+                T("Winter Widow", V, K, L, "She sat up for him the night of the big snow with the door wide open, and never got warm again.", "The cold walks with her. Whatever room she is in freezes, and the whole house loses its heat as the night goes on.", "Keep the power on. The warmth makes her slow."),
+                T("Hurler", S, G, H, "Something threw the plates at supper and went right on throwing.", "Throws in fits, three at a time. Loose gear goes flying.", "A fit wears it out. It can't start a hunt for a while after."),
+                T("Magpie", S, G, L, "It keeps what shines. Nobody has found where.", "Carries off what you set down and leaves it in some other room.", "It won't take what you're holding, or anything switched on."),
+                T("Landlady", K, G, H, "She ran a boarding house and would not have a chair out of place. Or in it.", "Rearranges a room while nobody is looking. Chairs, beds and dressers turn round.", "She never moves a thing while you are there to see it."),
+                T("Night Hag", S, K, L, "The old ones said never lie still in the dark, or she will sit on your chest.", "Your nerves go three times as fast when you stand still in the dark.", "Keep moving, or keep a light on, and she has little hold on you.") };
             GhostType N(string n) => l.First(g => g.Name == n);
             N("Wailer").Drain = 2; N("Wailer").Activity = 1.25f;
             N("Coal Man").Speed = 1.35f; N("Coal Man").SightSpeed = 1.75f;
@@ -44,6 +57,9 @@ namespace Phasmo.Core
             N("Hollow Child").HuntAt = 65; N("Hollow Child").Speed = 1.6f; N("Visitor").Activity = 1.3f;
             N("Coal Man").DoorTime = 2.2f; N("Coal Man").Search = .55f; N("Mourner").DoorTime = 2; N("Crooked Man").DoorTime = 2.9f; N("Listener").Listens = 2.6f; N("Listener").Search = .25f;
             N("Hollow Child").Search = .85f; N("Hollow Child").DoorTime = 1.4f; N("Visitor").DoorTime = .7f; N("Drowned").DoorTime = 1.8f; N("Winter Widow").Speed = 1.5f;
+            N("Hurler").Activity = 1.35f; N("Magpie").Activity = 1.15f; N("Landlady").Speed = 1.4f; N("Landlady").HuntAt = 45; N("Night Hag").HuntAt = 60;
+            foreach (var n in new[] { "Crooked Man", "Listener", "Visitor", "Night Hag" }) N(n).Kind = GhostKind.Demon;
+            foreach (var n in new[] { "Hurler", "Magpie", "Landlady" }) N(n).Kind = GhostKind.Poltergeist;
             return l.ToArray();
         }
         /// <summary>Which ghosts are still possible given what was found and ruled out.</summary>

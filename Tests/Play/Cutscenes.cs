@@ -23,6 +23,8 @@ namespace Harness
             return Vector3.Distance(P.transform.position, at) > .1f;
         }
 
+        static bool TrueBodyOut() => UnityEngine.Object.FindObjectsByType<Puppet>().Any(p => p.name.StartsWith("true_") && p.gameObject.activeInHierarchy);   // waiting unseen in the wings is not out
+
         static void DriveIn()
         {
             Full(); Drive(1, 7, watch: true);
@@ -87,7 +89,10 @@ namespace Harness
 
         static void Endings()
         {
-            Full(); Drive(1, 13); var ana = Crew[0]; var ben = Crew[1]; var cat = Crew[2]; var dee = Crew[3];
+            // a night with a Haint, whose true body is there to be unmasked
+            Full(); Drive(1, Enumerable.Range(13, 5000).First(s => new System.Random(s).Next(GhostBook.All.Length) == 0)); var kind = GhostBook.All[0];
+            Check(Crew.All(b => { Switch(b); return GhostView.Model == "ghost" || GhostView.Model == "ghostm" || GhostView.Model == "ghostt"; }) && !TrueBodyOut(), "what it really is was on show during the job");
+            var ana = Crew[0]; var ben = Crew[1]; var cat = Crew[2]; var dee = Crew[3];
             // one is left behind, the rest drive off
             Catch(ben); EndHunt(); Run(5f); foreach (var b in Crew.Where(x => x != ben)) Teleport(b, World.I.VanSpot); Run(.5f);
             var was = Crew.ToDictionary(b => b, b => HouseNow(b));
@@ -95,14 +100,19 @@ namespace Harness
             foreach (var b in Crew) { Check(Scene(b) == "DepartureScene", b.Name + " got '" + Scene(b) + "'"); Check(!VanDrawn(b), "the parked truck is in the shot of the truck leaving"); }
             Switch(ana); Check(Cutscene.Current?.Title == "One seat is empty.", "title for the living: " + Cutscene.Current?.Title); Switch(ben); Check(Cutscene.Current?.Title == "They left without you.", "title for the dead: " + Cutscene.Current?.Title);
             A(ana); Switch(ana); Check(Page(ana) == "Results" && Cutscene.Showing, "a tap during the ending went to the screen under it");
-            Until(() => Crew.All(x => Scene(x) == ""), 9, "the drive away to end", Host);
+            // the guess is in: nothing changes it now, and only now does it show what it was
+            Switch(ben); M.Do(new Fx { K = Msg.Guess, A = 1 }); Run(.3f); Switch(Host); Check(M.Mates[IdOf(ben)].Guess != 1, "a guess was taken after the job was over");
+            Check(!TrueBodyOut(), "the true body was out before the reveal");
+            Until(() => { Switch(ana); return (Cutscene.Current as EndingScene)?.Unmasking == true; }, 9, "the reveal", Host);
+            Run(1.6f); Switch(ana); Check(Cutscene.Current.Title == "It was the " + kind.Name + ".", "the reveal says: " + Cutscene.Current.Title); Check(TrueBodyOut(), "nobody stepped out for the reveal");
+            Until(() => Crew.All(x => Scene(x) == ""), 9, "the drive away to end", Host); Check(!TrueBodyOut(), "the true body was left standing about");
             foreach (var b in Crew) { SameHouse(b, was[b], "after driving away"); Check(VanDrawn(b), b.Name + " lost the truck"); Check(Page(b) == "Results", b.Name + " isn't on the results"); }
             Home(1);
             // nobody makes it
             Catch(ben); Catch(cat); Catch(dee); EndHunt(); Run(5f); Catch(ana); was = Crew.ToDictionary(b => b, b => HouseNow(b));
             Until(() => Crew.All(x => Page(x) == "Results"), 20, "results after everyone died");
             foreach (var b in Crew) Check(Scene(b) == "WipeScene", b.Name + " got '" + Scene(b) + "'");
-            Run(3f); Run(3f); Until(() => Crew.All(x => Scene(x) == ""), 9, "the wipe to end", Host);
+            Run(3f); Run(3f); Until(() => Crew.All(x => Scene(x) == ""), 13, "the wipe to end", Host);
             foreach (var b in Crew) { SameHouse(b, was[b], "after the wipe"); Check(VanDrawn(b), b.Name + " lost the truck"); }
             Home(1);
             // the host skips and goes home while the others are still watching
