@@ -12,6 +12,7 @@ namespace Phasmo
 
         void HoldItem(float dt, Match m)
         {
+            if (gloveLook != Cast.Clamp(Prefs.S.Character)) NewGlove();
             sway = Vector3.Lerp(sway, Vector3.ClampMagnitude(new Vector3(-Pad.Look(1).x, -Pad.Look(1).y) * .1f, 1), dt * 7);
             // The old thing drops out of sight first; only then does the new one come up.
             if (shown != Held)

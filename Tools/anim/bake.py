@@ -301,7 +301,7 @@ TALL = {"ghost": 1.08, "ghostm": 1.1, "ghostt": 1.25}
 
 def bake(model, say=print):
     path = f"{MODELS}/{model}.bytes"; d = Dam(path); rig = Rig(d)
-    made = investigator(rig) if model == "hunter" else spirit(rig, TALL[model])
+    made = investigator(rig) if model.startswith("hunter") else spirit(rig, TALL[model])
     d.clips = {}
     for name, (loop, poses) in made.items():
         d.clips[name] = (len(poses), loop, np.array([p.keys() for p in poses], "f4"))
@@ -312,4 +312,4 @@ def bake(model, say=print):
     say(f"{model}: " + ", ".join(f"{k} {len(v[1])}" for k, v in made.items()))
 
 if __name__ == "__main__":
-    for m in (sys.argv[1:] or ["hunter", "ghost", "ghostm", "ghostt"]): bake(m)
+    for m in (sys.argv[1:] or ["hunter", "hunter2", "hunter3", "hunter4", "ghost", "ghostm", "ghostt"]): bake(m)

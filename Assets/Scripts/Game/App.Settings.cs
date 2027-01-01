@@ -19,6 +19,7 @@ namespace Phasmo
         static string BrightnessText() => (Prefs.S.Brightness > .05f ? "+" : "") + Prefs.S.Brightness.ToString("0.0");
         void SubtitleRow() => Choose("Subtitles", Prefs.S.Subtitles == 0 ? "Off" : Prefs.S.Subtitles == 1 ? "Voices" : "Voices and sounds", d => { Prefs.S.Subtitles = (Prefs.S.Subtitles + d + 3) % 3; Changed(); }, "Voices covers the ghost and its radio. Sounds adds knocks, steps and doors, and which way they came from.");
         void ColourRow() => Toggle("Colour-blind colours", Prefs.S.ColourSafe, v => Prefs.S.ColourSafe = v, "Swaps the red and green on screen for orange and blue.");
+        void CharacterRow() { int n = Cast.Models.Length; Choose("Character", Cast.Labels[Cast.Clamp(Prefs.S.Character)], d => { Prefs.S.Character = (Cast.Clamp(Prefs.S.Character) + d + n) % n; Changed(); }, "Who the others see, and whose voice you have."); }
         void MicRow() => Slider("Mic sensitivity", Prefs.S.Mic, Settings.MicMin, Settings.MicMax, .25f, v => Prefs.S.Mic = v, Prefs.S.Mic.ToString("0.00") + "x", "Talk normally. The bar should reach about halfway. Past the mark, the ghost takes notice.");
 
         void SettingsRows()
@@ -41,7 +42,7 @@ namespace Phasmo
                     Slider("Effects", s.Effects, 0, 1, .1f, v => s.Effects = v, Percent(s.Effects), "Footsteps, doors, the ghost, your tools and these menus.");
                     Slider("Atmosphere", s.Ambience, 0, 1, .1f, v => s.Ambience = v, Percent(s.Ambience), "Wind, crickets and the sounds of an old house.");
                     Slider("Other players", s.Voices, 0, 1, .1f, v => s.Voices = v, Percent(s.Voices));
-                    Toggle("Your character talks", s.HisVoice, v => s.HisVoice = v, "Short spoken lines that only you hear."); break;
+                    Toggle("Characters talk", s.HisVoice, v => s.HisVoice = v, "Short spoken lines, yours and your crew's."); break;
                 case 3:
                     Toggle("Use the microphone", s.MicOn, v => { s.MicOn = v; if (!v) VoiceChat.I.Monitor = false; }, "Off, the game ignores your mic: neither the crew nor the ghost hears you. To mute only the crew, use Voice chat.", "On", "Off");
                     MicRow();

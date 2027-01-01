@@ -66,7 +66,7 @@ namespace Phasmo
                         int n = Phasmo.Core.Difficulty.Presets.Count; Choose("Difficulty", JobSetup.Terms(diff).Name, d => diff = (diff + d + n) % n, Describe(diff));
                     }
                     else Toggle("I'm ready", ready, v => ready = v, "The host starts the job.", "Yes", "Not yet");
-                    VoiceRow(); Add("Settings", () => Open(Panel.Settings)); Add(net == null ? "Back" : "Leave", AskLeave); break;
+                    CharacterRow(); VoiceRow(); Add("Settings", () => Open(Panel.Settings)); Add(net == null ? "Back" : "Leave", AskLeave); break;
                 case Page.Results:
                     if (match != null && match.Hosting) Add("Back to the hideout", Again);
                     if (StoryReady) Add("Story of the night", OpenStory);

@@ -43,8 +43,17 @@ namespace Phasmo
             h.room = new HideoutRoom(Origin, App.I.Type, App.I.Hand); h.court = match.Court = new HideoutCourt { Authority = match.Hosting }; match.BoardHeard = false;
             h.Book = TrophyBook.Load(PlayerPrefs.GetString("trophies", "")); h.Sounds();
             Player.I.Place(Origin + S.V(HideoutLayout.Spawn(match.MeId)), 0);
-            var p = Art.MakePuppet("hunter"); p.enabled = false; h.mine = p.gameObject.AddComponent<BallerRig>(); h.mine.Setup(p, true); h.mine.ArmsOnly(); p.gameObject.SetActive(false);
+            h.Arms();
             return h;
+        }
+
+        int armsLook;
+        /// <summary>My own arms, as whoever I'm playing.</summary>
+        void Arms()
+        {
+            if (mine) Destroy(mine.gameObject);
+            armsLook = Cast.Clamp(Prefs.S.Character);
+            var p = Art.MakePuppet(Cast.Models[armsLook]); p.enabled = false; mine = p.gameObject.AddComponent<BallerRig>(); mine.Setup(p, true); mine.ArmsOnly(); p.gameObject.SetActive(false);
         }
 
         public void Close()
@@ -86,6 +95,7 @@ namespace Phasmo
             ball = InHand;
             // My own arms: only there while I've a ball, or while the last shot is still being followed through.
             int code = ball == null ? BallerRig.Empty : Charging ? offDribble ? BallerRig.PullUp : BallerRig.Winding : BallerRig.Holding;
+            if (armsLook != Cast.Clamp(Prefs.S.Character)) Arms();
             bool show = code != BallerRig.Empty || mine.Shooting;
             if (mine.gameObject.activeSelf != show) mine.gameObject.SetActive(show);
             if (show)
@@ -245,8 +255,9 @@ namespace Phasmo
             foreach (var m in M.Mates.Values)
             {
                 if (m.Id == M.MeId || !Inside(m)) continue; m.Torch = false; m.Alive = true; m.Hidden = false;
-                if (!friends.TryGetValue(m.Id, out var f) || !f.View)
+                if (!friends.TryGetValue(m.Id, out var f) || !f.View || f.View.Look != m.Look)
                 {
+                    if (f != null && f.View) { f.View.gameObject.SetActive(false); Destroy(f.View.gameObject); }
                     var view = MateView.Create(m); var rig = view.gameObject.AddComponent<BallerRig>(); rig.Setup(view.GetComponent<Puppet>(), false);
                     friends[m.Id] = f = new Friend { View = view, Rig = rig, Last = view.transform.position };
                 }

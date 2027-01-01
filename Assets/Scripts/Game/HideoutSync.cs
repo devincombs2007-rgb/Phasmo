@@ -44,7 +44,7 @@ namespace Phasmo
 
         public void HideoutSend(float dt)
         {
-            var me = Me; if (Net == null || me == null || (crewSendT -= dt) > 0) return; crewSendT = .05f;
+            var me = Me; if (Net == null || me == null || (crewSendT -= dt) > 0) return; me.Look = Cast.Clamp(Prefs.S.Character); crewSendT = .05f;
             if (Hosting)
             {
                 Net.SendLatest(0, Pack(2, w => { w.Write((byte)Mates.Count); foreach (var m in Mates.Values) WriteMate(w, m); }));

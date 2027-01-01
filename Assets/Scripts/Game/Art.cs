@@ -15,6 +15,8 @@ namespace Phasmo
         /// <summary>Lets go of every model and material, so the next map doesn't carry the last one's in memory. Whatever is still on screen keeps its own.</summary>
         public static void Purge() { models.Clear(); mats.Clear(); }
         public static Material Mat(string n) { if (!mats.TryGetValue(n, out var m)) mats[n] = m = Resources.Load<Material>("Mat/" + n); if (m == null) Debug.LogError("Missing material " + n); return m; }
+        /// <summary>Whether there is a recording by that name. For lines not every character has, so a missing one is silence and not a complaint.</summary>
+        public static bool Has(string n) { if (!clips.TryGetValue(n, out var c)) { c = Resources.Load<AudioClip>("Audio/" + n); if (c != null) clips[n] = c; } return c != null; }
         public static AudioClip Clip(string n) { if (!clips.TryGetValue(n, out var c)) clips[n] = c = Resources.Load<AudioClip>("Audio/" + n); if (c == null) Debug.LogWarning("Missing sound " + n); return c; }
 
         static Model Get(string name)

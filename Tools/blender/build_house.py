@@ -9,6 +9,8 @@ for n,f in (("shell",house.shell),("outside",house.outside),("van",farm.van),("f
 for g in(real.FURN,real.GEAR,props.CUPS):
     for n,f in g.items(): print(n,save(n,f),end="; ")
 if not ONLY or "fphand" in ONLY: reset(); o=hand.fphand(); v,t=export(f"{M}/fphand.bytes",o); print("fphand",t); tot+=t
+for i,who in enumerate(("hunter2","hunter3","hunter4")):   # the same hand for the other people you can play
+    if not ONLY or "fphand" in ONLY: reset(); o=hand.fphand(who); v,t=export(f"{M}/fphand{i+2}.bytes",o); print(f"fphand{i+2}",t); tot+=t
 print("\ntriangles",tot)
 
 real.commit()

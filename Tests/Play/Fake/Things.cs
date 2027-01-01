@@ -124,7 +124,7 @@ namespace UnityEngine
     public enum AudioRolloffMode { Logarithmic, Linear }
     public class AudioSource : Behaviour
     {
-        public AudioClip clip; public float volume = 1, pitch = 1, spatialBlend, minDistance, maxDistance, dopplerLevel; public int priority; public bool loop, playOnAwake, isPlaying; public AudioRolloffMode rolloffMode; public bool ignoreListenerPause;
+        public AudioClip clip; public float volume = 1, pitch = 1, spatialBlend, minDistance, maxDistance, dopplerLevel; public int priority; public bool loop, playOnAwake, isPlaying; public int timeSamples; public AudioRolloffMode rolloffMode; public bool ignoreListenerPause;
         public void PlayOneShot(AudioClip c, float v) { Alive(); } public void Play() { Alive(); isPlaying = true; } public void Stop() { Alive(); isPlaying = false; }
     }
     public class AudioLowPassFilter : Behaviour { public float cutoffFrequency; }

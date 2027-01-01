@@ -16,6 +16,19 @@ namespace Phasmo
         Transform jaw, upper, upperR, upperL, cornerR, cornerL;
         Quaternion shut; Vector3 hinge, up, side, ahead, upperAt, upperRAt, upperLAt, cornerRAt, cornerLAt;
 
+        /// <summary>A recorded line this mouth is saying.</summary>
+        public void Speak(AudioSource s) => line = s;
+        AudioSource line; readonly float[] wave = new float[512];
+        void Listen(ref float loud, ref float bright)
+        {
+            if (!line || !line.isPlaying || line.clip == null) return;
+            int at = Mathf.Clamp(line.timeSamples - wave.Length / 2, 0, Mathf.Max(0, line.clip.samples - wave.Length));
+            if (!line.clip.GetData(wave, at)) return;
+            float l = VoiceCodec.Loudness(wave, 0, wave.Length); if (l <= loud) return;
+            double energy = 0, detail = 0; for (int i = 1; i < wave.Length; i++) { float d = wave[i] - wave[i - 1]; energy += wave[i] * wave[i]; detail += d * d; }
+            loud = l; bright = energy > 1e-6 ? (float)(detail / energy) : 0;   // measured as VoiceTap measures a headset
+        }
+
         public int Who => m.Id;
         public float Open => lips.Open;
 
@@ -44,7 +57,7 @@ namespace Phasmo
         void LateUpdate()
         {
             if (!m.Alive) lips.Shut();
-            else { VoiceChat.I.Heard(m.Id, out float loud, out float bright); lips.Step(Mathf.Min(Time.unscaledDeltaTime, .1f), loud, bright); }
+            else { VoiceChat.I.Heard(m.Id, out float loud, out float bright); Listen(ref loud, ref bright); lips.Step(Mathf.Min(Time.unscaledDeltaTime, .1f), loud, bright); }
             Pose();
         }
 

@@ -9,6 +9,8 @@ static class ChatterTests
         var dir = AppContext.BaseDirectory; while (dir != null && !Directory.Exists(Path.Combine(dir, "Assets", "Resources"))) dir = Path.GetDirectoryName(dir);
         var missing = Chatter.Lines.Where(l => !File.Exists(Path.Combine(dir, "Assets", "Resources", "Audio", "vo_" + l.id + ".wav"))).Select(l => l.id).ToList();
         ok(missing.Count == 0, "every line has a recording: " + string.Join(",", missing));
+        var others = Enumerable.Range(1, Cast.Models.Length - 1).SelectMany(n => Chatter.Lines.Select(l => Cast.Clip(n, l.id))).Where(c => !File.Exists(Path.Combine(dir, "Assets", "Resources", "Audio", c + ".wav"))).ToList();
+        ok(others.Count == 0, "and everyone else has said it too: " + string.Join(",", others));
         ok(Chatter.Lines.Select(l => l.id).Distinct().Count() == Chatter.Lines.Length, "no line is listed twice");
 
         var c = new Chatter();

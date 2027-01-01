@@ -8,11 +8,11 @@ using UnityEngine;
 using NetLink = Phasmo.Core.Net;
 namespace Phasmo
 {
-    public enum Msg : byte { Take, Drop, Use, Door, Light, Fuse, Say, Hide, Leave, Guess, /* host only: */ Names, Start, Item, DoorSet, LightSet, Power, Ghost, Dead, Results, Toast, Did, Goals, /* client: */ Ready, Shot, Gadget, /* later additions, host only: */ Sky, Bolt, Curse, Recap, Kit, Contract }
+    public enum Msg : byte { Take, Drop, Use, Door, Light, Fuse, Say, Hide, Leave, Guess, /* host only: */ Names, Start, Item, DoorSet, LightSet, Power, Ghost, Dead, Results, Toast, Did, Goals, /* client: */ Ready, Shot, Gadget, /* later additions, host only: */ Sky, Bolt, Curse, Recap, Kit, Contract, /* a spoken line: asked by a player, told by the host */ Bark }
     public struct Fx { public Msg K; public int A, B; public float X, Y, Z, W; public string S; }
 
     public class Item { public int Id, Holder = -1; public Gear Kind; public bool On, Spent; public Vector3 Pos; public float Yaw; public ItemView View; }
-    public class Mate { public int Id; public string Name; public Vector3 Pos; public float Yaw, Pitch, Noise, Sanity = 100, Seen; public bool Crouch, Run, Torch = true, Hidden, Talking, Walkie; public bool Alive = true; public int Held = -1, Guess = -1; public MateView View; public bool Inside => World.I != null && World.I.Here(Pos) != null; }
+    public class Mate { public int Id; public string Name; public Vector3 Pos; public float Yaw, Pitch, Noise, Sanity = 100, Seen; public bool Crouch, Run, Torch = true, Hidden, Talking, Walkie; public bool Alive = true; public int Held = -1, Guess = -1, Look; public MateView View; public bool Inside => World.I != null && World.I.Here(Pos) != null; }
 
     /// <summary>One job. The host runs the ghost and decides what happens; everyone else sends what they do and shows what comes back.</summary>
     public partial class Match : MonoBehaviour
@@ -39,6 +39,13 @@ namespace Phasmo
                 default: LobbyGot(from, d); HideoutGot(from, d); break;
             }
         }
+        /// <summary>My own character is whatever I last picked; a friend who changes theirs gets a new body.</summary>
+        void Dress()
+        {
+            if (Me != null) Me.Look = Cast.Clamp(Prefs.S.Character);
+            if (!Running) return;   // in the hideout, Hideout looks after the bodies
+            foreach (var m in Mates.Values) if (m.Id != MeId && m.View && m.View.Look != m.Look) { Destroy(m.View.gameObject); m.View = MateView.Create(m); }
+        }
         /// <summary>I did something.</summary>
         public void Do(Fx f) { if (Hosting) Handle(f, MeId); else Net.Send(Pack(f), true); }
         /// <summary>Host: this happened, for everyone.</summary>
@@ -48,11 +55,11 @@ namespace Phasmo
         {
             int n = r.ReadByte(); for (int i = 0; i < n; i++)
             {
-                int id = r.ReadByte(); var p = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle()); float yaw = r.ReadSingle(), pitch = r.ReadSingle(), noise = r.ReadSingle(), san = r.ReadSingle(); byte b = r.ReadByte(); int held = r.ReadSByte(); if (Hosting) id = from; if (!Mates.TryGetValue(id, out var m)) continue; if (!Hosting) m.Sanity = san; if (id == MeId) continue;
+                int id = r.ReadByte(); var p = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle()); float yaw = r.ReadSingle(), pitch = r.ReadSingle(), noise = r.ReadSingle(), san = r.ReadSingle(); byte b = r.ReadByte(); int held = r.ReadSByte(); int look = Cast.Clamp(r.ReadByte()); if (Hosting) id = from; if (!Mates.TryGetValue(id, out var m)) continue; if (id != MeId) m.Look = look; if (!Hosting) m.Sanity = san; if (id == MeId) continue;
                 m.Pos = p; m.Yaw = yaw; m.Pitch = pitch; m.Noise = noise; m.Crouch = (b & 1) != 0; m.Run = (b & 2) != 0; m.Torch = (b & 4) != 0; m.Hidden = (b & 8) != 0; m.Held = held; m.Seen = Time.time;
             }
         }
-        static void WriteMate(BinaryWriter w, Mate m) { w.Write((byte)m.Id); w.Write(m.Pos.x); w.Write(m.Pos.y); w.Write(m.Pos.z); w.Write(m.Yaw); w.Write(m.Pitch); w.Write(m.Noise); w.Write(m.Sanity); w.Write((byte)((m.Crouch ? 1 : 0) | (m.Run ? 2 : 0) | (m.Torch ? 4 : 0) | (m.Hidden ? 8 : 0))); w.Write((sbyte)m.Held); }
+        static void WriteMate(BinaryWriter w, Mate m) { w.Write((byte)m.Id); w.Write(m.Pos.x); w.Write(m.Pos.y); w.Write(m.Pos.z); w.Write(m.Yaw); w.Write(m.Pitch); w.Write(m.Noise); w.Write(m.Sanity); w.Write((byte)((m.Crouch ? 1 : 0) | (m.Run ? 2 : 0) | (m.Torch ? 4 : 0) | (m.Hidden ? 8 : 0))); w.Write((sbyte)m.Held); w.Write((byte)m.Look); }
 
         // ---------- voice: 1 = walkie, 2 = dead, 4 = stolen by the Borrower ----------
         public void SendVoice(byte[] frame, bool walkie, ushort seq) { var me = Me; if (me == null) return; byte f = (byte)((walkie ? 1 : 0) | (me.Alive ? 0 : 2)); if (Hosting) Voice(MeId, f, seq, me.Pos, frame); else Net.Send(VoicePacket(MeId, f, seq, me.Pos, frame), false); }
@@ -77,6 +84,7 @@ namespace Phasmo
             if (!Mates.TryGetValue(from, out var m)) return; if (f.K == Msg.Ready) { kits[from] = JobSetup.ReadKit(f.S); ClientReady(from); return; } if (f.K == Msg.Guess) { m.Guess = f.A; return; } if (!Running || Over || !m.Alive) return; var w = World.I; Item it = (f.K == Msg.Take || f.K == Msg.Drop || f.K == Msg.Use) && f.A >= 0 && f.A < Items.Count ? Items[f.A] : null;
             switch (f.K)
             {
+                case Msg.Bark: if (f.B >= 0 && f.B < Chatter.Lines.Length) Emit(new Fx { K = Msg.Bark, A = from, B = f.B }); break;
                 case Msg.Take: if (it != null && it.Holder < 0 && Items.Count(i => i.Holder == from) < 3 && Vector3.Distance(it.Pos, m.Pos) < 4 && !(it.Spent && GearBook.StaysWhenSpent(it.Kind))) { it.Holder = from; if (GearBook.OffWhenTaken(it.Kind)) it.On = false; SendItem(it); } break;
                 case Msg.Drop: if (it != null && it.Holder == from) { it.Holder = -1; it.Pos = new Vector3(f.X, f.Y, f.Z); it.Yaw = f.W; SendItem(it); } break;
                 case Msg.Use: if (it != null && (it.Holder == from || it.Holder < 0)) UseItem(it, m, f); break;
@@ -119,7 +127,7 @@ namespace Phasmo
 
         void Update()
         {
-            Net?.Poll(); SayReady(); if (!Running) return; Clock += Mathf.Min(Time.deltaTime, .1f); var me = Me; if (me == null) return;
+            Net?.Poll(); SayReady(); Dress(); if (!Running) return; Clock += Mathf.Min(Time.deltaTime, .1f); var me = Me; if (me == null) return;
             if (Hosting && !Over && Time.deltaTime > 0)
             {
                 Sense(); Brain.Tick(Mathf.Min(Time.deltaTime, .1f), senses); GearTick(Mathf.Min(Time.deltaTime, .1f)); WeatherTick(Mathf.Min(Time.deltaTime, .1f)); RecapTick(Mathf.Min(Time.deltaTime, .1f)); foreach (var s in senses.Souls) if (Mates.TryGetValue(s.Id, out var m)) m.Sanity = s.Sanity;
@@ -170,6 +178,7 @@ namespace Phasmo
                 case Msg.Sky: TakeSky((WeatherKind)f.A, f.X, f.Y, f.Z, f.W); break; case Msg.Bolt: if (skies) skies.Strike(f.W); break;
                 case Msg.Recap: Story = Recap.FromText(f.S); break; case Msg.Curse: ApplyCurse(f); break;
                 case Msg.Kit: TakeKit(f.S); break; case Msg.Contract: TakeContract(f.A, f.B); break; case Msg.Guess: if (!Hosting) App.I.Recall(f.A); break;
+                case Msg.Bark: if (f.A != MeId && f.B >= 0 && f.B < Chatter.Lines.Length && Mates.TryGetValue(f.A, out var speaker) && speaker.View) speaker.View.Say(Chatter.Lines[f.B].id); break;
                 case Msg.Shot: ApplyShot(f); break; case Msg.Gadget: ApplyGadget(f); break;
                 case Msg.Item: { var i = Items[f.A]; bool was = i.On; int old = i.Holder; i.Holder = (f.B & 63) - 1; i.On = (f.B & 64) != 0; i.Spent = (f.B & 128) != 0; i.Pos = new Vector3(f.X, f.Y, f.Z); i.Yaw = f.W; i.View.Changed(old, was); break; }
                 case Msg.DoorSet: { var d = w.Doors[f.A]; if (d.Pivot == null) break; bool shut = f.X < .1f && d.Open > .1f; d.Open = f.X; d.Slam = f.B == 2 || shut && f.B == 1; if (f.W == 0) Art.Play(f.B == 2 || shut && f.B == 1 ? "slam" : shut ? "latch" : "creak", d.Pivot.position + Vector3.up, f.B == 0 ? .5f : .8f, 14, UnityEngine.Random.Range(.85f, 1.1f)); break; }

@@ -31,10 +31,18 @@ namespace Phasmo
         {
             var p = I = new GameObject("Player").AddComponent<Player>(); p.body = p.gameObject.AddComponent<CharacterController>(); p.body.height = 1.7f; p.body.radius = .2f; p.body.center = new Vector3(0, .87f, 0); p.body.stepOffset = .32f; p.body.skinWidth = .02f;
             p.Cam = App.I.Cam; p.Cam.transform.SetParent(p.transform, false); p.hand = new GameObject("hand").transform; p.hand.SetParent(p.Cam.transform, false);
-            var t = new GameObject("torch"); t.transform.SetParent(p.Cam.transform, false); t.transform.localPosition = new Vector3(.17f, -.15f, .1f); p.Torch = Gfx.Torch(t, 34); p.glove = Art.Make("fphand", p.Cam.transform); Gfx.InHand(p.glove.GetComponent<Renderer>(), true); p.glove.SetActive(false); var hl = new GameObject("hand light"); hl.transform.SetParent(p.Cam.transform, false); hl.transform.localPosition = new Vector3(-.05f, .16f, .12f); Gfx.HandLight(hl); return p;
+            var t = new GameObject("torch"); t.transform.SetParent(p.Cam.transform, false); t.transform.localPosition = new Vector3(.17f, -.15f, .1f); p.Torch = Gfx.Torch(t, 34); p.NewGlove(); var hl = new GameObject("hand light"); hl.transform.SetParent(p.Cam.transform, false); hl.transform.localPosition = new Vector3(-.05f, .16f, .12f); Gfx.HandLight(hl); return p;
         }
         public void Place(Vector3 at, float yaw) { body.enabled = false; transform.position = at; transform.rotation = Quaternion.Euler(0, yaw, 0); body.enabled = true; pitch = 0; Hiding = -1; Held = wanted = -1; Dead = false; crouch = false; TorchOn = true; stamina = 5; Shake = 0; go = Vector3.zero; running = false; }
         /// <summary>Out of the job: nothing in your hand and no beam over the menus.</summary>
+        int gloveLook;
+        /// <summary>The hand you see is the hand of whoever you're playing.</summary>
+        void NewGlove()
+        {
+            if (glove) Destroy(glove);
+            gloveLook = Cast.Clamp(Prefs.S.Character);
+            glove = Art.Make(gloveLook == 0 ? "fphand" : "fphand" + (gloveLook + 1), Cam.transform); Gfx.InHand(glove.GetComponent<Renderer>(), true); glove.SetActive(false);
+        }
         public void PutAway() { Torch.enabled = false; glove.SetActive(false); Dead = false; Held = wanted = -1; Shake = 0; }
 
         void Update()
@@ -252,8 +260,17 @@ p = new Vector3(.16f, -.14f, .42f); r = Quaternion.identity; switch (it.Kind) { 
     /// <summary>A teammate you can see.</summary>
     public partial class MateView : MonoBehaviour
     {
+        public int Look;
+        /// <summary>One of their recorded lines, from where their mouth is.</summary>
+        public void Say(string id)
+        {
+            if (!Prefs.S.HisVoice || !Art.Has(Cast.Clip(Look, id))) return;
+            var s = Art.Play(Cast.Clip(Look, id), transform.position + Vector3.up * 1.6f, .9f, 12); if (s == null) return;
+            s.transform.SetParent(transform, true); var mouth = GetComponent<Mouth>(); if (mouth) mouth.Speak(s);
+            Captions.Log.Add(m.Name + ": \"" + Chatter.Text(id) + "\"", "", true, s.clip.length + .8f);
+        }
         Mate m; Puppet pup; Light torch; public Transform Hand => pup.Hand; Vector3 vel, last; float step;
-        public static MateView Create(Mate m) { var p = Art.MakePuppet("hunter"); var v = p.gameObject.AddComponent<MateView>(); Mouth.Give(p, m); v.useGUILayout = false; v.m = m; v.pup = p; p.transform.position = v.last = m.Pos; var t = new GameObject("torch"); t.transform.SetParent(p.transform, false); v.torch = Gfx.Torch(t, 26); var c = p.gameObject.AddComponent<CapsuleCollider>(); c.isTrigger = true; c.height = 1.75f; c.center = Vector3.up * .9f; c.radius = .25f; return v; }
+        public static MateView Create(Mate m) { var p = Art.MakePuppet(Cast.Models[Cast.Clamp(m.Look)]); var v = p.gameObject.AddComponent<MateView>(); v.Look = m.Look; Mouth.Give(p, m); v.useGUILayout = false; v.m = m; v.pup = p; p.transform.position = v.last = m.Pos; var t = new GameObject("torch"); t.transform.SetParent(p.transform, false); v.torch = Gfx.Torch(t, 26); var c = p.gameObject.AddComponent<CapsuleCollider>(); c.isTrigger = true; c.height = 1.75f; c.center = Vector3.up * .9f; c.radius = .25f; return v; }
         /// <summary>They went down here. The body shows even if they were hiding, and stays put.</summary>
         public void Fall(Vector3 at) { transform.position = last = at; pup.Skin.enabled = true; torch.enabled = false; }
         /// <summary>The gamertag over a friend's head. Walls hide it, and so do closets and death.</summary>

@@ -108,14 +108,17 @@ img=lambda p,m="RGB":np.asarray(Image.open(p).convert(m),float)/255
 def commit(): p=RES+"/materials.json"; j=json.load(open(p)); j.update(ADD); json.dump(j,open(p,"w"),separators=(",",":"))
 # ---------------------------------------------------------------- the investigator
 CLIPS={}
-def investigator(who="Male_Adult_05"):
+# The four you can play. The first is the investigator the game started with; Core/Cast.cs lists them in this order.
+CAST=dict(hunter="Male_Adult_05", hunter2="Female_Adult_04", hunter3="Male_Adult_04", hunter4="Female_Adult_12")
+def investigator(name="hunter"):
+    who=CAST[name]; CLIPS.clear()
     o,J,d=body(who); subdivide(o,1); pre=os.path.basename(glob.glob(d+"/Textures/*_body_color.tga")[0])[:-15]
     for part in("body","head"):
-        f=lambda k:f"{d}/Textures/{pre}_{part}_{k}.tga"; c=img(f("color")); s=img(f("specular")).mean(2); tex("hunter_"+part,c,Image.open(f("normal")),.88-.45*s)
+        f=lambda k:f"{d}/Textures/{pre}_{part}_{k}.tga"; c=img(f("color")); s=img(f("specular")).mean(2); tex(name+"_"+part,c,Image.open(f("normal")),.88-.45*s)
     op=glob.glob(f"{d}/Textures/{pre}_opacity_color.tga")
-    if op: im=Image.open(op[0]).convert("RGBA").resize((1024,1024)); im.save(f"{TEX}/hunter_hair.png"); MATS["hunter_hair"]=ADD["hunter_hair"]=dict(tex="hunter_hair",meters=0,metal=0,color=[1,1,1],own=1,leaf=1)
-    for i,m in enumerate(o.data.materials): o.data.materials[i]=material("hunter_hair" if "opacity" in m.name else "hunter_head" if "head" in m.name else "hunter_body")
-    o.name="hunter"; a=attach(o,J); X=Pose(J,a); X.level(dict(walk="m_walk_neutral_01",run="m_run_neutral_01",crouch="m_crouch_idle")); s=lambda t,k=1,q=0:math.sin(2*math.pi*(t*k+q))
+    if op: im=Image.open(op[0]).convert("RGBA").resize((1024,1024)); im.save(f"{TEX}/{name}_hair.png"); MATS[name+"_hair"]=ADD[name+"_hair"]=dict(tex=name+"_hair",meters=0,metal=0,color=[1,1,1],own=1,leaf=1)
+    for i,m in enumerate(o.data.materials): o.data.materials[i]=material(name+("_hair" if "opacity" in m.name else "_head" if "head" in m.name else "_body"))
+    o.name=name; a=attach(o,J); X=Pose(J,a); X.level(dict(walk="m_walk_neutral_01",run="m_run_neutral_01",crouch="m_crouch_idle")); s=lambda t,k=1,q=0:math.sin(2*math.pi*(t*k+q))
     def hold(k=1,low=0):   # right hand carries the gear in front of the chest, left hand steadies the light
         X.aim("R UpperArm",(.30,.28,-.92),k).aim("R Forearm",(-.10,.93,.02+low),k).aim("handR",(-.16,.95,.02),k); X.curl("R",30)
     def idle(t): X.take("m_idle_breathe_01",t,amt=1); hold(.92); X.ground().put()
@@ -128,6 +131,7 @@ def investigator(who="Male_Adult_05"):
     n=lambda c:len(mocap(c))-1
     CLIPS.update(idle=(min(240,n("m_idle_breathe_01")),True,idle),walk=(n("m_walk_neutral_01"),True,walk),run=(n("m_run_neutral_01"),True,run),crouch=(min(150,n("m_crouch_idle")),True,crouch),look=(min(240,n("m_idle_look_around_02")),True,look),dead=(2,True,dead)); return o,a,X
 if __name__=="__main__":
-    reset(); o,a,X=investigator(); commit(); print("OUT hunter",export(RES+"/Models/hunter.bytes",o,a,CLIPS),len(a.data.bones),{k:v[0] for k,v in CLIPS.items()})
-    # the clips the game plays come from Tools/anim/bake.py, which replaces the ones exported above
-    import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../anim")); import bake; bake.bake("hunter")
+    import sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../anim")); import bake
+    for name in [a for a in sys.argv[1:] if a in CAST] or list(CAST):
+        reset(); o,a,X=investigator(name); commit(); print("OUT",name,export(f"{RES}/Models/{name}.bytes",o,a,CLIPS),len(a.data.bones),{k:v[0] for k,v in CLIPS.items()})
+        bake.bake(name)   # the clips the game plays come from Tools/anim/bake.py, which replaces the ones exported above
