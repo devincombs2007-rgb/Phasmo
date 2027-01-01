@@ -36,7 +36,7 @@ namespace Phasmo
             Prefs.Load(); money = Bank(LoadCareer()); diff = JobSetup.Index(Phasmo.Core.Difficulty.Load(PlayerPrefs.GetString("difficulty", "1|P1"))); playerName = PlayerPrefs.GetString("name", "");
             if (playerName.Length == 0) { playerName = "Player " + UnityEngine.Random.Range(10, 99); PlayerPrefs.SetString("name", playerName); }
             foreach (var c in FindObjectsByType<Camera>()) Destroy(c.gameObject);
-            var g = new GameObject("Camera") { tag = "MainCamera" }; DontDestroyOnLoad(g); Cam = g.AddComponent<Camera>(); Cam.nearClipPlane = .04f; Cam.farClipPlane = 90; g.AddComponent<AudioListener>(); g.AddComponent<MasterLimiter>(); Gfx.Camera(Cam); Gfx.Look();
+            var g = new GameObject("Camera") { tag = "MainCamera" }; DontDestroyOnLoad(g); Cam = g.AddComponent<Camera>(); Cam.nearClipPlane = .04f; Cam.farClipPlane = 200; /* to the far ridge */ g.AddComponent<AudioListener>(); g.AddComponent<MasterLimiter>(); Gfx.Camera(Cam); Gfx.Look();
             music = gameObject.AddComponent<Music>(); gameObject.AddComponent<Soundscape>(); gameObject.AddComponent<HuntScore>();
             gameObject.AddComponent<Barks>(); ui = gameObject.AddComponent<AudioSource>(); ui.ignoreListenerPause = true; ui.spatialBlend = 0; ui.bypassReverbZones = true; ui.playOnAwake = false;
             VoiceChat.Create(); Haunting.Create(); Prefs.Apply(); Health.Woke();

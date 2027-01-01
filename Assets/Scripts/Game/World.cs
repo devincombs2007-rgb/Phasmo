@@ -10,13 +10,13 @@ namespace Phasmo
     public class Usable : MonoBehaviour { public Use Kind; public int Index; }
 
     public class DoorView { public DoorDef Def; public Transform Pivot; public float Open, Shown; public int Told; /* how many times the host has set it */ public Swing Move; public bool Slam; public Collider Box; public bool Closed => Open < .25f; }
-    public class LightView { public LightDef Def; public Light Lamp; public Transform Switch, Lever; public float Tip, Face; public Renderer Bulb; public bool On; public float Flicker, Level, Dirty = .5f, Full = World.LampPower; public bool Was; public UnityEngine.Rendering.HighDefinition.HDAdditionalReflectionData Mirror; public Room Room; public float Reach; }
+    public class LightView { public LightDef Def; public Light Lamp; public Transform Switch, Lever; public float Tip, Face; public Renderer Bulb; public bool On; public float Flicker, Level, Dirty = .5f, Full = World.LampPower; public bool Was; public UnityEngine.Rendering.HighDefinition.HDAdditionalReflectionData Mirror; public Room Room; public float Reach; public bool Shade = true; }
     public class HideView { public Furniture F; public Transform L, R; public float Open; public Swing Move; public Vector3 Inside, Out; public float Yaw; }
 
     /// <summary>Builds the farmhouse, or another map, from the same layout file Blender used.</summary>
     public partial class World : MonoBehaviour
     {
-        public const int SolidLayer = 8, UsableLayer = 9; public const float HeadOut = 1.62f, LampPower = 4.3f;
+        public const int EdgeLayer = 2 /* Unity's own Ignore Raycast */, SolidLayer = 8, UsableLayer = 9; public const float HeadOut = 1.62f, LampPower = 4.3f;
         public static World I; public House House; public NavGrid Nav; public readonly List<DoorView> Doors = new List<DoorView>(); public readonly List<LightView> Lights = new List<LightView>(); public readonly List<HideView> Hides = new List<HideView>(); public bool Power = true; public Transform Van; public AudioSource Wind, Crickets, Room; public float Hush = 1; /* the weather sets these */ public float Gale, Chirp = 1; public Vector3 VanSpot; public Transform Rocker;
         static readonly Dictionary<string, float> Tall = new Dictionary<string, float> { { "sofa", .75f }, { "armchair", .8f }, { "coffee_table", .45f }, { "fireplace", 2.7f }, { "tv", 1 }, { "bookshelf", 2 }, { "clock", 2.1f }, { "counter", .92f }, { "stove", 1 }, { "fridge", 1.5f }, { "table", .77f }, { "chair", .9f }, { "bed", .7f }, { "nightstand", .62f }, { "dresser", .86f }, { "tub", .62f }, { "toilet", .7f }, { "sink", .9f }, { "washer", 1 }, { "heater", 1.6f }, { "crib", 1 }, { "rocking_chair", 1 }, { "toy_chest", .45f }, { "dollhouse", .85f }, { "hall_table", .8f }, { "coat_rack", 1.7f }, { "covered", 1.36f }, { "shelves", 1.82f }, { "spinwheel", 1 }, { "radiostand", .9f }, { "altar", 1 }, { "cellar_rack", 2 }, { "crates", .9f }, { "cellar_bench", .95f }, { "barrels", .9f }, { "coalheap", .5f }, { "furnace", 1.6f }, { "jarshelf", 1.8f }, { "rootbin", .55f } };
 
@@ -40,7 +40,7 @@ namespace Phasmo
             var info = MapBook.At(map); Forget(info);
             var w = I = new GameObject("World").AddComponent<World>(); w.Map = info; w.House = JsonUtility.FromJson<House>(Resources.Load<TextAsset>(info.Layout).text); w.Nav = new NavGrid(w.House); var h = w.House; var root = w.transform;
             foreach (var n in h.Farm ? new[] { "shell", "outside", "farm" } : h.shell) { var g = Art.Make(n, root); g.layer = SolidLayer; g.AddComponent<MeshCollider>().sharedMesh = Art.MeshOf(n); g.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.TwoSided; }
-            foreach (var n in h.Farm ? new[] { "dressing", "grass", "corn" } : h.scenery ?? new string[0]) { var g = Art.Make(n, root); g.GetComponent<MeshRenderer>().shadowCastingMode = !n.EndsWith("dressing") ? UnityEngine.Rendering.ShadowCastingMode.Off : UnityEngine.Rendering.ShadowCastingMode.On; }
+            foreach (var n in h.Farm ? new[] { "dressing", "grass", "corn", "farm_horizon", "farm_fence" } : h.scenery ?? new string[0]) { var g = Art.Make(n, root); g.GetComponent<MeshRenderer>().shadowCastingMode = !(n.EndsWith("dressing") || n.EndsWith("fence")) ? UnityEngine.Rendering.ShadowCastingMode.Off : UnityEngine.Rendering.ShadowCastingMode.On; }
             foreach (var f in h.furniture)
             {
                 var g = Art.Make(f.kind, root, w.OnFloor(f.x, f.z), f.rot); g.layer = SolidLayer; if (f.kind == "rocking_chair") w.Rocker = g.transform;
@@ -67,7 +67,7 @@ namespace Phasmo
             Homestead.Create(w); if (h.Farm) { Scarecrow.Create(root); w.BuildCellar(); } else if (h.creep != null && h.creep.Length > 1) Creeper.Create(w);
             // The barn and the back of the van mirror themselves too, so their metal and glass don't show open sky.
             if (h.Farm) Gfx.Mirror(root, new Vector3(-15.5f, 1.9f, 3.5f), new Vector3(9, 3.9f, 13)); Gfx.Mirror(root, w.Van.TransformPoint(new Vector3(0, 1.7f, -.1f)), new Vector3(2.6f, 2.4f, 4.6f));
-            w.Wind = Art.Loop(w.gameObject, "wind", .3f, true); w.Crickets = Art.Loop(w.gameObject, "crickets", .2f, true); w.Room = Art.Loop(w.gameObject, "house", 0, true); w.Wind.Play(); w.Crickets.Play(); w.Room.Play(); var ck = h.furniture.FirstOrDefault(f => f.kind == "clock"); if (ck != null) { var ct = new GameObject("clock tick").AddComponent<Ticker>(); ct.transform.SetParent(root, false); ct.transform.position = new Vector3(ck.x, 1.6f, ck.z); } return w;
+            w.Wind = Art.Loop(w.gameObject, "wind", .3f, true); w.Crickets = Art.Loop(w.gameObject, "crickets", .2f, true); w.Room = Art.Loop(w.gameObject, "house", 0, true); w.Wind.Play(); w.Crickets.Play(); w.Room.Play(); var ck = h.furniture.FirstOrDefault(f => f.kind == "clock"); if (ck != null) { var ct = new GameObject("clock tick").AddComponent<Ticker>(); ct.transform.SetParent(root, false); ct.transform.position = new Vector3(ck.x, 1.6f, ck.z); } FakeLight.Create(w); return w;
         }
         /// <summary>Four scraps of the family's story, left where they would have been left.</summary>
         public void Notes(CaseFile c)
@@ -121,7 +121,7 @@ namespace Phasmo
             foreach (var l in Lights) { float tip = (l.On ? -24 : 24) * l.Face; if (l.Tip == tip) continue; l.Tip = Mathf.MoveTowards(l.Tip, tip, dt * 700); l.Lever.localRotation = Quaternion.Euler(l.Tip, l.Def.sr, 0); }
             // Only the nearest lamps that are on can afford shadows. The rest keep to their own room, so they don't shine through walls.
             NearestLit(cam);
-            foreach (var l in Lights) { l.Flicker -= dt; bool on = l.On && Power; if (l.Flicker > 0) on = on && Mathf.PerlinNoise(Time.time * 17, l.Def.x) > .48f; l.Level = Mathf.MoveTowards(l.Level, on ? l.Full : 0, dt * 60); bool shade = l == near[0] || l == near[1] || l == near[2]; l.Lamp.range = shade ? 9.5f : l.Reach; Gfx.Power(l.Lamp, l.Level); l.Lamp.enabled = l.Level > .01f && !(l.Room.below && Here(cam) == null); l.Lamp.shadows = shade ? LightShadows.Soft : LightShadows.None; l.Bulb.enabled = on; bool steady = l.On && Power; if (steady != l.Was) { l.Was = steady; l.Dirty = .35f; } if (l.Dirty > 0 && (l.Dirty -= dt) <= 0) l.Mirror.RequestRenderNextUpdate(); }
+            foreach (var l in Lights) { l.Flicker -= dt; bool on = l.On && Power; if (l.Flicker > 0) on = on && Mathf.PerlinNoise(Time.time * 17, l.Def.x) > .48f; l.Level = Mathf.MoveTowards(l.Level, on ? l.Full : 0, dt * 60); bool shade = l == near[0] || l == near[1] || l == near[2]; l.Lamp.range = shade ? 9.5f : l.Reach; Gfx.Power(l.Lamp, l.Level); l.Lamp.enabled = l.Level > .01f && !(l.Room.below && Here(cam) == null); if (l.Shade != shade) { l.Shade = shade; Gfx.Shadowed(l.Lamp, shade); } l.Bulb.enabled = on; bool steady = l.On && Power; if (steady != l.Was) { l.Was = steady; l.Dirty = .35f; } if (l.Dirty > 0 && (l.Dirty -= dt) <= 0) l.Mirror.RequestRenderNextUpdate(); }
             var here = Here(cam); bool inside = here != null, under = inside && here.below; Hush = Mathf.MoveTowards(Hush, 1, dt * .06f); Wind.volume = Mathf.Lerp(Wind.volume, (under ? .03f : inside ? .10f : .34f) * (1 + Gale * 1.6f) * Hush * Mix.Gain(Cue.Ambience), dt * 6); Crickets.volume = Mathf.Lerp(Crickets.volume, (under ? 0 : inside ? .03f : .22f) * Chirp * Soundscape.NightBed * Hush * Mix.Gain(Cue.Ambience), dt * 6); Room.volume = Mathf.Lerp(Room.volume, (under ? .22f : inside ? .42f : 0) * Hush * Mix.Gain(Cue.Ambience), dt * 6);
         }
     }

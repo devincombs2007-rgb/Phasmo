@@ -76,12 +76,13 @@ rats=[dict(x0=.5,y0=.02,z0=6.36,x1=5.2,y1=.02,z1=6.36),dict(x0=23.4,y0=.02,z0=8.
 def G(x,y,z,r,g,b,power,rng,waver=0,haze=.4,mains=False,bulb=True): return dict(x=x,y=y,z=z,r=r,g=g,b=b,power=power,range=rng,waver=waver,haze=haze,mains=mains,bulb=bulb)
 glows=[G(12,2.42,-.4,1,.72,.42,1.7,8,.2,.9,True),G(23.6,2.5,5.6,1,.06,.03,.16,3.6,.35,.6),G(.3,2.45,7.5,.25,1,.4,.07,3.2,.05,.5)]
 def B(x,y,z,sx,sy,sz): return dict(x=x,y=y,z=z,sx=sx,sy=sy,sz=sz)
-# what stops you wandering off the county's land: the yard's sides, its back, and the railings either side of the open gate
-blocks=[B(-7,.6,4.75,.2,2.4,34.5),B(31,.6,4.75,.2,2.4,34.5),B(12,.6,22,38.4,2.4,.2),B(1.35,.6,-12.5,16.7,2.4,.2),B(22.9,.6,-12.5,16.4,2.4,.2),B(12,.6,-24,38,2.4,.2)]
+# the railings: the yard's sides, its back, and either side of the open gate. Beyond the gate, "bounds" stops you at the road
+blocks=[B(-7,.6,4.75,.2,2.4,34.5),B(31,.6,4.75,.2,2.4,34.5),B(12,.6,22,38.4,2.4,.2),B(1.35,.6,-12.5,16.7,2.4,.2),B(22.9,.6,-12.5,16.4,2.4,.2)]
 props=[]
 out=dict(ceiling=3.0,wall=.16,doorHeight=2.08,windowSill=.9,windowTop=2.2,spawnX=12,spawnZ=-7.2,truckX=16.2,truckZ=-7.6,fuseX=23.8,fuseZ=3.0,
  rooms=rooms,doors=doors,windows=windows,furniture=furniture,lights=lights,props=props,blocks=blocks,
- shell=["ward_shell","ward_outside"],scenery=["ward_dressing","ward_grass"],passages=["Corridor","Admissions"],notes=notes,keeps=keeps,creep=creep,ground=ground,roofs=roofs,
+ bounds=A(-7,-26.4,31,22,""),
+ shell=["ward_shell","ward_outside"],scenery=["ward_dressing","ward_grass","ward_horizon","ward_fence"],passages=["Corridor","Admissions"],notes=notes,keeps=keeps,creep=creep,ground=ground,roofs=roofs,
  hums=hums,stirs=stirs,rats=rats,glows=glows,hallRoom="Admissions",hallCam=8.4,fuseRoom="morgue")
 def write():
     p=os.path.join(os.path.dirname(os.path.abspath(__file__)),"../Assets/Resources/Maps"); os.makedirs(p,exist_ok=True); json.dump(out,open(p+"/ward.json","w"),indent=1)

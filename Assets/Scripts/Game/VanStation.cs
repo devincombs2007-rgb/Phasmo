@@ -105,7 +105,7 @@ namespace Phasmo
         // ---------- cameras ----------
         Camera Aux(string name, int volumes, float fov)
         {
-            var g = new GameObject(name); g.transform.SetParent(transform, false); var c = g.AddComponent<Camera>(); c.enabled = false; c.fieldOfView = fov; c.nearClipPlane = .12f; c.farClipPlane = 45;
+            var g = new GameObject(name); g.transform.SetParent(transform, false); var c = g.AddComponent<Camera>(); c.enabled = false; c.fieldOfView = fov; c.nearClipPlane = .12f; c.farClipPlane = 120;
             var d = g.AddComponent<HDAdditionalCameraData>(); d.volumeLayerMask = volumes; d.clearColorMode = HDAdditionalCameraData.ClearColorMode.Sky; d.antialiasing = HDAdditionalCameraData.AntialiasingMode.None; d.customRenderingSettings = true;
             foreach (var f in new[] { FrameSettingsField.SSGI, FrameSettingsField.SSR, FrameSettingsField.SSAO, FrameSettingsField.Volumetrics, FrameSettingsField.ReprojectionForVolumetrics, FrameSettingsField.ContactShadows, FrameSettingsField.MotionBlur, FrameSettingsField.MotionVectors }) { d.renderingPathCustomFrameSettingsOverrideMask.mask[(uint)f] = true; d.renderingPathCustomFrameSettings.SetEnabled(f, false); }
             return c;
