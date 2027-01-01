@@ -72,6 +72,15 @@ class Pose:
         q = euler(x, y, z); s.turn("Neck", q)
         for c in ("L Clavicle", "R Clavicle"): s.turn(c, q.T)
         return s
+    def face_front(s, k=1.0, bones=("Spine1", "Spine2", "Neck", "head")):
+        """Takes the captured glance out of the chest and head, so they look dead ahead; k blends."""
+        for b in bones:
+            q = slerp(np.eye(3), s.g.rest[b] @ s.R[b].T, k)
+            if b == "Neck":
+                s.turn(b, q)
+                for c in ("L Clavicle", "R Clavicle"): s.turn(c, q.T)
+            else: s.turn(b, q)
+        return s
     def aim(s, b, d, k=1.0):
         """Points a bone along a direction (its own +x is its length); k blends."""
         return s.turn(b, arc(s.R[b][:, 0], V(*d), k))

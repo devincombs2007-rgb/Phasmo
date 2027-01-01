@@ -259,7 +259,7 @@ def spirit(rig, tall):
         s = t*1.4
         coil = ramp(s, 0, .09)*(1-ramp(s, .10, .20)); strike = ramp(s, .10, .27); close = ramp(s, .30, .88)*.55+ramp(s, .90, .99)*.45; shake = ramp(s, .28, .9)*.35+ramp(s, .92, 1.02)*.65
         jit = wave(s, 13.0)*shake
-        X = mc("f_idle_nervous_02", t*.2, .45)
+        X = mc("f_idle_nervous_02", t*.2, .45).face_front(.9)          # it never takes its eyes off you
         for side, k in (("R", 1), ("L", -1)): X.aim(side+" UpperArm", (k*.18, .04, -1), .9); X.aim(side+" Forearm", (k*.05, .14, -1), .8)
         X.ground(); feet = X.copy()
         X.at = X.at+V(.008*jit, -.07*coil+.14*strike+.05*ramp(s, .9, .98), -.03*coil-.07*strike)
@@ -276,7 +276,7 @@ def spirit(rig, tall):
 
     def point(t):
         e = smooth((t-.18)*1.7); turn = smooth(t*2.6)
-        X = mc("f_idle_drunk_01", t*.3, .7); X.turn("Spine2", x=-10)
+        X = mc("f_idle_drunk_01", t*.3, .7).face_front(.8*e); X.turn("Spine2", x=-10)
         X.aim("L UpperArm", (-.17, .05, -1), .85); X.aim("L Forearm", (-.05, .16, -1), .8); X.aim("R UpperArm", (.16, .05+.95*e, -1+.98*e), .9); X.aim("R Forearm", (.02, .2+.8*e, -1+1.03*e), .9); X.aim("handR", (0, 1, .02), e)
         for f in "234":
             for k in ("", "1"): X.turn(f"R Finger{f}{k}", axis_angle(X.R[f"R Finger{f}{k}"][:, 2], math.radians(58*e)))
