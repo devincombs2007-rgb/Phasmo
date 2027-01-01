@@ -16,6 +16,8 @@ def load(who, shape=None, cut=()):
         bm = bmesh.new(); bm.from_mesh(o.data); mats = [m.name for m in o.data.materials]
         bmesh.ops.delete(bm, geom=[f for f in bm.faces if any(c in mats[f.material_index] for c in cut)], context="FACES"); bm.to_mesh(o.data); bm.free()
     subdivide(o, 1)
+    # a stray vertex with no face and no bone would be left at floor height by reshape(), and leave the body hanging in the air
+    bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS"); bm.to_mesh(o.data); bm.free()
     if shape: J = reshape(o, J, shape)
     return o, J, d + "/" + pre
 
