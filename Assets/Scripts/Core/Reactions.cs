@@ -71,7 +71,7 @@ namespace Phasmo.Core
         }
 
         /// <summary>Stands dead still and listens. Anything over a whisper brings it.</summary>
-        void ListenFor(float time) { Stalking = Stalk.Listening; stateT = time; path.Clear(); step = 0; Emit(Act.Listen, Pos, time.ToString("0.0", CultureInfo.InvariantCulture)); }
+        void ListenFor(float time) { Stalking = Stalk.Listening; stateT = time; path.Clear(); step = 0; Emit(Act.Listen, Pos, time.ToString("0.0", CultureInfo.InvariantCulture)); if (Omen(35)) Emit(Act.Coax, Pos); }   // "answer me". Don't.
 
         void Fell(Soul q)
         {

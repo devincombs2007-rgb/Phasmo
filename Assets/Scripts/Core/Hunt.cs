@@ -4,7 +4,7 @@ using System.Linq;
 namespace Phasmo.Core
 {
     /// <summary>What the ghost is doing inside a hunt.</summary>
-    public enum Stalk { Rising, Chasing, Searching, Listening, Forcing, Checking, Ripping, Feeding }
+    public enum Stalk { Rising, Chasing, Searching, Listening, Forcing, Checking, Ripping, Feeding, Leaving, Creeping }
 
     /// <summary>A hiding place: where you sit, and where it stands to open it. Numbered like the game numbers them.</summary>
     public struct HideSpot { public int Index; public P At, Front; public Room Room; }
@@ -38,13 +38,14 @@ namespace Phasmo.Core
         void BeginHunt(Senses s)
         {
             Mood = Mood.Hunting; modeTime = Rules.HuntLength; repath = seenFor = 0; lostFor = 9; path.Clear(); step = 0; salted.Clear(); toCheck.Clear(); forced.Clear(); seenAt.Clear(); wasHidden.Clear(); lureLife = 0; checking = watched = -1; Chasing = -1;
-            Stalking = Stalk.Rising; stateT = RiseTime; lingered = provoked = false; shriekT = Rnd(4, 7); blinkT = Rnd(7, 12); callT = Rnd(6, 10);
+            Stalking = Stalk.Rising; stateT = RiseTime; lingered = provoked = doubled = prowling = easing = false; held = null; shriekT = Rnd(4, 7); blinkT = Rnd(7, 12); callT = Rnd(6, 10);
             var c = Closest(s, Pos); lastSeen = c != null && P.Dist(c.At, Pos) < 7 ? c.At : InRoom(Lair); if (c != null && P.Dist(c.At, Pos) < 7) lostFor = 0;
             foreach (var q in s.Living) if (q.Hidden) wasHidden.Add(q.Id);
             Emit(Act.StartHunt, Pos);
         }
         void EndHunt(Senses s)
         {
+            if (prowling) { prowling = false; Emit(Act.Prowl, Pos, "0"); }
             foreach (var q in s.Living) { int h = SpotOf(q); if (h >= 0) remembered.Add(h); }   // it will remember where you were
             Mood = Mood.Resting; modeTime = 12; cooldown = 28; Chasing = -1; Anger *= .5f; Pos = InRoom(Lair); path.Clear(); step = 0; Emit(Act.EndHunt, Pos); Aftermath();
         }
@@ -53,7 +54,7 @@ namespace Phasmo.Core
 
         void Hunt(float dt, Senses s)
         {
-            modeTime -= dt; repel -= dt; repath -= dt; stateT -= dt;
+            modeTime -= dt; repel -= dt; repath -= dt; stateT -= dt; Prowl();
             if (modeTime <= 0) { EndHunt(s); return; }
             if (Stalking == Stalk.Feeding) return;
             if (Stalking == Stalk.Rising) { var n = Closest(s, Pos); if (n != null) Face(n.At); if (stateT <= 0) Stalking = lostFor < 3.5f ? Stalk.Chasing : Stalk.Searching; return; }
@@ -87,11 +88,18 @@ namespace Phasmo.Core
                     return;
                 case Stalk.Forcing:
                     if (forcing != null) Face(new P(forcing.x, forcing.z));
-                    if (stateT <= 0) { if (forcing != null) { forced[forcing] = Clock + 2.5f; Emit(Act.DoorOpen, new P(forcing.x, forcing.z), forcing.name); } forcing = null; Stalking = resume; }
+                    if (easing && !eased && stateT <= EaseExtra && forcing != null) { eased = true; forced[forcing] = Clock + 4.5f; Emit(Act.DoorEase, new P(forcing.x, forcing.z), forcing.name, false, 1); }   // it swings while it still stands there
+                    if (stateT <= 0) { if (forcing != null && !easing) { forced[forcing] = Clock + 2.5f; Emit(Act.DoorOpen, new P(forcing.x, forcing.z), forcing.name); } forcing = null; easing = false; Stalking = resume; }
                     Contact(s, prey, heard);
                     return;
                 case Stalk.Checking:
                     if (Checking(dt, s)) return;
+                    break;
+                case Stalk.Leaving:
+                    Leaving(dt);
+                    break;
+                case Stalk.Creeping:
+                    if (Creeping(dt)) return;
                     break;
                 case Stalk.Ripping:
                     if (stateT > 0) return;
@@ -102,6 +110,7 @@ namespace Phasmo.Core
 
             float sp = view ? Type.SightSpeed + (Is("Crooked Man") ? 0 : seenFor * .05f) : Type.Speed; if (Is("Coal Man") && !s.PowerOn) sp *= 1.4f;
             if (Is("Drowned")) { var r = house.RoomAt(Pos.x, Pos.z)?.name; if (r != null && wet.Contains(r)) sp *= 1.5f; }
+            if (Stalking == Stalk.Creeping) sp *= .6f;
             if (Blocked(s)) return;
             var was = Pos; Follow(dt, sp * SpeedScale * (repel > 0 ? .6f : 1)); if (Is("Drowned")) Trail(P.Dist(was, Pos), .7f);
             Salt(s);
@@ -110,7 +119,7 @@ namespace Phasmo.Core
 
         Soul Perceive(float dt, Senses s, out bool view, out bool heard)
         {
-            Soul prey = null; view = heard = false; float best = 1e9f; bool hark = Stalking == Stalk.Listening || Stalking == Stalk.Checking;
+            Soul prey = null; view = heard = false; float best = 1e9f; bool hark = Stalking == Stalk.Listening || Stalking == Stalk.Checking || Stalking == Stalk.Creeping;
             foreach (var q in s.Living)
             {
                 if (!q.Inside) continue; float d = P.Dist(q.At, Pos);
@@ -157,6 +166,7 @@ namespace Phasmo.Core
             if (q == null && Chance(30)) { Rip(); return true; }
             // Somebody is in there holding still. Sometimes it doesn't leave: it stands and waits for you to let your breath out.
             if (q != null && !lingered && Chance(40)) { lingered = true; checking = watched = -1; ListenFor(Rnd(2, 3.4f)); return true; }
+            if (q != null && DoubleBack(checking)) return true;
             checking = watched = -1; Stalking = Stalk.Searching; repath = 0; return true;
         }
         void Rip() { Stalking = Stalk.Ripping; stateT = .75f; Emit(Act.Rip, spots[checking].At, checking.ToString()); }
@@ -191,7 +201,8 @@ namespace Phasmo.Core
                 if (Math.Abs(here) > .5f || Math.Abs(along) > d.width / 2 + .25f) continue;
                 bool through = false; for (int k = step; k < path.Count && k < step + 5 && !through; k++) { float there = x ? path[k].z - d.z : path[k].x - d.x, a = x ? path[k].x - d.x : path[k].z - d.z; through = there * here < 0 && Math.Abs(a) < d.width / 2; }
                 if (!through || !s.Closed(d) || forced.TryGetValue(d, out var until) && Clock < until) continue;
-                forcing = d; resume = Stalking; Stalking = Stalk.Forcing; stateT = Type.DoorTime; Emit(Act.DoorBang, new P(d.x, d.z), d.name); return true;
+                forcing = d; resume = Stalking; Stalking = Stalk.Forcing; easing = resume == Stalk.Searching && Omen(45); eased = false;   // while it's only looking, it sometimes tries the handle
+                stateT = Type.DoorTime + (easing ? EaseExtra : 0); Emit(easing ? Act.Latch : Act.DoorBang, new P(d.x, d.z), d.name); return true;
             }
             return false;
         }

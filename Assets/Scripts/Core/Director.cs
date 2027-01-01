@@ -56,7 +56,7 @@ namespace Phasmo.Core
         {
             var t = Victim(s); if (t == null || Clock < Rules.Grace * .5f) return;
             float show = Is("Visitor") ? 1.6f : 1; bool lit = s.PowerOn && s.Lit != null && house.rooms.Any(s.Lit);
-            var can = new List<(string k, float w)> { ("stand", 3 * show), ("cross", 2.5f * show), ("approach", 2), ("doorway", 1.6f * show), ("slam", Is("Mourner") || Is("Crooked Man") ? .5f : 1.4f), ("creep", 1.5f) };
+            var can = new List<(string k, float w)> { ("stand", 3 * show), ("cross", 2.5f * show), ("approach", 2), ("doorway", 1.6f * show), ("slam", Is("Mourner") || Is("Crooked Man") ? .5f : 1.4f), ("creep", 1.5f), ("overhead", 1.5f) };
             if (t.Sanity < 85) can.Add(("behind", 2 * show));
             if (t.Sanity < 68) can.Add(("rush", 1.6f * show));
             if (t.Sanity < 60) can.Add(("crawl", 1.4f * show));
@@ -68,7 +68,7 @@ namespace Phasmo.Core
             while (can.Count > 0)
             {
                 double roll = rng.NextDouble() * can.Sum(c => c.w); int i = 0; while (i < can.Count - 1 && (roll -= can[i].w) > 0) i++;
-                var k = can[i].k; can.RemoveAt(i); if (!Stage(k, t, s)) continue;
+                var k = can[i].k; can.RemoveAt(i); if (!Holds(k, t) && !Stage(k, t, s)) continue;
                 recentBig.Add(k); if (recentBig.Count > 2) recentBig.RemoveAt(0); return;
             }
         }
@@ -102,6 +102,7 @@ namespace Phasmo.Core
                     }
                     return false;
                 }
+                case "overhead": return Overhead(t);
                 case "approach": Emit(Act.Approach, t.At, null, false, t.Id); return true;
                 case "slam": if (!house.doors.Any(d => !d.arch && d.b != "Outside" && (s.Closed == null || !s.Closed(d)))) return false; Disturb(Pos); Emit(Act.SlamAll, Pos); return true;
                 case "creep":
@@ -136,7 +137,7 @@ namespace Phasmo.Core
         void Show() { Manifest("stand", Pos, null, Rnd(2.5f, 4.5f)); }
         void Manifest(string kind, P at, Soul t, float time)
         {
-            backTo = Pos; Pos = at; Mood = Mood.Showing; modeTime = time; Apparition = kind; shownTo = t == null ? -1 : t.Id; watchedFor = 0; repath = 0; path.Clear(); step = 0; if (t != null) Face(t.At);
+            held = null; backTo = Pos; Pos = at; Mood = Mood.Showing; modeTime = time; Apparition = kind; shownTo = t == null ? -1 : t.Id; watchedFor = 0; repath = 0; path.Clear(); step = 0; if (t != null) Face(t.At);
             Emit(Act.Show, at, kind, false, shownTo);
         }
         void Showing(float dt, Senses s)
