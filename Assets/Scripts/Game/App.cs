@@ -20,7 +20,7 @@ namespace Phasmo
         public static App I; public Camera Cam; public Font Type, Hand; public bool NightVision;
         Page page = Page.Boot; Panel panel; Card card; Choice confirm; NetLink net; Match match; Coroutine joining;
         int diff = 1, money, pick, freed = -1; string playerName, toast = ""; float toastT, pageT, findT, dieT = -1;
-        bool ready, dirty, sawStarting, hadPad; AudioSource drone, ui;
+        bool ready, dirty, sawStarting, hadPad; Music music; AudioSource ui;
 
         /// <summary>True whenever the sticks and buttons belong to a screen and not to the player's body.</summary>
         public bool Busy => page != Page.Play || note != null || journal || ask || paused || card != null || confirm != null || keys != null || panel != Panel.None || Cutscene.Showing || Time.frameCount == freed;
@@ -37,7 +37,7 @@ namespace Phasmo
             if (playerName.Length == 0) { playerName = "Player " + UnityEngine.Random.Range(10, 99); PlayerPrefs.SetString("name", playerName); }
             foreach (var c in FindObjectsByType<Camera>()) Destroy(c.gameObject);
             var g = new GameObject("Camera") { tag = "MainCamera" }; DontDestroyOnLoad(g); Cam = g.AddComponent<Camera>(); Cam.nearClipPlane = .04f; Cam.farClipPlane = 90; g.AddComponent<AudioListener>(); Gfx.Camera(Cam); Gfx.Look();
-            drone = Art.Loop(gameObject, "house", 0, true); drone.ignoreListenerPause = true; drone.Play();
+            music = gameObject.AddComponent<Music>();
             gameObject.AddComponent<Barks>(); ui = gameObject.AddComponent<AudioSource>(); ui.ignoreListenerPause = true; ui.spatialBlend = 0; ui.playOnAwake = false;
             VoiceChat.Create(); Haunting.Create(); Prefs.Apply(); Health.Woke();
         }
@@ -57,7 +57,7 @@ namespace Phasmo
 
         void CloseAll()
         {
-            Cutscene.Stop(); arrivalDue = false;
+            Cutscene.Stop(); Music.Stop(); arrivalDue = false;
             if (panel != Panel.None) ClosePanel();
             card = null; confirm = null; keys = null; journal = ask = paused = calibrating = false; note = null;
         }
@@ -152,7 +152,7 @@ namespace Phasmo
             float dt = Mathf.Min(Time.unscaledDeltaTime, .1f);
             pageT += dt; if (card == null && !Cutscene.Showing) toastT -= dt; /* a message waits for the loading card to go */ Captions.Log.Tick(Frozen ? 0 : dt);
             if (page == Page.Boot) return;
-            Mix.Tick(); drone.volume = Mathf.MoveTowards(drone.volume, page == Page.Play ? 0 : .5f * Prefs.S.Ambience, dt);
+            Mix.Tick(); music.Tick(page != Page.Play && page != Page.Lobby, page == Page.Lobby, Cutscene.Showing || calibrating, dt);
             if (page != Page.Play) net?.Poll(); if (dieT >= 0) dieT += Time.deltaTime; SetMood(); WatchPad();
             if (match && !match.Running) LobbyStep(dt);
             var nav = Nav.Read(dt);

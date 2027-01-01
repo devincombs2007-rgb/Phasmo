@@ -1,114 +1,27 @@
-Real recordings, all CC0, from OpenGameArt.org (page name, file):
-amb_bat0: https://opengameart.org/content/bat-screeches (bat_01.flac)
-amb_bat1: https://opengameart.org/content/bat-screeches (bat_02.flac)
-amb_buzz: https://opengameart.org/content/electric-buzz (buzz_0.ogg)
-amb_chain0: https://opengameart.org/content/chain-winch-sounds (winch - Marker #9.wav)
-amb_chain1: https://opengameart.org/content/chain-winch-sounds (winch - Marker #8.wav)
-amb_creak0: https://opengameart.org/content/tree-creaking (tree_creak.flac)
-amb_creak1: https://opengameart.org/content/tree-creaking (tree_creak.flac)
-amb_crow: https://opengameart.org/content/crow-caw (crow_caw.wav)
-amb_crows: https://opengameart.org/content/crows-singing (Crows.ogg)
-amb_dog: https://opengameart.org/content/dog-barking-mono (dog_barking_mono.wav)
-amb_draught: https://opengameart.org/content/wind1 (wind1.wav)
-amb_drip: https://opengameart.org/content/dripping-water-loop (atmosbasement.mp3_.flac)
-amb_embers: https://opengameart.org/content/fireplace-sound-loop (fire.wav)
-amb_fridge: https://opengameart.org/content/fridge-loop-1 (amb_fridge_loop_1.wav)
-amb_rat0: https://opengameart.org/content/squeaky-rat (qubodupSqueakyRatPain.flac)
-amb_rat1: https://opengameart.org/content/mouse-imitation (mouse-2.wav)
-amb_rattle0: https://opengameart.org/content/wood-wobbling-rattling (qubodup-wobble1.wav)
-amb_rattle1: https://opengameart.org/content/wood-wobbling-rattling (qubodup-wobble2.wav)
-amb_settle0: https://opengameart.org/content/tree-creaking (tree_creak.flac)
-amb_settle1: https://opengameart.org/content/tree-creaking (tree_creak.flac)
-beep1: https://opengameart.org/content/beep-tone-sound-sfx (beep.wav)
-beep2: https://opengameart.org/content/beep-tone-sound-sfx (beep.wav)
-beep3: https://opengameart.org/content/beep-tone-sound-sfx (beep.wav)
-beep4: https://opengameart.org/content/beep-tone-sound-sfx (beep.wav)
-beep5: https://opengameart.org/content/beep-tone-sound-sfx (beep.wav)
-blow: https://opengameart.org/content/short-wind-sound (short wind sound.wav)
-breaker: https://opengameart.org/content/sfx-circuit-breaker (switch off.wav)
-breath: https://opengameart.org/content/horror-breathing (horrorbreathing.ogg)
-crash: https://opengameart.org/content/glass-break (glass_breaking.wav)
-creak: https://opengameart.org/content/creaky-door-hinge-spooky (creaky_door_hinge.wav)
-crickets: https://opengameart.org/content/cricket-sounds (cricketsounds090613.wav)
-cry: https://opengameart.org/content/ghost-monster-voice-moaning-growling (qubodup-GhostMoan03.wav)
-engine: https://opengameart.org/content/car-engine-start-01 (generic_car_startengine.wav)
-ghoststep0: https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud (wood01.ogg)
-ghoststep1: https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud (wood02.ogg)
-ghoststep2: https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud (wood03.ogg)
-ghoststep3: https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud (stone01.ogg)
-gong: https://opengameart.org/content/pleasing-bell-sound-effect (pleasing-bell.wav)
-heart: https://opengameart.org/content/heartbeat-single-sound (heartbeat.mp3_.flac)
-house: https://opengameart.org/content/ambient-horror (ambient_horror.wav)
-hum: https://opengameart.org/content/ghostly-humming (ghostly_humming.ogg)
-hunt: https://opengameart.org/content/low-rumbling (low-rumbling-176033.mp3)
-kill: https://opengameart.org/content/jumpscare-sound (jumpscare.wav)
-knock: https://opengameart.org/content/saw-or-wood-impact (saw_-_starninjas_0.ogg)
-latch: https://opengameart.org/content/door-open-door-close-set (qubodup-DoorClose01.flac)
-match: https://opengameart.org/content/zippo-click-sound (zipclick.flac)
-page: https://opengameart.org/content/10-book-page-flips (book_flip.3.ogg)
-pickup: https://opengameart.org/content/various-paper-sound-effects (paper_sound_-_2.mp3)
-riser: https://opengameart.org/content/horror-sfx (horror_effect1.wav)
-salt: https://opengameart.org/content/adding-salt (adding_salt_01.ogg)
-scream: https://opengameart.org/content/horror-scream1 (scream_horror1_0.mp3)
-scribble: https://opengameart.org/content/pencil-sounds (pencil_write.flac)
-slam: https://opengameart.org/content/door-open-door-close-set (qubodup-DoorClose04.flac)
-static: https://opengameart.org/content/radio-noise-1 (radio_noise_loop.wav)
-step0: https://opengameart.org/content/steps-in-wood-floor (steps in wood floor.wav)
-step1: https://opengameart.org/content/steps-in-wood-floor (steps in wood floor.wav)
-step2: https://opengameart.org/content/steps-in-wood-floor (steps in wood floor.wav)
-step3: https://opengameart.org/content/steps-in-wood-floor (steps in wood floor.wav)
-step4: https://opengameart.org/content/steps-in-wood-floor (steps in wood floor.wav)
-step_concrete0: https://opengameart.org/content/fantozzis-footsteps-grasssand-stone (Fantozzi-StoneL1.flac)
-step_concrete1: https://opengameart.org/content/fantozzis-footsteps-grasssand-stone (Fantozzi-StoneR1.flac)
-step_concrete2: https://opengameart.org/content/fantozzis-footsteps-grasssand-stone (Fantozzi-StoneL2.flac)
-step_concrete3: https://opengameart.org/content/fantozzis-footsteps-grasssand-stone (Fantozzi-StoneR2.flac)
-step_concrete4: https://opengameart.org/content/fantozzis-footsteps-grasssand-stone (Fantozzi-StoneL3.flac)
-step_dirt0: https://opengameart.org/content/fantozzis-footsteps-grasssand-stone (Fantozzi-SandL1.flac)
-step_dirt1: https://opengameart.org/content/fantozzis-footsteps-grasssand-stone (Fantozzi-SandR1.flac)
-step_dirt2: https://opengameart.org/content/fantozzis-footsteps-grasssand-stone (Fantozzi-SandL2.flac)
-step_dirt3: https://opengameart.org/content/fantozzis-footsteps-grasssand-stone (Fantozzi-SandR2.flac)
-step_dirt4: https://opengameart.org/content/fantozzis-footsteps-grasssand-stone (Fantozzi-SandL3.flac)
-step_grass0: https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud (leaves01.ogg)
-step_grass1: https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud (leaves02.ogg)
-step_grass2: https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud (leaves01.ogg)
-step_grass3: https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud (leaves02.ogg)
-step_grass4: https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud (leaves01.ogg)
-step_gravel0: https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud (gravel.ogg)
-step_gravel1: https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud (gravel.ogg)
-step_gravel2: https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud (gravel.ogg)
-step_gravel3: https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud (gravel.ogg)
-step_gravel4: https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud (gravel.ogg)
-step_porch0: https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud (wood01.ogg)
-step_porch1: https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud (wood03.ogg)
-step_porch2: https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud (wood02.ogg)
-step_porch3: https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud (wood01.ogg)
-step_porch4: https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud (wood03.ogg)
-step_tile0: https://opengameart.org/content/fantozzis-footsteps-grasssand-stone (Fantozzi-StoneR3.flac)
-step_tile1: https://opengameart.org/content/fantozzis-footsteps-grasssand-stone (Fantozzi-StoneL3.flac)
-step_tile2: https://opengameart.org/content/fantozzis-footsteps-grasssand-stone (Fantozzi-StoneR2.flac)
-step_tile3: https://opengameart.org/content/fantozzis-footsteps-grasssand-stone (Fantozzi-StoneL1.flac)
-step_tile4: https://opengameart.org/content/fantozzis-footsteps-grasssand-stone (Fantozzi-StoneR1.flac)
-sting: https://opengameart.org/content/mystery-sting (mystery_sting.ogg)
-switch: https://opengameart.org/content/light-switch-turn-on-and-off-sfx-0 (light_switch_turn_on.mp3)
-tap: https://opengameart.org/content/waterflow-sound (waterflow.mp3)
-thud: https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx (bfh1_falling_03.ogg)
-tick: https://opengameart.org/content/clock-tick-0 (Timetick.ogg)
-whisper0: https://opengameart.org/content/voices-of-madness (a2-scared.ogg)
-whisper1: https://opengameart.org/content/voices-of-madness (b1-menacing.ogg)
-whisper2: https://opengameart.org/content/answer-me-0 (answer_me_1.ogg)
-whisper3: https://opengameart.org/content/i-see-you-voice (i_see_you_voice_0.mp3)
-whisper4: https://opengameart.org/content/voices-of-madness (b4-scared.ogg)
-whisper5: https://opengameart.org/content/ghost-breath (ghostbreath.flac)
-wind: https://opengameart.org/content/windy-ambient-noise (windy_ambiance_0.ogg)
-amb_rain, amb_rainroof, amb_thunder0-2: cut from salt, amb_drip, tap, hunt, slam, crash
-court_bounce0: Kenney, https://kenney.nl (CC0, via npm game-sound-effects 0.2.6) (impact-sounds/impactSoft_medium_000.mp3, impact-sounds/impactWood_light_000.mp3)
-court_bounce1: Kenney, https://kenney.nl (CC0, via npm game-sound-effects 0.2.6) (impact-sounds/impactSoft_medium_001.mp3, impact-sounds/impactWood_light_002.mp3)
-court_bounce2: Kenney, https://kenney.nl (CC0, via npm game-sound-effects 0.2.6) (impact-sounds/impactSoft_medium_002.mp3, impact-sounds/impactWood_light_004.mp3)
-court_rim: Kenney, https://kenney.nl (CC0, via npm game-sound-effects 0.2.6) (impact-sounds/impactBell_heavy_003.mp3, impact-sounds/impactWood_light_001.mp3)
-court_board0: Kenney, https://kenney.nl (CC0, via npm game-sound-effects 0.2.6) (impact-sounds/impactPlank_medium_000.mp3)
-court_board1: Kenney, https://kenney.nl (CC0, via npm game-sound-effects 0.2.6) (impact-sounds/impactPlank_medium_004.mp3)
-court_drop: Kenney, https://kenney.nl (CC0, via npm game-sound-effects 0.2.6) (rpg-audio/cloth1.mp3)
+Sound effects, AI-generated with ElevenLabs (model eleven_text_to_sound_v3) on the owner's paid account, not CC0;
+prompts in Tools/audio/sfx_plan.json, imported by Tools/audio/import_sfx.py (each name is a .wav):
+  amb_bat0, amb_bat1, amb_buzz, amb_chain0, amb_chain1, amb_creak0, amb_creak1, amb_crow, amb_crows, amb_dog,
+  amb_draught, amb_drip, amb_embers, amb_fridge, amb_rain, amb_rainroof, amb_rat0, amb_rat1, amb_rattle0,
+  amb_rattle1, amb_settle0, amb_settle1, amb_thunder0, amb_thunder1, amb_thunder2, beep1, beep2, beep3, beep4,
+  beep5, blow, breaker, breath, court_board0, court_board1, court_bounce0, court_bounce1, court_bounce2,
+  court_drop, court_rim, crash, creak, crickets, cry, engine, exhale0, exhale1, exhale2, ghoststep0,
+  ghoststep1, ghoststep2, ghoststep3, gong, heart, house, hum, kill, knock, latch, match, page, pickup, riser,
+  salt, scream, scribble, slam, static, step0, step1, step2, step3, step4, step_concrete0, step_concrete1,
+  step_concrete2, step_concrete3, step_concrete4, step_dirt0, step_dirt1, step_dirt2, step_dirt3, step_dirt4,
+  step_grass0, step_grass1, step_grass2, step_grass3, step_grass4, step_gravel0, step_gravel1, step_gravel2,
+  step_gravel3, step_gravel4, step_porch0, step_porch1, step_porch2, step_porch3, step_porch4, step_tile0,
+  step_tile1, step_tile2, step_tile3, step_tile4, switch, tap, thud, tick, whisper0, whisper1, whisper2,
+  whisper3, whisper4, whisper5, wind
+Ghost box words (say_f_*, say_m_*), AI-generated speech, ElevenLabs (model eleven_v4) on the owner's paid account, not CC0;
+  voices from its voice library: "Autumn" (say_f_) and "Vaughan" (say_m_); put through the radio effect by import_sfx.py.
 
 vo_*.wav  Character lines, generated with ElevenLabs (model eleven_v4) on the owner's own paid account, voices from its
           voice library: "Richard Hall" (vo_<line>), "Lucia" (vo_2_), "Arthur" (vo_3_) and "Kleo" (vo_4_).
           AI-generated; cut into lines by Tools/voice/split_takes.py.
+mus_menu.wav: AI-generated music, ElevenLabs Music (eleven_music_v2_5) on the owner's paid account; imported by Tools/audio/music_import.py. Not CC0.
+mus_hideout.wav: AI-generated music, ElevenLabs Music (eleven_music_v2_5) on the owner's paid account; imported by Tools/audio/music_import.py. Not CC0.
+hunt.wav: AI-generated music, ElevenLabs Music (eleven_music_v2_5) on the owner's paid account; imported by Tools/audio/music_import.py. Not CC0.
+mus_end_home.wav: AI-generated music, ElevenLabs Music (eleven_music_v2_5) on the owner's paid account; imported by Tools/audio/music_import.py. Not CC0.
+mus_end_lost.wav: AI-generated music, ElevenLabs Music (eleven_music_v2_5) on the owner's paid account; imported by Tools/audio/music_import.py. Not CC0.
+mus_arrival.wav: AI-generated music, ElevenLabs Music (eleven_music_v2_5) on the owner's paid account; imported by Tools/audio/music_import.py. Not CC0.
+sting.wav: AI-generated music, ElevenLabs Music (eleven_music_v2_5) on the owner's paid account; imported by Tools/audio/music_import.py. Not CC0.

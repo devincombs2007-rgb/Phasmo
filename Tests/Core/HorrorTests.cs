@@ -93,25 +93,25 @@ static class HorrorTests
             var b = Make("Haint", 4); var me = At(new P(7, 4)); var s = With(me); ok(ToHunt(b, s), "hunt"); var saw = new List<Happening>(); for (float t = 0; t < 40 && me.Alive; t += Dt) { me.At = b.Pos; Play(b, s, Dt, saw); }
             saw.Clear(); Play(b, s, 8, saw); ok(!me.Alive && saw.Any(e => e.Act == Act.EndHunt) && b.Mood != Mood.Hunting, "the hunt is over for the dead too");
         }
-        // ---- the Borrower keeps the voices it takes ----
-        foreach (var kind in new[] { "Borrower", "Haint" })
+        // ---- the Echo keeps the voices it takes ----
+        foreach (var kind in new[] { "Echo", "Haint" })
         {
             var b = Make(kind, 5); var me = At(new P(7, 4)); var s = With(me); s.Voices = new List<int> { 0 }; ok(ToHunt(b, s), "hunt"); var saw = new List<Happening>(); for (float t = 0; t < 40 && me.Alive; t += Dt) { me.At = b.Pos; Play(b, s, Dt, saw); }
             saw.Clear(); Play(b, s, 6, saw); var last = saw.Count(e => e.Act == Act.Lure && e.Word == "last" && e.Voice == 0 && e.Target != 0);
-            ok(last == (kind == "Borrower" ? 1 : 0), $"{kind}: the dead speak once more ({last})");
+            ok(last == (kind == "Echo" ? 1 : 0), $"{kind}: the dead speak once more ({last})");
         }
         {
             int mimics = 0; bool behind = true;
             for (int seed = 0; seed < 30; seed++)
             {
-                var b = Make("Borrower", seed); var me = At(new P(7, 5)); me.Yaw = 0; var s = With(me); s.Voices = new List<int> { 0, 1 }; var saw = new List<Happening>(); Play(b, s, 40, saw); saw.Clear(); b.Pos = me.At; b.Hear("where are you", 0, s); saw.AddRange(b.Events); b.Events.Clear(); Play(b, s, 1, saw);
+                var b = Make("Echo", seed); var me = At(new P(7, 5)); me.Yaw = 0; var s = With(me); s.Voices = new List<int> { 0, 1 }; var saw = new List<Happening>(); Play(b, s, 40, saw); saw.Clear(); b.Pos = me.At; b.Hear("where are you", 0, s); saw.AddRange(b.Events); b.Events.Clear(); Play(b, s, 1, saw);
                 foreach (var e in saw) if (e.Act == Act.Lure && e.Voice == 1 && e.Target == 0 && e.Word == null) { mimics++; behind &= e.At.z < me.At.z; }
             }
-            ok(mimics > 5 && behind, $"ask a Borrower where it is and a friend answers from behind you ({mimics})");
+            ok(mimics > 5 && behind, $"ask an Echo where it is and a friend answers from behind you ({mimics})");
         }
         {
             int boots = 0;
-            for (int seed = 0; seed < 10; seed++) { var b = Make("Borrower", seed); var s = With(At(new P(7, 5))); var saw = new List<Happening>(); Play(b, s, 300, saw); boots += saw.Count(e => e.Act == Act.Footsteps && e.Word == "boots"); }
+            for (int seed = 0; seed < 10; seed++) { var b = Make("Echo", seed); var s = With(At(new P(7, 5))); var saw = new List<Happening>(); Play(b, s, 300, saw); boots += saw.Count(e => e.Act == Act.Footsteps && e.Word == "boots"); }
             ok(boots > 5, "with no voices to use it walks like a friend: " + boots);
         }
         // ---- things get worse as the job goes on ----

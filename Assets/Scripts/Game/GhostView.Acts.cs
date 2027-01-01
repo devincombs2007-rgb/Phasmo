@@ -120,18 +120,18 @@ namespace Phasmo
         /// <summary>A shut door eases open on its own.</summary>
         IEnumerator Creep(int door)
         {
-            var w = World.I; if (door < 0 || w.Doors[door].Pivot == null) yield break; var d = w.Doors[door]; float from = d.Open, to = .55f + Mathf.Abs((Seed % 997 + door * 131) % 26) * .01f, last = from;   // the same on every console, or the doors drift apart Art.Play("creak", d.Pivot.position + Vector3.up, .6f, 12, .55f);
-            for (float t = 0; t < 1; t += Time.deltaTime / 4.5f) { if (World.I != w || Mathf.Abs(d.Open - last) > .001f) yield break; d.Open = last = Mathf.Lerp(from, to, t * t); yield return null; }
-            if (World.I == w && Mathf.Abs(d.Open - last) <= .001f) d.Open = to;
+            var w = World.I; if (door < 0 || w.Doors[door].Pivot == null) yield break; var d = w.Doors[door]; float from = d.Open, to = .55f + Mathf.Abs((Seed % 997 + door * 131) % 26) * .01f, last = from; int told = d.Told;   // the same on every console, or the doors drift apart Art.Play("creak", d.Pivot.position + Vector3.up, .6f, 12, .55f);
+            for (float t = 0; t < 1; t += Time.deltaTime / 4.5f) { if (World.I != w || d.Told != told || Mathf.Abs(d.Open - last) > .001f) yield break; d.Open = last = Mathf.Lerp(from, to, t * t); yield return null; }
+            if (World.I == w && d.Told == told && Mathf.Abs(d.Open - last) <= .001f) d.Open = to;
         }
         /// <summary>It beats on a shut door. The wood jumps in its frame.</summary>
         IEnumerator Bang(int door)
         {
-            var w = World.I; if (door < 0 || w.Doors[door].Pivot == null) yield break; var d = w.Doors[door]; var at = d.Pivot.position + Vector3.up * 1.2f; int hits = Mathf.Max(1, Mathf.RoundToInt(Truth.Type.DoorTime / .55f));
+            var w = World.I; if (door < 0 || w.Doors[door].Pivot == null) yield break; var d = w.Doors[door]; var at = d.Pivot.position + Vector3.up * 1.2f; int told = d.Told; int hits = Mathf.Max(1, Mathf.RoundToInt(Truth.Type.DoorTime / .55f));
             for (int i = 0; i < hits; i++)
             {
-                if (World.I != w || d.Open > .24f) yield break; Loud("knock", at, 1, 22, Random.Range(.55f, .65f)); Loud("thud", at, .7f, 20, .8f); if (Near(at, 3.5f)) { Player.I.Shake = Mathf.Max(Player.I.Shake, .35f); Pad.Rumble(.5f, .2f, .12f); }
-                float shut = d.Open; d.Open = shut + .03f; yield return new WaitForSeconds(.09f); if (World.I != w) yield break; if (d.Open > .24f) yield break; d.Open = shut; yield return new WaitForSeconds(.46f);
+                if (World.I != w || d.Told != told || d.Open > .24f) yield break; Loud("knock", at, 1, 22, Random.Range(.55f, .65f)); Loud("thud", at, .7f, 20, .8f); if (Near(at, 3.5f)) { Player.I.Shake = Mathf.Max(Player.I.Shake, .35f); Pad.Rumble(.5f, .2f, .12f); }
+                float shut = d.Open; d.Open = shut + .03f; yield return new WaitForSeconds(.09f); if (World.I != w || d.Told != told) yield break; if (d.Open > .24f) yield break; d.Open = shut; yield return new WaitForSeconds(.46f);
             }
         }
         /// <summary>It stands at your hiding place. If you're in there, the doors part just enough to see.</summary>

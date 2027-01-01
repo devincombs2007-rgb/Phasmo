@@ -69,21 +69,21 @@ namespace Phasmo
         /// <summary>Only looking for you: it tries the handle, twice, before the door swings.</summary>
         IEnumerator TryHandle(int door)
         {
-            var w = World.I; if (door < 0 || w.Doors[door].Pivot == null) yield break; var d = w.Doors[door]; var at = d.Pivot.position + Vector3.up;
+            var w = World.I; if (door < 0 || w.Doors[door].Pivot == null) yield break; var d = w.Doors[door]; var at = d.Pivot.position + Vector3.up; int told = d.Told;
             Caption("A door handle turns", at, 12);
             for (int i = 0; i < 2; i++)
             {
-                if (World.I != w || d.Open > .24f) yield break; Loud("latch", at, .75f, 12, .7f); float shut = d.Open; d.Open = shut + .02f; yield return new WaitForSeconds(.22f);
-                if (World.I != w || Mathf.Abs(d.Open - shut - .02f) > .001f) yield break; d.Open = shut; yield return new WaitForSeconds(.9f);
+                if (World.I != w || d.Told != told || d.Open > .24f) yield break; Loud("latch", at, .75f, 12, .7f); float shut = d.Open; d.Open = shut + .02f; yield return new WaitForSeconds(.22f);
+                if (World.I != w || d.Told != told || Mathf.Abs(d.Open - shut - .02f) > .001f) yield break; d.Open = shut; yield return new WaitForSeconds(.9f);
             }
         }
         /// <summary>A door moves slowly by itself, open or shut. It gives way to anybody else who moves it.</summary>
         IEnumerator Ease(int door, bool open)
         {
-            var w = World.I; if (door < 0 || w.Doors[door].Pivot == null) yield break; var d = w.Doors[door]; float from = d.Open, to = open ? 1 : 0, last = from; if (Mathf.Abs(from - to) < .1f) yield break;
+            var w = World.I; if (door < 0 || w.Doors[door].Pivot == null) yield break; var d = w.Doors[door]; float from = d.Open, to = open ? 1 : 0, last = from; if (Mathf.Abs(from - to) < .1f) yield break; int told = d.Told;
             var at = d.Pivot.position + Vector3.up; Loud("creak", at, open ? .85f : .65f, 14, open ? .62f : .5f);
-            for (float t = 0; t < 1; t += Time.deltaTime / (open ? 2f : 3.4f)) { if (World.I != w || Mathf.Abs(d.Open - last) > .001f) yield break; d.Open = last = Mathf.Lerp(from, to, t * t * (3 - 2 * t)); yield return null; }
-            if (World.I != w || Mathf.Abs(d.Open - last) > .001f) yield break; d.Open = to; if (!open) Art.Play("latch", at, .8f, 12, .85f);
+            for (float t = 0; t < 1; t += Time.deltaTime / (open ? 2f : 3.4f)) { if (World.I != w || d.Told != told || Mathf.Abs(d.Open - last) > .001f) yield break; d.Open = last = Mathf.Lerp(from, to, t * t * (3 - 2 * t)); yield return null; }
+            if (World.I != w || d.Told != told || Mathf.Abs(d.Open - last) > .001f) yield break; d.Open = to; if (!open) Art.Play("latch", at, .8f, 12, .85f);
         }
         /// <summary>While it stands listening: two soft knocks, then it asks you to answer. Don't.</summary>
         IEnumerator Coax(Vector3 at)

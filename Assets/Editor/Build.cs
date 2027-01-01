@@ -55,6 +55,7 @@ public static class PhasmoBuild
         }
         var feed = Make("fx_screen", "HDRP/Unlit"); feed.SetColor("_UnlitColor", new Color(.72f, .72f, .72f)); Done(feed);
         var rain = Make("fx_rain", "HDRP/Unlit"); rain.SetColor("_UnlitColor", new Color(.17f, .20f, .26f, .42f)); rain.SetFloat("_DoubleSidedEnable", 1); HDMaterial.SetSurfaceType(rain, true); rain.SetFloat("_BlendMode", 0); Done(rain);
+        var breath = Make("fx_breath", "HDRP/Unlit"); breath.SetColor("_UnlitColor", new Color(.3f, .32f, .34f, .3f)); breath.SetFloat("_DoubleSidedEnable", 1); HDMaterial.SetSurfaceType(breath, true); breath.SetFloat("_BlendMode", 0); Done(breath);
         var ash = Make("fx_ash", "HDRP/Unlit"); ash.SetColor("_UnlitColor", new Color(.055f, .052f, .048f, .8f)); ash.SetFloat("_DoubleSidedEnable", 1); HDMaterial.SetSurfaceType(ash, true); ash.SetFloat("_BlendMode", 0); Done(ash);
         var orb = Make("fx_orb", "HDRP/Unlit"); orb.SetColor("_UnlitColor", new Color(.55f, .6f, .55f, .7f)); var pr = Make("fx_print", "HDRP/Unlit"); pr.SetTexture("_UnlitColorMap", Tex("fx_print")); pr.SetFloat("_DoubleSidedEnable", 1); foreach (var m in new[] { orb, pr }) { HDMaterial.SetSurfaceType(m, true); m.SetFloat("_BlendMode", 1); Done(m); }
     }

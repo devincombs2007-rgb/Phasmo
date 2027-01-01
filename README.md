@@ -1,5 +1,5 @@
 # PHASMO
-Co-op ghost hunting for Xbox Series X|S Developer Mode. Unity 6.7 (6000.7.1f1), HDRP, frame rate capped at 120. The `lite` branch holds the older URP version as a fallback. Furniture, tools, surfaces and the night sky are CC0 from Poly Haven. People and motion capture are from Microsoft Rocketbox (MIT). Sounds are CC0 recordings from OpenGameArt; the ghost box words are still computer voices. The house, farm, code and ghost designs are ours. See `Assets/Resources/LICENSES.txt`.
+Co-op ghost hunting for Xbox Series X|S Developer Mode. Unity 6.7 (6000.7.1f1), HDRP, frame rate capped at 120. The `lite` branch holds the older URP version as a fallback. Furniture, tools, surfaces and the night sky are CC0 from Poly Haven. People and motion capture are from Microsoft Rocketbox (MIT). Music, many sounds and the characters' lines are AI-generated with ElevenLabs and the rest are CC0 recordings (`Assets/Resources/Audio/SOURCES.txt` says which); the ghost box words are still computer voices. The house, farm, code and ghost designs are ours. See `Assets/Resources/LICENSES.txt`.
 
 ## Build it (no PC needed)
 1. In this repository open **Settings > Secrets and variables > Actions** and add two secrets: `UNITY_EMAIL` and `UNITY_PASSWORD` (a free Unity account).

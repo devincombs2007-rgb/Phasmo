@@ -55,7 +55,14 @@ namespace Phasmo.Core
         /// <summary>Degrees C at a spot. Only a ghost with Killing Cold takes its room below zero.</summary>
         public float Temperature(P p, bool power)
         {
-            var r = house.RoomAt(p.x, p.z); if (r == null) return OutdoorC; float warm = Warmth(power); if (r != Lair) return warm - (P.Dist(p, Pos) < 2 ? 3 : 0);
+            var r = house.RoomAt(p.x, p.z); if (r == null) return OutdoorC; float warm = Warmth(power);
+            if (Is("Winter Widow"))
+            {
+                // She takes the heat with her: the room she is standing in goes cold, and slowly so does everywhere else.
+                if (r != Lair && r == house.RoomAt(Pos.x, Pos.z)) return Has(Evidence.KillingCold) ? -4 : Math.Min(warm, 1);
+                if (r != Lair) return Math.Max(1, warm - 8 * Math.Min(1, Clock / 300));
+            }
+            if (r != Lair) return warm - (P.Dist(p, Pos) < 2 ? 3 : 0);
             return warm + ((Has(Evidence.KillingCold) ? -6f : 3f) - warm) * Math.Min(1, Clock / 70);
         }
         /// <summary>EMF 0..5. Five only ever shows for a ghost with Magnetic Surge.</summary>
@@ -131,7 +138,7 @@ namespace Phasmo.Core
 
         /// <summary>Smoke from the bundle: blinds a hunting ghost, or keeps a calm one quiet for 90 seconds.</summary>
         public bool Repel(P at) { if (P.Dist(at, Pos) > 6) return false; if (Mood == Mood.Hunting) Blind(Reach(CareerTool.Smoke)); else cooldown = Math.Max(cooldown, 90); Anger = Math.Max(0, Anger - 15); Emit(Act.Repelled, Pos); return true; }
-        public float HuntThreshold => Named && Is("Mourner") ? 100 : Math.Min(90, Type.HuntAt + Anger * .25f);
+        public float HuntThreshold => Named && Is("Mourner") ? 100 : Math.Min(90, Type.HuntAt + Anger * .25f + (RedSky ? 10 : 0));
         public static float TeamSanity(Senses s) { double sum = 0; int n = 0; foreach (var q in s.Souls) if (q.Alive) { sum += q.Sanity; n++; } return n == 0 ? 0 : (float)(sum / n); }
 
         public void Tick(float dt, Senses s)
@@ -141,7 +148,7 @@ namespace Phasmo.Core
             if (!s.Living.Any()) { Later(dt); if (Mood == Mood.Hunting && (modeTime -= dt) <= 0) EndHunt(s); return; }
             foreach (var q in s.Living) if (q.Inside)
             {
-                float rate = (q.RoomLit ? .02f : .11f) * Rules.DrainRate * DrainFactor; foreach (var c in s.Candles) if (P.Dist(c, q.At) < Reach(CareerTool.Candle)) { rate *= .4f; break; }
+                float rate = (q.RoomLit ? .02f : .11f) * Rules.DrainRate * DrainFactor * (RedSky ? 1.25f : 1); foreach (var c in s.Candles) if (P.Dist(c, q.At) < Reach(CareerTool.Candle)) { rate *= .4f; break; }
                 if (Mood == Mood.Showing && P.Dist(q.At, Pos) < 7) rate += 1.6f * Type.Drain; if (Mood == Mood.Hunting) rate += .3f; if (shaken.TryGetValue(q.Id, out var until) && Clock < until) rate *= 2; q.Sanity = Math.Max(0, q.Sanity - rate * dt);
             }
             Later(dt);
@@ -162,7 +169,7 @@ namespace Phasmo.Core
             nextWander -= dt; var team = TeamSanity(s); bool anyIn = s.Living.Any(q => q.Inside);
             if (Bidden(dt, s)) return;
             if (Omens(s, team)) return;
-            if (Is("Borrower") && Lure(dt, s)) return;
+            if (Is("Echo") && Lure(dt, s)) return;
             if (nextWander <= 0)
             {
                 nextWander = Rnd(8, 22); Go(Chance(78) ? InRoom(Lair) : InRoom(house.rooms[rng.Next(house.rooms.Length)]));
@@ -180,7 +187,7 @@ namespace Phasmo.Core
             Warn(WarnSeconds, s);
         }
 
-        /// <summary>The Borrower waits in a dark room and calls out with a teammate's stolen voice, again and again. Walk up to it alone and it strikes.</summary>
+        /// <summary>The Echo waits in a dark room and calls out with a teammate's stolen voice, again and again. Walk up to it alone and it strikes.</summary>
         bool Lure(float dt, Senses s)
         {
             nextLure -= dt;

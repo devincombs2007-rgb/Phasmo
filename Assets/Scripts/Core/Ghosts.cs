@@ -16,7 +16,7 @@ namespace Phasmo.Core
     public static class GhostBook
     {
         public static readonly string[] EvidenceNames = { "Magnetic Surge", "Killing Cold", "Spirit Voice", "Grave Script", "Handprints", "Drifting Lights" };
-        public static readonly string[] EvidenceHow = { "EMF reader hits 5", "Thermometer drops below freezing", "Answers the spirit radio, best in the dark", "Writes in the open book", "Glowing prints under the UV light", "Lights floating on the camcorder's night vision" };
+        public static readonly string[] EvidenceHow = { "EMF reader hits 5", "Thermometer drops below freezing; watch your breath", "Answers the spirit radio, best in the dark", "Writes in the open book", "Glowing prints under the UV light", "Lights floating on the camcorder's night vision" };
         static GhostType T(string n, Evidence a, Evidence b, Evidence c, string lore, string s, string w) => new GhostType { Name = n, Clues = new[] { a, b, c }, Lore = lore, Strength = s, Weakness = w };
         public static readonly GhostType[] All = Make();
         static GhostType[] Make()
@@ -33,7 +33,8 @@ namespace Phasmo.Core
                 T("Hollow Child", V, H, L, "It thinks this is hide and seek.", "Hunts early and remembers where you hid. Never hide twice.", "It hums before every hunt."),
                 T("Burned", S, K, V, "It still smells like the fire that took it.", "Every candle it blows out brings a hunt closer. Scorches walls. Crackles as it hunts.", "It won't start a hunt near a lit candle."),
                 T("Visitor", S, V, H, "It was never a person.", "Switches rooms, lies, and is suddenly elsewhere mid-hunt.", "It can't stand questions, so it shows itself more."),
-                T("Borrower", V, G, H, "If you hear your friend call you from a dark room, look behind you first. They may be standing there.", "Calls you in your friends' own voices, even while it hunts.", "It can only repeat. Never answer a voice you can't see.") };
+                T("Echo", V, G, H, "If you hear your friend call you from a dark room, look behind you first. They may be standing there.", "Calls you in your friends' own voices, even while it hunts.", "It can only repeat. Never answer a voice you can't see."),
+                T("Winter Widow", V, K, L, "She sat up for him the night of the big snow with the door wide open, and never got warm again.", "The cold walks with her. Whatever room she is in freezes, and the whole house loses its heat as the night goes on.", "Keep the power on. The warmth makes her slow.") };
             GhostType N(string n) => l.First(g => g.Name == n);
             N("Wailer").Drain = 2; N("Wailer").Activity = 1.25f;
             N("Coal Man").Speed = 1.35f; N("Coal Man").SightSpeed = 1.75f;
@@ -42,7 +43,7 @@ namespace Phasmo.Core
             N("Listener").Hear = 40; N("Listener").HuntAt = 55;
             N("Hollow Child").HuntAt = 65; N("Hollow Child").Speed = 1.6f; N("Visitor").Activity = 1.3f;
             N("Coal Man").DoorTime = 2.2f; N("Coal Man").Search = .55f; N("Mourner").DoorTime = 2; N("Crooked Man").DoorTime = 2.9f; N("Listener").Listens = 2.6f; N("Listener").Search = .25f;
-            N("Hollow Child").Search = .85f; N("Hollow Child").DoorTime = 1.4f; N("Visitor").DoorTime = .7f; N("Drowned").DoorTime = 1.8f;
+            N("Hollow Child").Search = .85f; N("Hollow Child").DoorTime = 1.4f; N("Visitor").DoorTime = .7f; N("Drowned").DoorTime = 1.8f; N("Winter Widow").Speed = 1.5f;
             return l.ToArray();
         }
         /// <summary>Which ghosts are still possible given what was found and ruled out.</summary>

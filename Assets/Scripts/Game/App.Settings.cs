@@ -40,7 +40,7 @@ namespace Phasmo
                 case 2:
                     Slider("Overall volume", s.Master, 0, 1, .1f, v => s.Master = v, Percent(s.Master));
                     Slider("Effects", s.Effects, 0, 1, .1f, v => s.Effects = v, Percent(s.Effects), "Footsteps, doors, the ghost, your tools and these menus.");
-                    Slider("Atmosphere", s.Ambience, 0, 1, .1f, v => s.Ambience = v, Percent(s.Ambience), "Wind, crickets and the sounds of an old house.");
+                    Slider("Atmosphere", s.Ambience, 0, 1, .1f, v => s.Ambience = v, Percent(s.Ambience), "Music, wind, crickets and the sounds of an old house.");
                     Slider("Other players", s.Voices, 0, 1, .1f, v => s.Voices = v, Percent(s.Voices));
                     Toggle("Characters talk", s.HisVoice, v => s.HisVoice = v, "Short spoken lines, yours and your crew's."); break;
                 case 3:

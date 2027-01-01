@@ -9,7 +9,7 @@ namespace Phasmo
     public static class Gfx
     {
         // Lights are in candela. The camera sits at a fixed night-time exposure, so these are chosen to look right at EV 0.
-        const float Pi = Mathf.PI; static Vignette vig; static FilmGrain grain; static ChromaticAberration chroma; static ColorAdjustments color; static LensDistortion lens; static Fog fog; static GlobalIllumination gi; static ScreenSpaceReflection ssr; static Texture2D beam; public static bool Best = true; public static float Brightness; static MotionBlur motion; static HDRISky night; /* set by the weather */ public static float Murk, Frost;
+        const float Pi = Mathf.PI; static Vignette vig; static FilmGrain grain; static ChromaticAberration chroma; static ColorAdjustments color; static LensDistortion lens; static Fog fog; static GlobalIllumination gi; static ScreenSpaceReflection ssr; static Texture2D beam; public static bool Best = true; public static float Brightness; static MotionBlur motion; static HDRISky night; static VisualEnvironment around; static GradientSky glow; static bool crimson; /* set by the weather */ public static float Murk, Frost;
         public static void Blur(bool on) { if (motion != null) motion.intensity.Override(on ? .28f : 0); }
 
         public static Light Lamp(GameObject g, LightType type, Color c, float power, float range, bool shadows, float size = .03f, float haze = 1)
@@ -48,7 +48,7 @@ namespace Phasmo
         {
             var v = new GameObject("Look").AddComponent<Volume>(); UnityEngine.Object.DontDestroyOnLoad(v.gameObject); v.isGlobal = true; v.priority = 10; var p = ScriptableObject.CreateInstance<VolumeProfile>(); v.sharedProfile = p; const int high = (int)ScalableSettingLevelParameter.Level.High;
             var ex = p.Add<Exposure>(); ex.mode.Override(ExposureMode.Fixed); ex.fixedExposure.Override(0);
-            var env = p.Add<VisualEnvironment>(); env.skyType.Override((int)SkyType.Gradient); env.skyAmbientMode.Override(SkyAmbientMode.Dynamic); var stars = Resources.Load<Cubemap>("Sky/night"); if (stars) { env.skyType.Override((int)SkyType.HDRI); var hd = night = p.Add<HDRISky>(); hd.hdriSky.Override(stars); hd.skyIntensityMode.Override(SkyIntensityMode.Multiplier); hd.multiplier.Override(.055f); hd.rotation.Override(140); } var sky = p.Add<GradientSky>(); sky.top.Override(new Color(.010f, .016f, .034f)); sky.middle.Override(new Color(.030f, .042f, .070f)); sky.bottom.Override(new Color(.004f, .005f, .007f)); sky.gradientDiffusion.Override(1.6f);
+            var env = around = p.Add<VisualEnvironment>(); env.skyType.Override((int)SkyType.Gradient); env.skyAmbientMode.Override(SkyAmbientMode.Dynamic); var stars = Resources.Load<Cubemap>("Sky/night"); if (stars) { env.skyType.Override((int)SkyType.HDRI); var hd = night = p.Add<HDRISky>(); hd.hdriSky.Override(stars); hd.skyIntensityMode.Override(SkyIntensityMode.Multiplier); hd.multiplier.Override(.055f); hd.rotation.Override(140); } var sky = glow = p.Add<GradientSky>(); sky.top.Override(new Color(.010f, .016f, .034f)); sky.middle.Override(new Color(.030f, .042f, .070f)); sky.bottom.Override(new Color(.004f, .005f, .007f)); sky.gradientDiffusion.Override(1.6f);
             fog = p.Add<Fog>(); fog.quality.Override(high); fog.enabled.Override(true); fog.meanFreePath.Override(34); fog.baseHeight.Override(0); fog.maximumHeight.Override(9); fog.enableVolumetricFog.Override(true); fog.albedo.Override(new Color(.80f, .86f, .95f)); fog.anisotropy.Override(.55f); fog.globalLightProbeDimmer.Override(.7f); fog.depthExtent.Override(28); fog.denoisingMode.Override(FogDenoisingMode.Gaussian);
             gi = p.Add<GlobalIllumination>(); gi.quality.Override(high); gi.enable.Override(true); gi.tracing.Override(RayCastingMode.RayMarching); ssr = p.Add<ScreenSpaceReflection>(); ssr.quality.Override(high); ssr.enabled.Override(true); ssr.usedAlgorithm.Override(ScreenSpaceReflectionAlgorithm.PBRAccumulation);
             var ao = p.Add<ScreenSpaceAmbientOcclusion>(); ao.quality.Override(high); ao.intensity.Override(1.5f); ao.radius.Override(1.1f); ao.directLightingStrength.Override(.25f); var cs = p.Add<ContactShadows>(); cs.quality.Override(high); cs.enable.Override(true); cs.length.Override(.12f); cs.maxDistance.Override(14); var sh = p.Add<HDShadowSettings>(); sh.maxShadowDistance.Override(42); sh.cascadeShadowSplitCount.Override(3);
@@ -58,6 +58,18 @@ namespace Phasmo
         /// <summary>Best keeps everything on at 1440p. Smoother drops bounced light and runs at 1080p.</summary>
         public static void Quality(bool best) { Best = best; PlayerPrefs.SetInt("best", best ? 1 : 0); gi.enable.Override(best); fog.quality.Override((int)(best ? ScalableSettingLevelParameter.Level.High : ScalableSettingLevelParameter.Level.Medium)); ssr.usedAlgorithm.Override(best ? ScreenSpaceReflectionAlgorithm.PBRAccumulation : ScreenSpaceReflectionAlgorithm.Approximation); Screen.SetResolution(best ? 2560 : 1920, best ? 1440 : 1080, true); }
 
+        /// <summary>A red night. "sky" is how far the sky itself has turned; "air" is how much of the moonlight and haze where you are has gone with it.</summary>
+        public static void RedSky(float air, float sky)
+        {
+            if (glow == null) return;
+            fog.albedo.Override(Color.Lerp(new Color(.80f, .86f, .95f), new Color(.95f, .36f, .30f), air));
+            if (RenderSettings.sun) RenderSettings.sun.color = Color.Lerp(new Color(.55f, .68f, 1), new Color(1, .16f, .10f), air);
+            bool on = sky > .5f; if (on == crimson) return; crimson = on;
+            glow.top.Override(on ? new Color(.050f, .002f, .002f) : new Color(.010f, .016f, .034f));
+            glow.middle.Override(on ? new Color(.170f, .012f, .006f) : new Color(.030f, .042f, .070f));
+            glow.bottom.Override(on ? new Color(.030f, .003f, .002f) : new Color(.004f, .005f, .007f));
+            if (night != null) around.skyType.Override((int)(on ? SkyType.Gradient : SkyType.HDRI));   // no stars through it
+        }
         /// <summary>Lightning lights the whole sky for a blink.</summary>
         public static void SkyFlash(float e) { if (night != null) night.multiplier.Override(.055f + e * .3f); }
 

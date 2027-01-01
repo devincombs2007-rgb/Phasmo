@@ -8,6 +8,9 @@ namespace Phasmo
     {
         Chatter talk = new Chatter(); Match job; bool power, hunting; float sanity, idle; int living;
 
+        /// <summary>The line being said on this console, so the music can get out of its way.</summary>
+        public static AudioSource Speaking;
+
         /// <summary>Says one recorded line, with its subtitle. Cutscenes pass loud so nothing holds it back.</summary>
         public static AudioSource Say(string id, float volume = .8f, bool loud = false)
         {
@@ -15,7 +18,7 @@ namespace Phasmo
             if (id == "radio") who = (who + 1) % Cast.Models.Length;   // whoever is calling on the radio, it isn't you
             if (id == null || !Prefs.S.HisVoice || !Art.Has(Cast.Clip(who, id))) return null;
             Mix.Warning = loud; var s = Art.Play(Cast.Clip(who, id), Vector3.zero, volume, 4, 1, true); Mix.Warning = false;
-            if (s != null) Captions.Log.Add("\"" + Chatter.Text(id) + "\"", "", true, s.clip.length + .8f);
+            if (s != null) { Speaking = s; Captions.Log.Add("\"" + Chatter.Text(id) + "\"", "", true, s.clip.length + .8f); }
             return s;
         }
 

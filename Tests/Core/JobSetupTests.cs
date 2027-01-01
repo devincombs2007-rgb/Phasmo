@@ -19,7 +19,8 @@ static class JobSetupTests
     static void Night(Action<bool, string> ok)
     {
         ok(Enumerable.Range(1, 200).All(s => JobSetup.Forecast(s) == JobSetup.Sky(s).Kind), "the forecast on the board is the night you get");
-        ok(Enumerable.Range(1, 200).Select(JobSetup.Forecast).Distinct().Count() == 6, "every kind of night comes up");
+        ok(Enumerable.Range(1, 200).Select(JobSetup.Forecast).Distinct().Count() == 7, "every kind of night comes up");
+        ok(Enumerable.Range(1, 400).Count(s => JobSetup.Forecast(s) == WeatherKind.RedSky) is > 20 and < 90, "a red sky is a rare night");
         ok(Enum.GetValues(typeof(WeatherKind)).Cast<WeatherKind>().All(k => JobSetup.Name(k).Length > 0), "every night has a name");
         ok(house.rooms.Where(r => !r.below).All(r => JobSetup.Roofed(r.CX, r.CZ)) && JobSetup.Roofed(7, -2) && JobSetup.Roofed(7, 13) && JobSetup.Roofed(-15.5f, 3.5f) && !JobSetup.Roofed(7, -8) && !JobSetup.Roofed(11.2f, -7.6f) && !JobSetup.Roofed(7.2f, 19.7f), "rain stays off the floors, porch and cellar lean-to, not the yard over the cellar");
         ok(JobSetup.Index(JobSetup.Terms(3)) == 3 && JobSetup.Terms(-4) == Difficulty.Presets[0] && JobSetup.Terms(99) == Difficulty.Presets[3], "difficulty slots are clamped");
@@ -39,7 +40,18 @@ static class JobSetupTests
         }
         var cold = new GhostBrain(house, nav, Rules.All[1], 9, GhostBook.All[0]) { OutdoorC = -8 };
         var other = house.rooms.First(r => r != cold.Lair);
-        ok(cold.Temperature(new P(40, 40), true) == -8 && cold.Temperature(new P(other.CX, other.CZ), false) >= 2, "a freeze chills the yard but never fakes a freezing room");
+        ok(cold.Temperature(new P(40, 40), true) == -8 && cold.Temperature(new P(other.CX, other.CZ), false) >= 1, "a freeze chills the yard but never fakes a freezing room");
+
+        // The Winter Widow carries the cold with her, and it only goes below zero when that clue is hers to give.
+        var widow = GhostBook.All.First(g => g.Name == "Winter Widow");
+        var w = new GhostBrain(house, nav, Rules.All[1], 9, widow); var hers = house.rooms.First(r => r != w.Lair); w.Pos = new P(hers.CX, hers.CZ);
+        var there = new P(hers.CX, hers.CZ); var far = house.rooms.First(r => r != hers && r != w.Lair); var away = new P(far.CX, far.CZ);
+        ok(w.Temperature(there, true) < 0, "the room the widow stands in freezes");
+        float early = w.Temperature(away, true); w.Clock = 600; float late = w.Temperature(away, true);
+        ok(late < early && late >= 1, "her house loses its heat as the night goes on, without faking a freezing room");
+
+        var calm = new GhostBrain(house, nav, Rules.All[1], 9, GhostBook.All[0]); var red = new GhostBrain(house, nav, Rules.All[1], 9, GhostBook.All[0]) { RedSky = true };
+        ok(red.HuntThreshold == calm.HuntThreshold + 10, "under a red sky they hunt sooner");
     }
 
     static void Keepsakes(Action<bool, string> ok)

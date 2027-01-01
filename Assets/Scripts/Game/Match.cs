@@ -61,7 +61,7 @@ namespace Phasmo
         }
         static void WriteMate(BinaryWriter w, Mate m) { w.Write((byte)m.Id); w.Write(m.Pos.x); w.Write(m.Pos.y); w.Write(m.Pos.z); w.Write(m.Yaw); w.Write(m.Pitch); w.Write(m.Noise); w.Write(m.Sanity); w.Write((byte)((m.Crouch ? 1 : 0) | (m.Run ? 2 : 0) | (m.Torch ? 4 : 0) | (m.Hidden ? 8 : 0))); w.Write((sbyte)m.Held); w.Write((byte)m.Look); }
 
-        // ---------- voice: 1 = walkie, 2 = dead, 4 = stolen by the Borrower ----------
+        // ---------- voice: 1 = walkie, 2 = dead, 4 = stolen by the Echo ----------
         public void SendVoice(byte[] frame, bool walkie, ushort seq) { var me = Me; if (me == null) return; byte f = (byte)((walkie ? 1 : 0) | (me.Alive ? 0 : 2)); if (Hosting) Voice(MeId, f, seq, me.Pos, frame); else Net.Send(VoicePacket(MeId, f, seq, me.Pos, frame), false); }
         static byte[] VoicePacket(int id, byte flags, ushort seq, Vector3 p, byte[] frame) => Pack(4, w => { w.Write((byte)id); w.Write(flags); w.Write(seq); w.Write(p.x); w.Write(p.y); w.Write(p.z); w.Write((ushort)frame.Length); w.Write(frame); });
         void Voice(int who, byte flags, ushort seq, Vector3 pos, byte[] frame)
@@ -71,7 +71,7 @@ namespace Phasmo
             {
                 // The host says who is dead, not the speaker, and once the job is over everyone can talk to everyone.
                 bool dead = Running && !Over && (flags & 4) == 0 && Mates.TryGetValue(who, out var m) && !m.Alive; flags = (byte)(dead ? flags | 2 : flags & ~2); if (Net != null) foreach (var o in Mates.Values) if (o.Id != who && o.Id != MeId && (!dead || !o.Alive)) Net.Send(VoicePacket(who, flags, seq, pos, frame), false, o.Id);
-                if (Running && !Over && !dead && (flags & 4) == 0 && Brain != null && Brain.Type.Name == "Borrower") { var pcm = VoiceCodec.Decode(frame); Stolen.Add(who, frame, VoiceCodec.Loudness(pcm, 0, pcm.Length), Time.unscaledTime); }
+                if (Running && !Over && !dead && (flags & 4) == 0 && Brain != null && Brain.Type.Name == "Echo") { var pcm = VoiceCodec.Decode(frame); Stolen.Add(who, frame, VoiceCodec.Loudness(pcm, 0, pcm.Length), Time.unscaledTime); }
             }
             if ((flags & 4) == 0 && who == MeId) return; if ((flags & 2) != 0 && Me != null && Me.Alive) return; VoiceChat.I.Hear(who, seq, frame, (flags & 4) != 0, (flags & 1) != 0, (flags & 2) != 0, pos);
         }
@@ -138,7 +138,7 @@ namespace Phasmo
             if (Hosting) { Net.SendLatest(0, Pack(2, w => { w.Write((byte)Mates.Count); foreach (var m in Mates.Values) WriteMate(w, m); })); if (Brain != null) Net.SendLatest(1, Pack(3, w => { w.Write(Brain.Pos.x); w.Write(Brain.Pos.z); w.Write(Brain.Yaw); w.Write(Brain.Moving); w.Write((byte)Brain.Mood); w.Write((byte)Array.IndexOf(World.I.House.rooms, Brain.Lair)); })); }
             else Net.SendLatest(0, Pack(2, w => { w.Write((byte)1); WriteMate(w, me); }));
         }
-        /// <summary>Streams a stolen voice clip from where the Borrower is waiting.</summary>
+        /// <summary>Streams a stolen voice clip from where the Echo is waiting.</summary>
         void PlayEcho()
         {
             if (echo == null) return; echoT -= Time.deltaTime; while (echo != null && echoT <= 0) { echoT += .04f; Voice(echoWho, echoFlags, echoSeq++, echoPos, echo[echoAt]); if (++echoAt >= echo.Length) echo = null; }
@@ -181,7 +181,7 @@ namespace Phasmo
                 case Msg.Bark: if (f.A != MeId && f.B >= 0 && f.B < Chatter.Lines.Length && Mates.TryGetValue(f.A, out var speaker) && speaker.View) speaker.View.Say(Chatter.Lines[f.B].id); break;
                 case Msg.Shot: ApplyShot(f); break; case Msg.Gadget: ApplyGadget(f); break;
                 case Msg.Item: { var i = Items[f.A]; bool was = i.On; int old = i.Holder; i.Holder = (f.B & 63) - 1; i.On = (f.B & 64) != 0; i.Spent = (f.B & 128) != 0; i.Pos = new Vector3(f.X, f.Y, f.Z); i.Yaw = f.W; i.View.Changed(old, was); break; }
-                case Msg.DoorSet: { var d = w.Doors[f.A]; if (d.Pivot == null) break; bool shut = f.X < .1f && d.Open > .1f; d.Open = f.X; d.Slam = f.B == 2 || shut && f.B == 1; if (f.W == 0) Art.Play(f.B == 2 || shut && f.B == 1 ? "slam" : shut ? "latch" : "creak", d.Pivot.position + Vector3.up, f.B == 0 ? .5f : .8f, 14, UnityEngine.Random.Range(.85f, 1.1f)); break; }
+                case Msg.DoorSet: { var d = w.Doors[f.A]; if (d.Pivot == null) break; bool shut = f.X < .1f && d.Open > .1f; d.Open = f.X; d.Told++; d.Slam = f.B == 2 || shut && f.B == 1; if (f.W == 0) Art.Play(f.B == 2 || shut && f.B == 1 ? "slam" : shut ? "latch" : "creak", d.Pivot.position + Vector3.up, f.B == 0 ? .5f : .8f, 14, UnityEngine.Random.Range(.85f, 1.1f)); break; }
                 case Msg.LightSet: { var l = w.Lights[f.A]; l.On = f.B != 0; if (f.W == 0) Art.Play("switch", l.Switch.position, .7f, 8); break; }
                 case Msg.Power: w.Power = f.A != 0; if (f.W == 0) Art.Play("breaker", new Vector3(w.House.fuseX, 1.5f, w.House.fuseZ), 1, 30); break;
                 case Msg.Hide: if (f.A >= 0 && f.A < w.Hides.Count) { w.Hides[f.A].Open = 1; Art.Play("creak", w.Hides[f.A].Inside + Vector3.up, .35f, 8, 1.3f); } break;

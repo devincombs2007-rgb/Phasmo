@@ -36,7 +36,7 @@ static class T
                 }
             }
             if (emf5 > 0) seen.Add(Evidence.Surge); if (frozen < 0) seen.Add(Evidence.KillingCold); if (g.Clues.Contains(Evidence.DriftingLights)) seen.Add(Evidence.DriftingLights);
-            Ok(seen.SetEquals(g.Clues), $"{g.Name} evidence: got {string.Join(",", seen)}"); Ok(!stuck, g.Name + " got stuck"); Ok(hunts > 0, g.Name + " never hunts"); Ok((lures > 0) == (g.Name == "Borrower"), g.Name + " lures " + lures);
+            Ok(seen.SetEquals(g.Clues), $"{g.Name} evidence: got {string.Join(",", seen)}"); Ok(!stuck, g.Name + " got stuck"); Ok(hunts > 0, g.Name + " never hunts"); Ok((lures > 0) == (g.Name == "Echo"), g.Name + " lures " + lures);
             Console.WriteLine($"  {g.Name,-13} hunts {hunts / 14.0:0.0}/match  kills {kills / 14.0:0.0}/match  lures {lures} traps {traps}");
         }
         // hiding quietly works

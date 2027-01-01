@@ -165,12 +165,12 @@ static class GhostAITests
             }
             ok(measured >= 3 && worst > 1.9f && most < 2.1f, $"after her cry sanity drains twice as fast ({measured} measured, {worst:0.00} to {most:0.00} times)");
         }
-        // ---- the Borrower ----
+        // ---- the Echo ----
         {
             int calls = 0, lures = 0; bool own = false;
             for (int seed = 0; seed < 20; seed++)
             {
-                var b = Make("Borrower", seed); var a = At(new P(9.3f, 4.15f), 0); a.Hidden = true; var c = At(new P(3, 8), 1); c.Hidden = true; var s = With(a, c); s.Voices = new List<int> { 0, 1 }; var saw = new List<Happening>(); ToHunt(b, s, saw); Play(b, s, 34, saw);
+                var b = Make("Echo", seed); var a = At(new P(9.3f, 4.15f), 0); a.Hidden = true; var c = At(new P(3, 8), 1); c.Hidden = true; var s = With(a, c); s.Voices = new List<int> { 0, 1 }; var saw = new List<Happening>(); ToHunt(b, s, saw); Play(b, s, 34, saw);
                 foreach (var e in saw) if (e.Act == Act.Lure && e.Word != "trap") { if (e.Word == "call") calls++; else lures++; own |= e.Voice == e.Target; }
             }
             ok(calls > 0 && lures > 0 && !own, $"it calls in a friend's voice ({lures} lures, {calls} calls mid-hunt)");

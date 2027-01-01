@@ -25,6 +25,7 @@ namespace Phasmo
             var front = s.w.House.windows.Where(q => q.axis == "x" && q.z < 1).OrderBy(q => Mathf.Abs(q.x - (2.9f + s.shift.x))).FirstOrDefault(); s.pane = new Vector3(front != null ? front.x : 2.9f + s.shift.x, 0, .45f);
             s.Title = match.Contract != null ? match.Contract.Place : s.w.Map.Name; s.Under = match.Terms.Name + ", " + JobSetup.Name(match.Sky).ToLowerInvariant();
             var van = s.w.Van.position + Vector3.up * 1.2f;
+            s.reel.At(0, () => Music.Play("mus_arrival", .25f, true));
             s.reel.At(0, () => s.Sound("engine", Vector3.zero, .55f, 9, .62f, true)).At(2.4f, () => s.Sound("engine", Vector3.zero, .4f, 9, .55f, true))
                 .At(2.3f, () => s.Sound("sting", Vector3.zero, .22f, 9, .7f, true))
                 .At(Drive + .3f, () => s.Line("arrive1")).At(Drive + House + .2f, () => s.Line("arrive2"))

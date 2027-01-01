@@ -108,7 +108,7 @@ namespace Phasmo.Core
                     return;
             }
 
-            float sp = view ? Type.SightSpeed + (Is("Crooked Man") ? 0 : seenFor * .05f) : Type.Speed; if (Is("Coal Man") && !s.PowerOn) sp *= 1.4f;
+            float sp = view ? Type.SightSpeed + (Is("Crooked Man") ? 0 : seenFor * .05f) : Type.Speed; if (Is("Coal Man") && !s.PowerOn) sp *= 1.4f; if (Is("Winter Widow") && s.PowerOn) sp *= .85f;
             if (Is("Drowned")) { var r = house.RoomAt(Pos.x, Pos.z)?.name; if (r != null && wet.Contains(r)) sp *= 1.5f; }
             if (Stalking == Stalk.Creeping) sp *= .6f;
             if (Blocked(s)) return;
@@ -237,8 +237,8 @@ namespace Phasmo.Core
                 blinkT = Rnd(9, 15); var to = InRoom(house.rooms[rng.Next(house.rooms.Length)]);
                 if (s.Living.All(q => !q.Inside || P.Dist(q.At, to) > 5 && !Nav.Sees(to, q.At, s.Closed) && !Nav.Sees(Pos, q.At, s.Closed))) { Pos = to; path.Clear(); step = 0; checking = -1; Stalking = Stalk.Searching; Emit(Act.Blink, Pos); }
             }
-            // The Borrower calls for you in a friend's voice. Answer and it knows where you are.
-            if (Is("Borrower") && !view && s.Voices.Count > 0 && (callT -= dt) <= 0)
+            // The Echo calls for you in a friend's voice. Answer and it knows where you are.
+            if (Is("Echo") && !view && s.Voices.Count > 0 && (callT -= dt) <= 0)
             {
                 callT = Rnd(8, 13); var near = s.Living.Where(q => q.Inside && P.Dist(q.At, Pos) < 9).OrderBy(q => P.Dist(q.At, Pos)).FirstOrDefault();
                 if (near != null) Emit(Act.Lure, Pos, "call", false, near.Id, VoiceFor(s, near));

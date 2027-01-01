@@ -37,6 +37,7 @@ namespace Phasmo
             s.figure = s.Figure(GhostView.Model); s.door = s.Glow(LightType.Point, new Color(.7f, .8f, 1), .45f, 3.2f);
             s.Title = leftBehind ? "They left without you." : lost == 0 ? "Back to town." : lost == 1 ? "One seat is empty." : "Not everyone made it back.";
             s.FrontDoor(.95f, true);
+            s.reel.At(0, () => Music.Play("mus_end_home", .4f));
             s.reel.At(0, () => s.Sound("engine", Vector3.zero, .55f, 9, .6f, true)).At(1.9f, () => s.Sound("engine", Vector3.zero, leftBehind ? .25f : .4f, 9, .7f, true));
             if (leftBehind)
             {
@@ -114,7 +115,8 @@ namespace Phasmo
             var hall = string.IsNullOrEmpty(s.w.House.hallRoom) ? "Hallway" : s.w.House.hallRoom; if (s.w.House.hallCam > 0) s.deep = s.w.House.hallCam / 9.9f;
             for (int i = 0; i < s.w.Lights.Count; i++) if (s.w.Lights[i].Def.room == hall) s.hallLamp = i;
             var fuse = new Vector3(s.w.House.fuseX, 1.5f, s.w.House.fuseZ);
-            s.reel.At(0, () => s.Sound("static", Vector3.zero, .4f, 9, 1, true))
+            s.reel.At(0, () => Music.Play("mus_end_lost", .35f))
+                .At(0, () => s.Sound("static", Vector3.zero, .4f, 9, 1, true))
                 .At(.7f, () => { if (Prefs.S.HisVoice) s.Line("radio"); else Captions.Log.Add("Radio: \"...you there? Pick up.\"", "", true, 2.2f); })
                 .At(Truck, () => { s.Hallway(); s.Sound("ghoststep0", Vector3.zero, .7f, 9, .7f, true); })
                 .At(Truck + 1.1f, () => { s.Sound("breaker", Vector3.zero, .8f, 9, 1, true); s.Sound("ghoststep1", Vector3.zero, .8f, 9, .7f, true); })

@@ -41,13 +41,13 @@ static class EvidenceTests
 
     static void Wards(Action<bool, string> ok, House house, NavGrid nav)
     {
-        // The Borrower's trap is a hunt like any other: a ward beside its bait stops it.
+        // The Echo's trap is a hunt like any other: a ward beside its bait stops it.
         foreach (bool ward in new[] { false, true })
         {
             int traps = 0, hunts = 0;
             for (int seed = 0; seed < 40; seed++)
             {
-                var b = new GhostBrain(house, nav, Rules.All[1], seed, GhostBook.All.First(g => g.Name == "Borrower"));
+                var b = new GhostBrain(house, nav, Rules.All[1], seed, GhostBook.All.First(g => g.Name == "Echo"));
                 var me = new Soul { Id = 0, At = new P(7, 2), Inside = true }; var s = new Senses { Voices = new List<int> { 0 }, Closed = d => false, Lit = r => false }; s.Souls.Add(me);
                 bool sprung = false; P bait = me.At; bool called = false;
                 for (float t = 0; t < 400 && !sprung; t += .2f)
@@ -59,7 +59,7 @@ static class EvidenceTests
                 }
                 if (sprung) traps++;
             }
-            ok(traps > 0 && hunts == (ward ? 0 : traps), $"{(ward ? "a ward stops" : "without a ward there is")} the Borrower's trap ({hunts} hunts from {traps} traps)");
+            ok(traps > 0 && hunts == (ward ? 0 : traps), $"{(ward ? "a ward stops" : "without a ward there is")} the Echo's trap ({hunts} hunts from {traps} traps)");
         }
     }
 

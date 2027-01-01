@@ -35,7 +35,6 @@ namespace Phasmo
             if (match.Hosting && h.Postings.Count > 0) { var sheet = h.Postings[Mathf.Clamp(match.Posting, 0, h.Postings.Count - 1)]; match.NextSeed = sheet.NightSeed; match.NextMap = sheet.Map; }
             h.Free = den == Den.Walk && card == null && confirm == null && keys == null && panel == Panel.None && freed != Time.frameCount;
             Cursor.lockState = den == Den.Crew || keys != null || panel != Panel.None ? CursorLockMode.None : CursorLockMode.Locked;
-            drone.volume = Mathf.Min(drone.volume, .1f * Prefs.S.Ambience);
         }
         void OpenHideout()
         {

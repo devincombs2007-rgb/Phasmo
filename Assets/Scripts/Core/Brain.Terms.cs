@@ -10,6 +10,9 @@ namespace Phasmo.Core
         public float WarnSeconds = 4, SpeedScale = 1;
         /// <summary>The cold outside tonight. The host and every client set it from the weather.</summary>
         public float OutdoorC = 3;
+        /// <summary>A red sky: they are up and about more, hunt sooner, and it wears on you faster.</summary>
+        public bool RedSky;
+        float Stir => RedSky ? 1.5f : 1;
         readonly HashSet<Evidence> withheld = new HashSet<Evidence>();
         int[] kit;
         float Reach(CareerTool tool) => JobSetup.Reach(kit, tool);
@@ -22,8 +25,9 @@ namespace Phasmo.Core
         public void Equip(int[] tiers) => kit = tiers;
         /// <summary>The ghost as this job will show it: only the signs it isn't holding back.</summary>
         public GhostType Shown => new GhostType { Name = Type.Name, Clues = Type.Clues.Where(Has).ToArray() };
-        /// <summary>Rooms run colder on a freezing night, but never below zero by the weather alone.</summary>
-        float Warmth(bool power) => Math.Max(2, (power ? 17 : 9) + Math.Min(0, OutdoorC - 8) * .3f);
+        /// <summary>Rooms run colder on a freezing night, but never below zero by the weather alone. In a hard freeze
+        /// everywhere hovers just above it, so a real freezing room is much harder to pick out.</summary>
+        float Warmth(bool power) => OutdoorC <= -4 ? (power ? 6 : 1.5f) : Math.Max(2, (power ? 17 : 9) + Math.Min(0, OutdoorC - 8) * .3f);
 
         // ---------- keepsakes ----------
         float drainHeld, drainDoubled, hushed, carried, summoned, following, refollow;

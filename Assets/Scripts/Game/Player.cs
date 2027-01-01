@@ -31,7 +31,7 @@ namespace Phasmo
         {
             var p = I = new GameObject("Player").AddComponent<Player>(); p.body = p.gameObject.AddComponent<CharacterController>(); p.body.height = 1.7f; p.body.radius = .2f; p.body.center = new Vector3(0, .87f, 0); p.body.stepOffset = .32f; p.body.skinWidth = .02f;
             p.Cam = App.I.Cam; p.Cam.transform.SetParent(p.transform, false); p.hand = new GameObject("hand").transform; p.hand.SetParent(p.Cam.transform, false);
-            var t = new GameObject("torch"); t.transform.SetParent(p.Cam.transform, false); t.transform.localPosition = new Vector3(.17f, -.15f, .1f); p.Torch = Gfx.Torch(t, 34); p.NewGlove(); var hl = new GameObject("hand light"); hl.transform.SetParent(p.Cam.transform, false); hl.transform.localPosition = new Vector3(-.05f, .16f, .12f); Gfx.HandLight(hl); return p;
+            var t = new GameObject("torch"); t.transform.SetParent(p.Cam.transform, false); t.transform.localPosition = new Vector3(.17f, -.15f, .1f); p.Torch = Gfx.Torch(t, 34); p.NewGlove(); var hl = new GameObject("hand light"); hl.transform.SetParent(p.Cam.transform, false); hl.transform.localPosition = new Vector3(-.05f, .16f, .12f); Gfx.HandLight(hl); Breath.Give(p.gameObject, null); return p;
         }
         public void Place(Vector3 at, float yaw) { body.enabled = false; transform.position = at; transform.rotation = Quaternion.Euler(0, yaw, 0); body.enabled = true; pitch = 0; Hiding = -1; Held = wanted = -1; Dead = false; crouch = false; TorchOn = true; stamina = 5; Shake = 0; go = Vector3.zero; running = false; }
         /// <summary>Out of the job: nothing in your hand and no beam over the menus.</summary>
@@ -231,6 +231,12 @@ p = new Vector3(.16f, -.14f, .42f); r = Quaternion.identity; switch (it.Kind) { 
             text.text = !it.On ? "" : wild ? "- - -\nNO SIGNAL" : said ? blank ? "" : answer : askT > 1.1f ? "LISTENING\n" + "......".Substring(0, dots) : askT > 0 ? "NO ANSWER" : "SCAN  " + (87.5f + Mathf.Repeat(sweep * .39f, 20)).ToString("0.0") + "\n" + "|||||||||||||".Substring(0, 1 + Mathf.Clamp((int)(Mathf.PerlinNoise(sweep * .75f, 2) * 12), 0, 12));
             text.color = said ? new Color(1, .35f, .25f) : new Color(.55f, 1, .62f);
         }
+        /// <summary>The needle wanders, and in a hard freeze it wanders a lot. It never shows a minus for air that is not below zero.</summary>
+        static float Sensed(float true_, float outdoor)
+        {
+            float shake = Mathf.Sin(Time.time * .7f) * .5f; if (outdoor <= -4) shake += (Mathf.PerlinNoise(Time.time * .9f, .3f) - .5f) * 2.6f;
+            return true_ >= 0 ? Mathf.Max(.1f, true_ + shake) : true_ + Mathf.Min(shake, -true_ * .5f);
+        }
         void Update()
         {
             var m = Match.I; if (m == null || !m.Running || m.Ghost == null) return; float dt = Time.deltaTime; if (m.Over) { if (loop && loop.isPlaying) loop.Stop(); return; }   // the job is done: no static or beeping over the results
@@ -242,7 +248,7 @@ p = new Vector3(.16f, -.14f, .42f); r = Quaternion.identity; switch (it.Kind) { 
             switch (it.Kind)
             {
                 case Gear.Emf: int e = it.On ? wild ? 1 + Mathf.Clamp((int)(Mathf.PerlinNoise(Time.time * 7, it.Id + .5f) * 4), 0, 3) : g.Emf(here) : 0; EmfNow = e; Readout = it.On ? EmfText[Mathf.Clamp(e, 0, 5)] : null; Alarm = e == 5; for (int k = 0; k < 5; k++) leds[k].SetActive(k < e); swing = Mathf.Lerp(swing, it.On ? e * 18 - 45 + Mathf.PerlinNoise(Time.time * 9, it.Id) * 5 : -52, dt * 9); needle.localRotation = Quaternion.Euler(0, swing, 0); beepT -= dt; if (e > 1 && beepT <= 0) { beepT = .62f - e * .1f; Art.Play("beep" + e, here, .45f, 7); } break;
-                case Gear.Thermometer: if (it.On) TempNow = Mathf.Lerp(TempNow, g.Temperature(here) + Mathf.Sin(Time.time * .7f) * .5f, dt * m.Reach(CareerTool.Thermometer)); Degrees(wild); break;
+                case Gear.Thermometer: if (it.On) TempNow = Mathf.Lerp(TempNow, Sensed(g.Temperature(here), m.OutdoorC), dt * m.Reach(CareerTool.Thermometer)); Degrees(wild); break;
                 case Gear.Radio: answerT -= dt; askT -= dt; RadioScreen(wild); if (loop) loop.volume = (wild ? .55f : answerT > 0 ? .12f : askT > 1.1f ? .5f : .3f) * Mix.Gain(Cue.Tool); break;
                 case Gear.Candle: if (it.On) { float f = Mathf.PerlinNoise(Time.time * 6, it.Id); Gfx.Power(glow, 1.25f + f * .8f - (wild ? .8f : 0)); flame.transform.localScale = new Vector3(.009f, .026f + f * .012f, .009f); } break;
                 case Gear.Smoke: if (puff > 0 && (puff -= dt) <= 0) smoke.Stop(); break;
@@ -270,7 +276,7 @@ p = new Vector3(.16f, -.14f, .42f); r = Quaternion.identity; switch (it.Kind) { 
             Captions.Log.Add(m.Name + ": \"" + Chatter.Text(id) + "\"", "", true, s.clip.length + .8f);
         }
         Mate m; Puppet pup; Light torch; public Transform Hand => pup.Hand; Vector3 vel, last; float step;
-        public static MateView Create(Mate m) { var p = Art.MakePuppet(Cast.Models[Cast.Clamp(m.Look)]); var v = p.gameObject.AddComponent<MateView>(); v.Look = m.Look; Mouth.Give(p, m); v.useGUILayout = false; v.m = m; v.pup = p; p.transform.position = v.last = m.Pos; var t = new GameObject("torch"); t.transform.SetParent(p.transform, false); v.torch = Gfx.Torch(t, 26); var c = p.gameObject.AddComponent<CapsuleCollider>(); c.isTrigger = true; c.height = 1.75f; c.center = Vector3.up * .9f; c.radius = .25f; return v; }
+        public static MateView Create(Mate m) { var p = Art.MakePuppet(Cast.Models[Cast.Clamp(m.Look)]); var v = p.gameObject.AddComponent<MateView>(); v.Look = m.Look; Mouth.Give(p, m); Breath.Give(p.gameObject, m); v.useGUILayout = false; v.m = m; v.pup = p; p.transform.position = v.last = m.Pos; var t = new GameObject("torch"); t.transform.SetParent(p.transform, false); v.torch = Gfx.Torch(t, 26); var c = p.gameObject.AddComponent<CapsuleCollider>(); c.isTrigger = true; c.height = 1.75f; c.center = Vector3.up * .9f; c.radius = .25f; return v; }
         /// <summary>They went down here. The body shows even if they were hiding, and stays put.</summary>
         public void Fall(Vector3 at) { transform.position = last = at; pup.Skin.enabled = true; torch.enabled = false; }
         /// <summary>The gamertag over a friend's head. Walls hide it, and so do closets and death.</summary>

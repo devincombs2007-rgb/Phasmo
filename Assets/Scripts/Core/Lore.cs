@@ -319,7 +319,7 @@ namespace Phasmo.Core
                         "Deputy withdraws sketch after a second interview at the same address.",
                         "Strange figure appears during questions at farm. No two witnesses agree on its age."
                     }),
-                "Borrower" => (
+                "Echo" => (
                     new[]
                     {
                         "Dispatch here. I'm still in town, whatever you heard from that kitchen.",
@@ -343,6 +343,31 @@ namespace Phasmo.Core
                         "Two brothers hear each other calling from the barn while mending fence together.",
                         "Deputy hears his radio check repeated word for word from a dark bedroom.",
                         "Search crew ordered to stay in pairs after false cries for help split the line."
+                    }),
+                "Winter Widow" => (
+                    new[]
+                    {
+                        "County dispatch. Furnace is running flat out and the caller can't feel her hands.",
+                        "It's dispatch. She says there's frost on the inside of the window, just the one.",
+                        "Dispatch here. I can hear his teeth knocking, and it's sixty degrees out there."
+                    },
+                    new[]
+                    {
+                        "The winter of the big snow, one lamp stayed lit in this window nine nights running.",
+                        "The tenants fed a whole woodlot to the stove in one season and slept in their coats.",
+                        "The family took to sleeping all in one room, whichever one the dog would lie in."
+                    },
+                    new[]
+                    {
+                        "I can see my breath by the stove. The stove is lit. I can see it lit.",
+                        "The water froze in the glass by the bed. Something small and pale hung over it.",
+                        "Cold went past me in the hall like a skirt. The next room was worse."
+                    },
+                    new[]
+                    {
+                        "Deputies report a farmhouse colder inside than out in the middle of August.",
+                        "Gas company finds no fault after tenant's third complaint of frozen bedrooms.",
+                        "Neighbours describe a light moving room to room and frost following it."
                     }),
                 // Keep new or unknown types playable without planting the wrong clue.
                 _ => (

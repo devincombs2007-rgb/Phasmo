@@ -32,7 +32,7 @@ namespace Phasmo.Core
         public static float Loudness(float[] a, int at, int n) { double s = 0; for (int i = 0; i < n; i++) s += a[at + i] * a[at + i]; return (float)Math.Sqrt(s / Math.Max(1, n)); }
     }
 
-    /// <summary>What the Borrower steals: short bits of real speech from this match only. Lives in memory on the host, is never saved, and is wiped when the match ends.</summary>
+    /// <summary>What the Echo steals: short bits of real speech from this match only. Lives in memory on the host, is never saved, and is wiped when the match ends.</summary>
     public class VoiceMemory
     {
         const int MaxPerPlayer = 14, MinFrames = 12, MaxFrames = 90, Quiet = 9;          // half a second to 3.6 seconds, ended by a pause

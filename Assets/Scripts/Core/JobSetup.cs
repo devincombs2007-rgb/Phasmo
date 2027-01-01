@@ -23,7 +23,7 @@ namespace Phasmo.Core
         public static string Name(WeatherKind kind) => kind switch
         {
             WeatherKind.Fog => "Fog", WeatherKind.Rain => "Rain", WeatherKind.Thunderstorm => "Thunderstorm",
-            WeatherKind.HardFreeze => "Hard freeze", WeatherKind.Wind => "High wind", _ => "Clear"
+            WeatherKind.HardFreeze => "Snow, hard freeze", WeatherKind.Wind => "High wind", WeatherKind.RedSky => "Red sky", _ => "Clear"
         };
 
         /// <summary>Ground covered by a roof: the house, its porch and the barn. No rain falls here.</summary>

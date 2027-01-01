@@ -50,7 +50,7 @@ namespace Phasmo.Core
         void Obliged(string said, Soul me, Senses s)
         {
             if (me == null || !me.Alive || !me.Inside || me.Hidden || Hushed || held != null || Mood != Mood.Haunting || Clock < askedNext || Clock < Rules.Grace * .5f) return;
-            if (lureLife > 0 || later.Exists(l => l.e.Act == Act.Lure) || P.Dist(me.At, Pos) > 9 && !Is("Listener")) return;   // a Borrower already has its own answer
+            if (lureLife > 0 || later.Exists(l => l.e.Act == Act.Lure) || P.Dist(me.At, Pos) > 9 && !Is("Listener")) return;   // an Echo already has its own answer
             var words = " " + Speech.Clean(said) + " ";
             bool behind = words.Contains(" behind me ") || words.Contains(" behind us "),
                  close = words.Contains(" near me ") || words.Contains(" close to me ") || words.Contains(" next to me ") || words.Contains(" are you close ") || words.Contains(" standing by me ");

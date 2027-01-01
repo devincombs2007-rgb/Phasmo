@@ -3,7 +3,7 @@ using System;
 namespace Phasmo.Core
 {
     /// <summary>The dominant outdoor conditions at the farmhouse.</summary>
-    public enum WeatherKind { Clear, Fog, Rain, Thunderstorm, HardFreeze, Wind }
+    public enum WeatherKind { Clear, Fog, Rain, Thunderstorm, HardFreeze, Wind, RedSky }
 
     /// <summary>Seeded night weather with slow fronts and single-tick lightning cues.</summary>
     public sealed class Weather
@@ -32,8 +32,9 @@ namespace Phasmo.Core
         public Weather(Random random, WeatherKind? start = null)
         {
             rng = random ?? throw new ArgumentNullException(nameof(random));
-            var kind = start ?? (WeatherKind)rng.Next((int)WeatherKind.Wind + 1);
-            previous = incoming = (uint)kind <= (uint)WeatherKind.Wind ? kind : WeatherKind.Clear;
+            // About one night in eight the sky comes up red, and it stays that way until morning.
+            var kind = start ?? (rng.Next(8) == 0 ? WeatherKind.RedSky : (WeatherKind)rng.Next((int)WeatherKind.Wind + 1));
+            previous = incoming = (uint)kind <= (uint)WeatherKind.RedSky ? kind : WeatherKind.Clear;
             age = Blend;
             duration = Blend + rng.Next(75, 151);
             flashIn = rng.Next(8, 25);
@@ -49,6 +50,7 @@ namespace Phasmo.Core
                 WeatherKind.Thunderstorm => (1,    .80f, .41f,  9, 12),
                 WeatherKind.HardFreeze   => (0,    .17f, .13f, -8,  3),
                 WeatherKind.Wind         => (0,    .95f, .04f,  4,  6),
+                WeatherKind.RedSky       => (0,    .35f, .22f,  2,  6),
                 _                        => (0,    .10f, 0,     8,  0)
             };
 
@@ -56,6 +58,7 @@ namespace Phasmo.Core
         WeatherKind Next(WeatherKind kind)
         {
             int pick = rng.Next(3);
+            if (kind == WeatherKind.RedSky) return WeatherKind.RedSky;
             switch (kind)
             {
                 case WeatherKind.Clear:

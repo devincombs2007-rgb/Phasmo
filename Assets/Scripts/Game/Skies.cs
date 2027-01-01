@@ -7,14 +7,14 @@ namespace Phasmo
     /// <summary>What you see and hear of the weather: rain, snow, wind, murk and lightning.</summary>
     public class Skies : MonoBehaviour
     {
-        const int Drops = 1800, Flakes = 600; const float Span = 9, Top = 7, Ground = -.42f, Moonlight = .24f;
-        Match m; float rain, wind, fog, chill, flash = 9, blown; readonly List<(float at, float delay)> thunder = new List<(float, float)>();
+        const int Drops = 1800, Flakes = 1600; const float Span = 9, Top = 7, Ground = -.42f, Moonlight = .24f;
+        Match m; float rain, wind, fog, chill, red, flash = 9, blown; readonly List<(float at, float delay)> thunder = new List<(float, float)>();
         Streaks drops, flakes; AudioSource open, roof;
 
         public static Skies Create(Match m)
         {
             var g = new GameObject("weather"); g.transform.SetParent(World.I.transform, false); var s = g.AddComponent<Skies>(); s.m = m;
-            s.rain = m.Rain; s.wind = m.Gale; s.fog = m.Fog; s.chill = Chill(m.OutdoorC);
+            s.rain = m.Rain; s.wind = m.Gale; s.fog = m.Fog; s.chill = Chill(m.OutdoorC); s.red = m.Sky == WeatherKind.RedSky ? 1 : 0;
             s.drops = Streaks.Create(g.transform, "rain", Drops, new Color(.17f, .20f, .26f, .42f)); s.flakes = Streaks.Create(g.transform, "snow", Flakes, new Color(.34f, .37f, .42f, .75f));
             s.open = Art.Loop(g, "amb_rain", 0, true); s.roof = Art.Loop(g, "amb_rainroof", 0, true); s.open.Play(); s.roof.Play();
             return s;
@@ -26,7 +26,7 @@ namespace Phasmo
 
         void OnDestroy()
         {
-            Gfx.Murk = Gfx.Frost = 0; Gfx.SkyFlash(0); drops?.Free(); flakes?.Free();
+            Gfx.Murk = Gfx.Frost = 0; Gfx.SkyFlash(0); Gfx.RedSky(0, 0); drops?.Free(); flakes?.Free();
             var w = World.I; if (w != null) { w.Gale = 0; w.Chirp = 1; if (RenderSettings.sun) Gfx.Power(RenderSettings.sun, Moonlight); }
         }
 
@@ -45,7 +45,8 @@ namespace Phasmo
             var push = new Vector3(1, 0, .45f) * (wind * 4.5f); blown += wind * 4.5f * dt;
             var right = cam.transform.right; right.y = 0; right = right.sqrMagnitude > .001f ? right.normalized : Vector3.right;
             drops.Draw(w, eye, right, (int)(Drops * rain), 8.5f, push, blown, .0022f, .26f, 0, 1 + bright * 3);
-            flakes.Draw(w, eye, right, (int)(Flakes * chill), .8f, push * .4f, blown * .4f, .006f, .012f, .35f, 1 + bright * 2);
+            flakes.Draw(w, eye, right, (int)(Flakes * chill), .8f, push * .4f, blown * .4f, .008f, .016f, .35f, 1 + bright * 2);
+            red = Mathf.MoveTowards(red, m.Sky == WeatherKind.RedSky ? 1 : 0, dt * .4f); Gfx.RedSky(inside ? red * .35f : red, red);
         }
 
         float Lightning(float dt)

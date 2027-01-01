@@ -28,7 +28,7 @@ namespace Phasmo.Core
 
         void Pace(float dt, Senses s, float team)
         {
-            float heat = Math.Max(.4f, Type.Activity * (1 + Anger / 80) * (1.4f - team / 200)), rush = (float)Math.Sqrt(heat) * (1 + .2f * Escalation(team));
+            float heat = Math.Max(.4f, Type.Activity * Stir * (1 + Anger / 80) * (1.4f - team / 200)), rush = (float)Math.Sqrt(heat) * (1 + .2f * Escalation(team));
             beatT -= dt; nextAct -= dt;
             if (beatT <= 0)
             {

@@ -54,16 +54,16 @@ namespace Phasmo.Core
             if (taunt && !provoked) { provoked = true; modeTime += 6; }   // and it stays longer, once
         }
 
-        /// <summary>Ask a Borrower where it is and a friend may answer instead, from behind you.</summary>
+        /// <summary>Ask an Echo where it is and a friend may answer instead, from behind you.</summary>
         bool Mimic(Heard h, Soul me, Senses s)
         {
-            if (!Is("Borrower") || s.Voices.Count == 0 || lureLife > 0 || Clock < borrowAt || Clock < Rules.Grace * .5f) return false;
+            if (!Is("Echo") || s.Voices.Count == 0 || lureLife > 0 || Clock < borrowAt || Clock < Rules.Grace * .5f) return false;
             if (h.Intent != Intent.WhereAreYou && h.Intent != Intent.AreYouHere || !Chance(55)) return false;
             if (!InView(s, me, 2.5f, 6, 40, out var p, 180)) return false;
             borrowAt = Clock + 40; Soon(.6f, Act.Lure, p, null, me.Id, false, VoiceFor(s, me)); return true;
         }
 
-        /// <summary>A crew that never speaks gives a Borrower no voice to use, so it walks like one of you instead.</summary>
+        /// <summary>A crew that never speaks gives an Echo no voice to use, so it walks like one of you instead.</summary>
         void Boots(Senses s)
         {
             if (Clock < Rules.Grace * .5f) return; var t = Victim(s);
@@ -76,8 +76,8 @@ namespace Phasmo.Core
         void Fell(Soul q)
         {
             fallen++;
-            // A Borrower keeps what it takes. A few seconds later, you hear them again from where they lie.
-            if (Is("Borrower") && voices.Contains(q.Id)) Soon(3.5f, Act.Lure, q.At, "last", -1, false, q.Id);
+            // An Echo keeps what it takes. A few seconds later, you hear them again from where they lie.
+            if (Is("Echo") && voices.Contains(q.Id)) Soon(3.5f, Act.Lure, q.At, "last", -1, false, q.Id);
         }
 
         /// <summary>After a hunt the house holds still for a good while, longer if it got somebody. Then it starts again.</summary>

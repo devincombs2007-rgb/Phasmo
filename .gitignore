@@ -28,3 +28,4 @@ Tools/anim/__pycache__/
 # the cellar's chalk, made by Tools/blender/chalk.py
 !Assets/Resources/Textures/dc_chalk*.png
 !Assets/Resources/Textures/dc_sigil*.png
+__pycache__/

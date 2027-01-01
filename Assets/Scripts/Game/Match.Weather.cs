@@ -14,10 +14,11 @@ namespace Phasmo
         {
             var first = JobSetup.Sky(seed); weather = Hosting ? first : null; skyT = 0;
             TakeSky(first.Kind, first.Rain, first.Wind, first.Fog, first.OutdoorC); skies = Skies.Create(this);
+            if (Sky == WeatherKind.RedSky) Toast("The sky came up red. Whatever is in there is wide awake tonight.");
         }
         void TakeSky(WeatherKind kind, float rain, float wind, float fog, float outdoor)
         {
-            Sky = kind; Rain = rain; Gale = wind; Fog = fog; OutdoorC = outdoor; if (Known != null) Known.OutdoorC = outdoor;
+            Sky = kind; Rain = rain; Gale = wind; Fog = fog; OutdoorC = outdoor; if (Known != null) { Known.OutdoorC = outdoor; Known.RedSky = kind == WeatherKind.RedSky; }
         }
         Fx SkyFx() => new Fx { K = Msg.Sky, A = (int)weather.Kind, X = weather.Rain, Y = weather.Wind, Z = weather.Fog, W = weather.OutdoorC };
 
