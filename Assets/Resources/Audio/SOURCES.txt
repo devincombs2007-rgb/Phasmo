@@ -109,8 +109,6 @@ court_board0: Kenney, https://kenney.nl (CC0, via npm game-sound-effects 0.2.6) 
 court_board1: Kenney, https://kenney.nl (CC0, via npm game-sound-effects 0.2.6) (impact-sounds/impactPlank_medium_004.mp3)
 court_drop: Kenney, https://kenney.nl (CC0, via npm game-sound-effects 0.2.6) (rpg-audio/cloth1.mp3)
 
-vo_<line>.wav (the older man)  Spoken lines recorded with the Kokoro-82M text-to-speech model (Apache-2.0, hexgrad/Kokoro-82M; ONNX files from thewh1teagle/kokoro-onnx),
-          voices am_michael (the investigator) and am_eric (the radio). AI-generated; made by Tools/voice/make_voice.py.
-
-Character lines (vo_2_*, vo_3_*, vo_4_*): generated with ElevenLabs (model eleven_v4) on the owner's own paid account,
-voices "Lucia" (2), "Arthur" (3) and "Kleo" (4) from its voice library. Cut into lines by Tools/voice/split_takes.py.
+vo_*.wav  Character lines, generated with ElevenLabs (model eleven_v4) on the owner's own paid account, voices from its
+          voice library: "Richard Hall" (vo_<line>), "Lucia" (vo_2_), "Arthur" (vo_3_) and "Kleo" (vo_4_).
+          AI-generated; cut into lines by Tools/voice/split_takes.py.

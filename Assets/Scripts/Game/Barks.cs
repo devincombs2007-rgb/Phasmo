@@ -11,8 +11,10 @@ namespace Phasmo
         /// <summary>Says one recorded line, with its subtitle. Cutscenes pass loud so nothing holds it back.</summary>
         public static AudioSource Say(string id, float volume = .8f, bool loud = false)
         {
-            if (id == null || !Prefs.S.HisVoice || !Art.Has(Cast.Clip(Prefs.S.Character, id))) return null;
-            Mix.Warning = loud; var s = Art.Play(Cast.Clip(Prefs.S.Character, id), Vector3.zero, volume, 4, 1, true); Mix.Warning = false;
+            int who = Cast.Clamp(Prefs.S.Character);
+            if (id == "radio") who = (who + 1) % Cast.Models.Length;   // whoever is calling on the radio, it isn't you
+            if (id == null || !Prefs.S.HisVoice || !Art.Has(Cast.Clip(who, id))) return null;
+            Mix.Warning = loud; var s = Art.Play(Cast.Clip(who, id), Vector3.zero, volume, 4, 1, true); Mix.Warning = false;
             if (s != null) Captions.Log.Add("\"" + Chatter.Text(id) + "\"", "", true, s.clip.length + .8f);
             return s;
         }

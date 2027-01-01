@@ -57,7 +57,11 @@ for (name, line), (i, j) in zip(lines, spans):
     a = cut(i, j).copy()
     a *= min(0.89 / max(1e-6, np.abs(a).max()), 0.11 / max(1e-6, np.sqrt(np.mean(a[np.abs(a) > 0.01] ** 2))))   # same loudness for everyone
     fade = RATE // 200; a[:fade] *= np.linspace(0, 1, fade); a[-fade:] *= np.linspace(1, 0, fade)
+    pcm = (a * 32767).astype("<i2").tobytes()
+    if name == "radio":   # through a small speaker, with hiss behind it
+        pcm = subprocess.run(["ffmpeg", "-v", "error", "-f", "s16le", "-ar", str(RATE), "-ac", "1", "-i", "-", "-f", "lavfi", "-i", f"anoisesrc=r={RATE}:a=0.02:d={len(a) / RATE}",
+                              "-filter_complex", "[0]highpass=f=400,lowpass=f=3000,acompressor=ratio=6,volume=1.6[v];[v][1]amix=duration=first:normalize=0", "-f", "s16le", "-"], input=pcm, check=True, capture_output=True).stdout
     with wave.open(os.path.join(ROOT, "Assets/Resources/Audio", f"{prefix}{name}.wav"), "wb") as w:
-        w.setnchannels(1); w.setsampwidth(2); w.setframerate(RATE); w.writeframes((a * 32767).astype("<i2").tobytes())
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(RATE); w.writeframes(pcm)
     print(f"{score(text[i, j], line):.2f} {name:10} {len(a) / RATE:5.2f}s  wanted: {line!r}  heard: {text[i, j].strip()!r}")
 print("stretches used", end, "of", M)
