@@ -360,7 +360,7 @@ def visitor():
     B = Paint(o, J, src, "body", ["body"], skin=HANDS + NECK); suit = B.c.copy(); B.dead((1.0, .93, .84), 666, warm=.1, vein=.25, mottle=.15, contrast=.8); skin = np.clip(B.c * 1.14 + .05, 0, 1); k = smooth(.4, .6, B.w["skin"])[..., None]
     suit = np.clip((suit @ LUM) * .22 + .030, 0, 1)[..., None] * np.array((.93, .96, 1.10)); B.c = suit * (1 - k) + skin * k; B.r = np.where(k[..., 0] > .5, .5, .8); B.save("true_visitor_body", smooth_=.3)
     grain("true_visitor_serge", (.085, .095, .125), 667, kind="cloth", var=.3, meters=.2); grain("true_visitor_linen", (.68, .67, .62), 668, kind="linen", var=.2, meters=.3); grain("true_visitor_tooth", (.74, .70, .58), 669, kind="linen", meters=.02, two=False, var=.35, smooth_=.5)
-    flat("true_visitor_void", (.006, .001, .002), .15, two=True); flat("true_visitor_eye", (.75, .78, .70), .9, glow=(.16, .17, .13)); flat("true_black", (.012, .01, .01), .2)
+    flat("true_visitor_void", (.006, .001, .002), .15, two=True); flat("true_visitor_eye", (.62, .55, .26), .9, glow=(.13, .10, .025)); flat("true_black", (.012, .01, .01), .2)
     dress(o, {"head": "true_visitor_head", "body": "true_visitor_body"})
     # what is behind the face: nothing, and in it something looking out
     sf = surface(o); p = Part("void")
@@ -368,11 +368,11 @@ def visitor():
         q = sf.ray_cast(Vector((h[0] + x, h[1] + .4, h[2] + z)), Vector((0, -1, 0)), .6)[0]
         return None if q is None else q.y - h[1]
     def back(u, v):
-        x = -.040 + .080 * u; z = z0 - .004 + (z1 - z0 + .008) * v
+        z = z0 + .017 + (z1 - z0 - .023) * v; x = (float(gap(z)) + .006) * (2 * u - 1)
         return (h[0] + x, h[1] + .074 - .022 * math.exp(-(x / .016) ** 2) * math.sin(math.pi * min(.98, max(.02, v))) - .5 * x * x / .04, h[2] + z)
     p.sheet("true_visitor_void", back, 20, 28)
-    for x_, y_, z_, rr in ((.004, .071, .118, .0042), (-.010, .072, .098, .0030), (.012, .075, .071, .0024), (-.004, .064, .036, .0052), (.009, .068, .012, .0026), (-.008, .071, -.006, .0034)):
-        p.ball("true_visitor_eye", tuple(h + V(x_, y_, z_)), rr, n=12); p.ball("true_black", tuple(h + V(x_, y_ + rr * .93, z_)), rr * .40, (1, .4, 1.5), n=8)
+    for x_, y_, z_, rr in ((.003, .071, .120, .0040), (-.009, .064, .100, .0024), (.012, .066, .066, .0020), (-.005, .062, .040, .0062), (.008, .058, .018, .0022)):
+        p.ball("true_visitor_eye", tuple(h + V(x_, y_, z_)), rr, n=12); p.ball("true_black", tuple(h + V(x_, y_ + rr * .95, z_)), rr * .34, (.45, .4, 2.4), n=8)
     inner = rigid(p.obj(), "head")
     r = random.Random(670); p = Part("teeth")
     for s_ in (-1, 1):
