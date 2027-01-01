@@ -92,7 +92,7 @@ namespace Phasmo
         {
             float dt = Time.unscaledDeltaTime; if (dt > 0) fps = Mathf.Lerp(fps, 1 / dt, .05f); if (Log.Ready) readyFor += dt;
             if ((peekIn -= dt) <= 0) { peekIn = .5f; Memory(out long used, out _); Peak(used); }
-            if (Log.Ready && !settled && !Warmup.Busy && (stageIn -= dt) <= 0)
+            if (Log.Ready && !Holding && !settled && !Warmup.Busy && (stageIn -= dt) <= 0)
             {
                 stageIn = 2;
                 if (readyFor < 20) Step("running for " + (int)readyFor + " seconds");
