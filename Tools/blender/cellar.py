@@ -1,6 +1,6 @@
 # The cellar under the yard behind the farmhouse, and what was done down there. Layout and candle positions come from
 # house.json (Tools/make_house.py). Blender coordinates are Unity x, z, y: "y" below is north, "z" is up.
-import random; from assets import *; from real import Done; import house
+import random, bmesh; from assets import *; from real import Done; import house
 A=load; H=HOUSE; W=H["wall"]; DH=H["doorHeight"]; h=W/2
 ROOMS={r["name"]:r for r in H["rooms"] if r.get("below")}; ST=ROOMS["Cellar Stairs"]; LOW=ROOMS["Cellar"]["y"]; DEEP=ROOMS["Cellar"]["height"]; TOP=LOW+DEEP
 RX,RY=H["ritualX"],H["ritualZ"]
@@ -27,12 +27,35 @@ def quoins(p,r,axis,line,a,b,face,z0,top):
         u=r.uniform(a+.2,b-.2)
         if not free(u,.2): continue
         s=r.uniform(.05,.14); p.box("cellar_stone",P(u,s*.2,z0+s*.22),(s*r.uniform(1,1.7),s,s*.6) if axis=="x" else (s,s*r.uniform(1,1.7),s*.6),(r.uniform(-14,14),r.uniform(-14,14),r.uniform(-30,30)),bevel=.012)
+HOLE=1.25                                             # under the circle the floor is a separate plug: the game takes it away
+def holed(p,x0,x1,y0,y1):
+    """The cellar floor with a round hole where the circle is."""
+    Q=1.4; q=lambda a,b,c,d:p.quad("cellar_earth",(a,c,LOW),(b,c,LOW),(b,d,LOW),(a,d,LOW))
+    q(x0,RX-Q,y0,y1); q(RX+Q,x1,y0,y1); q(RX-Q,RX+Q,y0,RY-Q); q(RX-Q,RX+Q,RY+Q,y1)
+    t=bmesh.new(); n=64; A=[2*math.pi*i/n for i in range(n)]
+    inner=[t.verts.new((RX+HOLE*math.cos(a),RY+HOLE*math.sin(a),LOW)) for a in A]
+    outer=[t.verts.new((RX+math.cos(a)*Q/max(abs(math.cos(a)),abs(math.sin(a))),RY+math.sin(a)*Q/max(abs(math.cos(a)),abs(math.sin(a))),LOW)) for a in A]
+    for i in range(n): j=(i+1)%n; t.faces.new((inner[i],outer[i],outer[j],inner[j]))
+    p._add(t,"cellar_earth",Matrix())
+def ring_decal(p,mat,w,rot,z,r0,r1,n=64):
+    """The part of a floor decal (w wide, turned rot, centred on the circle) that lies between two radii."""
+    c,s=math.cos(math.radians(rot)),math.sin(math.radians(rot)); steps=max(1,int(math.ceil((r1-r0)/.2)))
+    uv=lambda v:(((v.x-RX)*c+(v.y-RY)*s)/w+.5,(-(v.x-RX)*s+(v.y-RY)*c)/w+.5)
+    for k in range(steps):
+        a0=r0+(r1-r0)*k/steps; a1=r0+(r1-r0)*(k+1)/steps
+        for i in range(n):
+            t0,t1=2*math.pi*i/n,2*math.pi*(i+1)/n; P=lambda r,a:(RX+r*math.cos(a),RY+r*math.sin(a),LOW+z)
+            pts=[P(a0,t0),P(a1,t0),P(a1,t1),P(a0,t1)] if a0>0 else [P(0,0),P(a1,t0),P(a1,t1)]
+            t=bmesh.new(); t.faces.new([t.verts.new(q) for q in pts]); p._add(t,mat,Matrix())
+            f=p.bm.faces[-1]
+            for l in f.loops: l[p.uv].uv=uv(l.vert.co)
 def cellar():
     p=Part("cellar"); r=random.Random(71)
     for nm,R in ROOMS.items():
         if nm=="Cellar Stairs": continue
         x0,x1,y0,y1=R["x0"],R["x1"],R["z0"],R["z1"]
-        p.quad("cellar_earth",(x0,y0,LOW),(x1,y0,LOW),(x1,y1,LOW),(x0,y1,LOW))
+        if nm=="Cellar": holed(p,x0,x1,y0,y1)
+        else: p.quad("cellar_earth",(x0,y0,LOW),(x1,y0,LOW),(x1,y1,LOW),(x0,y1,LOW))
         p.quad("cellar_planks",(x0,y0,TOP),(x0,y1,TOP),(x1,y1,TOP),(x1,y0,TOP))
         for ax,ln,a,b,f in(("x",y0,x0,x1,1),("x",y1,x0,x1,-1),("z",x0,y0,y1,1),("z",x1,y0,y1,-1)): wall(p,ax,ln,a+h,b-h,f,LOW,TOP); quoins(p,r,ax,ln,a+h,b-h,f,LOW,TOP)
         y=y0+.55                                                                       # floor joists of nothing: the yard is up there
@@ -100,10 +123,27 @@ def effigy(p,r,x,y,low,top):
     if r.random()<.6:
         f=lambda u,v:(x+(u-.5)*.09*c*(1+v*.6)-s*(.018+.006*math.sin(u*9)),y+(u-.5)*.09*s*(1+v*.6)+c*(.018+.006*math.sin(u*9)),low+L*(.62-v*.52)-.012*math.sin(u*14)*v)
         p.sheet("cellar_cloth",f,6,5)
+def cut_rope(p,r):
+    """Cut rope where the chair went over."""
+    for x0_,y0_,turns,rr in((7.78,19.72,2.6,.13),(6.9,20.05,1.4,.09)):
+        pts=[(x0_+(rr+.012*i/8)*math.cos(i/8*6.283/1.6),y0_+(rr*.72+.006*i/8)*math.sin(i/8*6.283/1.6),LOW+.013+.004*(i%3==0)) for i in range(int(turns*13))]; p.tube("sacking",pts,.0095,6)
+        for end in(pts[0],pts[-1]): [p.tube("sacking",[end,(end[0]+r.uniform(-.05,.05),end[1]+r.uniform(-.05,.05),LOW+.008)],.0028,4) for _ in range(5)]
+def ritualfloor():
+    """The plug in the middle of the circle, with everything that lies on it. It drops away when the portal opens."""
+    p=Part("ritualfloor"); r=random.Random(80)
+    t=bmesh.new(); n=64; ring=[t.verts.new((RX+HOLE*math.cos(2*math.pi*i/n),RY+HOLE*math.sin(2*math.pi*i/n),LOW)) for i in range(n)]
+    t.faces.new(ring); p._add(t,"cellar_earth",Matrix())
+    ring_decal(p,"dc_chalk_circle",3.5,0,.007,0,HOLE); ring_decal(p,"dc_scorch",1.25,40,.005,0,.72)
+    cut_rope(p,r)
+    for _ in range(40):
+        a=r.uniform(0,6.283); d=r.uniform(.1,1.15); s=r.uniform(.006,.022); p.box(r.choice(("cellar_stone","cellar_earth","old_wood")),(RX+math.cos(a)*d,RY+math.sin(a)*d,LOW+s*.3),(s*1.8,s,s*.55),(0,0,r.uniform(0,180)),bevel=0)
+    chair=A("painted_wooden_chair_01",tint=("cellar",(.17,.125,.09)),tris=5000); chair.data.transform(Matrix.Rotation(math.radians(-96),4,"X")); lo=min(v.co.z for v in chair.data.vertices); cy=sum(v.co.y for v in chair.data.vertices)/len(chair.data.vertices)
+    chair.data.transform(Matrix.Translation((7.55,19.35,LOW-lo+.004))@Matrix.Rotation(math.radians(37),4,"Z")@Matrix.Translation((0,-cy,0)))
+    return Done(merge("ritualfloor",p,chair))
 def dressing():
     p=Part("cellardress"); r=random.Random(73)
     # the circle, the burn at its heart, and the way out of it
-    flat(p,"dc_chalk_circle",RX,RY,3.5,3.5,0,.007); flat(p,"dc_scorch",RX,RY,1.25,1.25,40,.005)
+    ring_decal(p,"dc_chalk_circle",3.5,0,.007,HOLE,1.75)
     flat(p,"dc_drag",9.35,19.35,.62,2.2,-112,.009); flat(p,"dc_drag",10.75,17.95,.55,1.7,-138,.0105); flat(p,"dc_drag",12.35,17.35,.6,1.9,-90,.009)
     for x,y,w in((5.4,17.3,1.3),(9.6,21.8,1.1),(6.0,22.2,.9),(13.1,21.4,1.2),(13.0,17.9,1.4),(4.6,20.6,1.0)): flat(p,r.choice(("dc_damp","dc_damp2")),x,y,w,w,r.choice((0,90,180,270)),.004)
     for x,y in((6.3,18.1),(10.1,20.2),(5.9,21.3)): flat(p,"dc_wet",x,y,.7,.7,r.uniform(0,360),.0055)
@@ -116,7 +156,8 @@ def dressing():
     for _ in range(420):                                                              # grit, straw and crumbs of mortar
         x,y=r.uniform(3.55,14.45),r.uniform(15.95,23.05)
         if math.hypot(x-RX,y-RY)<1.75 and r.random()<.85: continue
-        s=r.uniform(.006,.03); p.box(r.choice(("cellar_stone","cellar_earth","old_wood")),(x,y,LOW+s*.3),(s*1.8,s,s*.55),(0,0,r.uniform(0,180)),bevel=0)
+        s=r.uniform(.006,.03); m=r.choice(("cellar_stone","cellar_earth","old_wood")); a=r.uniform(0,180)
+        if math.hypot(x-RX,y-RY)>HOLE+.15: p.box(m,(x,y,LOW+s*.3),(s*1.8,s,s*.55),(0,0,a),bevel=0)
     # marks on the walls
     on_wall(p,"dc_sigil3","x",23.2,-1,7.2,1.62,1.15,1.15); on_wall(p,"dc_sigil2","z",3.4,1,21.0,1.5,1.5,1.5,-2); on_wall(p,"dc_sigil2","z",3.4,1,17.6,1.05,.9,.9,4,.007)
     on_wall(p,"dc_sigil0","z",11.4,-1,19.2,1.52,.95,.95); on_wall(p,"dc_sigil1","x",15.8,1,9.35,1.35,1.0,1.0,3); on_wall(p,"dc_sigil1","x",23.2,-1,4.9,1.5,.75,.75,-6); on_wall(p,"dc_sigil0","x",23.2,-1,10.2,1.45,.8,.8,5)
@@ -134,10 +175,7 @@ def dressing():
     for x,y,z in((5.75,18.35,1.62),(8.9,18.35,1.7),(9.45,20.25,1.55),(9.05,22.2,1.48),(5.55,21.9,1.55),(5.35,19.9,1.75),(7.2,21.45,1.72),(10.2,17.35,1.6),(13.5,21.9,1.6)):
         effigy(p,r,x,y,LOW+z,TOP-.17)
     for a,b in(((0,0),(.3,.08)),((.12,.14),(.17,-.16)),((.17,.04),(.05,.19)),((.17,.04),(.31,.24))): p.tube("bark",[(8.85+a[0],17.9+a[1],LOW+.014),(8.85+b[0],17.9+b[1],LOW+.012)],.01,5)
-    # cut rope where the chair went over
-    for x0_,y0_,turns,rr in((7.78,19.72,2.6,.13),(6.9,20.05,1.4,.09)):
-        pts=[(x0_+(rr+.012*i/8)*math.cos(i/8*6.283/1.6),y0_+(rr*.72+.006*i/8)*math.sin(i/8*6.283/1.6),LOW+.013+.004*(i%3==0)) for i in range(int(turns*13))]; p.tube("sacking",pts,.0095,6)
-        for end in(pts[0],pts[-1]): [p.tube("sacking",[end,(end[0]+r.uniform(-.05,.05),end[1]+r.uniform(-.05,.05),LOW+.008)],.0028,4) for _ in range(5)]
+    cut_rope(Part("spare"),r)                                                          # (the rope itself is on the plug)
     # a bed of sacks in the root cellar, and the cup that went with it
     p.sheet("sacking",lambda u,v:(11.55+u*.86,19.76+v*.62,LOW+.035+.03*math.sin(u*3.14)*math.sin(v*3.14)+.012*math.sin(u*11+v*7)),12,10,two=False)
     p.sheet("cellar_cloth",lambda u,v:(11.66+u*.62+.07*v,19.9+v*.5,LOW+.062+.045*math.sin(v*3.14)*(1-u*.6)+.014*math.sin(u*15)*math.sin(v*6)),14,10,two=False)
@@ -147,14 +185,12 @@ def dressing():
         if l["room"] not in ROOMS: continue
         R=ROOMS[l["room"]]; z=(floor_at(l["z"]) if l["room"]=="Cellar Stairs" else R["y"])+DEEP
         p.tube("black_plastic",[(l["x"],l["z"],z),(l["x"]+.008,l["z"],z-.09),(l["x"],l["z"],z-.17)],.006,6); p.cyl("black_metal",(l["x"],l["z"],z-.19),.028,.06,n=14)
-    chair=A("painted_wooden_chair_01",tint=("cellar",(.17,.125,.09)),tris=5000); chair.data.transform(Matrix.Rotation(math.radians(-96),4,"X")); lo=min(v.co.z for v in chair.data.vertices); cy=sum(v.co.y for v in chair.data.vertices)/len(chair.data.vertices)
-    chair.data.transform(Matrix.Translation((7.55,19.35,LOW-lo+.004))@Matrix.Rotation(math.radians(37),4,"Z")@Matrix.Translation((0,-cy,0)))
     mirror=A("ornate_mirror_01",scale=(1.5,1.1,1.5),tris=7000); mirror.data.transform(Matrix.Translation((3.6,19.55,LOW+.01))@Matrix.Rotation(math.radians(-90),4,"Z")@Matrix.Rotation(math.radians(7),4,"X"))
     lo=Vector([min(v.co[i] for v in mirror.data.vertices) for i in range(3)]); hi=Vector([max(v.co[i] for v in mirror.data.vertices) for i in range(3)])
     p.quad("mirror",(3.575,lo.y+.09,lo.z+.08),(3.575,hi.y-.09,lo.z+.08),(3.575+.055,hi.y-.09,hi.z-.12),(3.575+.055,lo.y+.09,hi.z-.12))
     p.sheet("cellar_cloth",lambda u,v:(hi.x+.012+.025*math.sin(u*13)+.05*v*(1-v),lo.y-.05+u*(hi.y-lo.y+.1),hi.z+.03-v*(.28+.62*(1-u)**2+.03*math.sin(u*21))),24,14)
     shovel=A("rusted_spade_01",tris=3500); shovel.data.transform(Matrix.Translation((11.75,17.98,LOW))@Matrix.Rotation(math.radians(90),4,"Z")@Matrix.Rotation(math.radians(-13),4,"X"))
-    return Done(merge("cellardress",p,chair,mirror,shovel))
+    return Done(merge("cellardress",p,mirror,shovel))
 # ---- furniture, built round its own origin, front toward +y, to the footprints in house.json
 def fit(a,dims,loc=(0,0,0),rot=0,**k):
     """A scanned thing squeezed into a box of the given size (None keeps that side's own proportion)."""
@@ -247,6 +283,6 @@ def rootbin():
     p.box("sacking",(0,0,.2),(.53,.72,.3),bevel=.09)
     for i in range(80): p.ball(r.choice(("bark","cellar_earth","bark")),(r.uniform(-.23,.23),r.uniform(-.33,.33),.35+r.uniform(-.01,.05)),r.uniform(.028,.055),(1,r.uniform(.7,1.2),.75),(0,0,r.uniform(0,180)),n=8)
     return p
-MODELS=dict(cellar=cellar,cellarsteps=steps,cellardress=dressing)
+MODELS=dict(cellar=cellar,cellarsteps=steps,cellardress=dressing,ritualfloor=ritualfloor)
 FURN={f.__name__:f for f in(altar,cellar_rack,crates,cellar_bench,barrels,coalheap,furnace,jarshelf,rootbin)}
 ALL={**MODELS,**FURN}

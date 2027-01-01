@@ -15,7 +15,7 @@ using UnityEngine.Rendering.HighDefinition;
 /// <summary>Turns the project into an Xbox app with no clicking: makes materials, graphics settings and the scene, then builds.</summary>
 public static class PhasmoBuild
 {
-    [Serializable] class MatDef { public string tex; public float meters, metal, smooth, alpha; public int own, leaf, two; public string cut; public float[] color, glow; }
+    [Serializable] class MatDef { public string tex; public float meters, metal, smooth, alpha; public int own, leaf, two, unlit; public float bright; public string cut; public float[] color, glow; }
     const string S = "Assets/Settings/";
 
     [MenuItem("PHASMO/Set up project")] public static void Setup()
@@ -39,7 +39,13 @@ public static class PhasmoBuild
         string json = File.ReadAllText("Assets/Resources/materials.json") + File.ReadAllText("Assets/Resources/materials_maps.json"); Texture2D Find(string n) { var t = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Resources/Textures/" + n + ".png"); return t != null ? t : AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Resources/Textures/" + n + ".jpg"); } Texture2D Tex(string n) => Find(n) ?? throw new Exception("Texture missing: " + n + ". Run Tools/blender/textures.py first.");
         foreach (Match x in Regex.Matches(json, "\"(\\w+)\":\\s*(\\{[^}]*\\})"))
         {
-            var d = JsonUtility.FromJson<MatDef>(x.Groups[2].Value); string n = x.Groups[1].Value; var m = Make(n, "HDRP/Lit"); m.SetColor("_BaseColor", new Color(d.color[0], d.color[1], d.color[2], d.alpha > 0 ? d.alpha : 1));
+            var d = JsonUtility.FromJson<MatDef>(x.Groups[2].Value); string n = x.Groups[1].Value;
+            if (d.unlit == 1)
+            {   // painted with its own light (what is under the ritual circle): brightness over 1 blooms
+                var u = Make(n, "HDRP/Unlit"); float b = d.bright > 0 ? d.bright : 1; u.SetColor("_UnlitColor", new Color(d.color[0] * b, d.color[1] * b, d.color[2] * b));
+                if (!string.IsNullOrEmpty(d.tex)) u.SetTexture("_UnlitColorMap", Tex(d.tex)); u.SetFloat("_DoubleSidedEnable", 1); Done(u); continue;
+            }
+            var m = Make(n, "HDRP/Lit"); m.SetColor("_BaseColor", new Color(d.color[0], d.color[1], d.color[2], d.alpha > 0 ? d.alpha : 1));
             if (!string.IsNullOrEmpty(d.cut)) { m.SetTexture("_BaseColorMap", Tex(d.tex)); m.SetFloat("_Smoothness", d.smooth); if (d.cut == "clip") { HDMaterial.SetAlphaClipping(m, true); HDMaterial.SetAlphaCutoff(m, .5f); } if (d.cut == "blend") { HDMaterial.SetSurfaceType(m, true); m.SetFloat("_BlendMode", 0); m.SetFloat("_ReceivesSSRTransparent", 0); } }
             else if (d.own == 1)
             {   // free scanned assets: some come without every map
@@ -57,6 +63,8 @@ public static class PhasmoBuild
         var rain = Make("fx_rain", "HDRP/Unlit"); rain.SetColor("_UnlitColor", new Color(.17f, .20f, .26f, .42f)); rain.SetFloat("_DoubleSidedEnable", 1); HDMaterial.SetSurfaceType(rain, true); rain.SetFloat("_BlendMode", 0); Done(rain);
         var breath = Make("fx_breath", "HDRP/Unlit"); breath.SetColor("_UnlitColor", new Color(.3f, .32f, .34f, .3f)); breath.SetFloat("_DoubleSidedEnable", 1); HDMaterial.SetSurfaceType(breath, true); breath.SetFloat("_BlendMode", 0); Done(breath);
         var ash = Make("fx_ash", "HDRP/Unlit"); ash.SetColor("_UnlitColor", new Color(.055f, .052f, .048f, .8f)); ash.SetFloat("_DoubleSidedEnable", 1); HDMaterial.SetSurfaceType(ash, true); ash.SetFloat("_BlendMode", 0); Done(ash);
+        var flame = Make("fx_flame", "HDRP/Unlit"); flame.SetTexture("_UnlitColorMap", Tex("fx_flame")); flame.SetColor("_UnlitColor", new Color(2.6f, 2.2f, 1.8f)); flame.SetFloat("_DoubleSidedEnable", 1); HDMaterial.SetSurfaceType(flame, true); flame.SetFloat("_BlendMode", 1); Done(flame);
+        var ember = Make("fx_ember", "HDRP/Unlit"); ember.SetColor("_UnlitColor", new Color(5f, 1.5f, .25f)); ember.SetFloat("_DoubleSidedEnable", 1); Done(ember);
         var orb = Make("fx_orb", "HDRP/Unlit"); orb.SetColor("_UnlitColor", new Color(.55f, .6f, .55f, .7f)); var pr = Make("fx_print", "HDRP/Unlit"); pr.SetTexture("_UnlitColorMap", Tex("fx_print")); pr.SetFloat("_DoubleSidedEnable", 1); foreach (var m in new[] { orb, pr }) { HDMaterial.SetSurfaceType(m, true); m.SetFloat("_BlendMode", 1); Done(m); }
     }
     static void Scene()
