@@ -166,20 +166,30 @@ def mouth(o, J, bvh, inside, facing, up, w, h, seed, name):
         outer, mid, core = ring(1.0, .0016), ring(.62, .0019), ring(.28, .0019); deep = Vector(hit(bvh, c, n, .0019, .16))
         for j in range(N):
             k = (j + 1) % N
-            p.quad("true_echo_dark", outer[j], outer[k], mid[k], mid[j]); p.quad("true_echo_dark", mid[j], mid[k], core[k], core[j])
+            p.quad("true_echo_gum", outer[j], outer[k], mid[k], mid[j]); p.quad("true_echo_dark", mid[j], mid[k], core[k], core[j])
             p.quad("true_echo_dark", core[j], core[k], deep, deep + (core[j] - deep) * .01)
         for side, k_, r_ in (("upper", 1.07, .0052), ("lower", 1.08, .0062)):
             a0, a1 = (0, math.pi) if side == "upper" else (math.pi, 2 * math.pi)
-            pts = [skin(a0 + (a1 - a0) * j / 18, k_, .0028 + .002 * math.sin(math.pi * j / 18)) for j in range(19)]
-            r_ *= min(1.0, h / .022)
-            p.tube("true_echo_lip", pts[:10], r_ * .35, 8, r2=r_); p.tube("true_echo_lip", pts[9:], r_, 8, r2=r_ * .35)
-        for a0 in (0, math.pi):   # teeth from the top and the bottom, not quite even
-            count = 7
+            pts = [skin(a0 + (a1 - a0) * j / 18, k_ + rnd.uniform(-.025, .025), .0004 + .0012 * math.sin(math.pi * j / 18)) for j in range(19)]
+            r_ *= min(1.0, h / .022) * .92
+            p.tube("true_echo_lip", pts[:10], r_ * .15, 10, r2=r_); p.tube("true_echo_lip", pts[9:], r_, 10, r2=r_ * .15)
+        for a0 in (0, math.pi):   # small crowded human teeth, from the top and the bottom, no two alike
+            count = 9
             for t in range(count):
-                a = a0 + math.pi * (.14 + .72 * (t + rnd.uniform(-.18, .18) + .5) / count)
-                base = skin(a, .90, .0040); tip = skin(a, rnd.uniform(.46, .66), .0052)
-                p.tube("true_echo_tooth", [base, base.lerp(tip, .6), tip], w * .085, 5, r2=w * .040)
+                if rnd.random() < .08: continue
+                a = a0 + math.pi * (.10 + .80 * (t + rnd.uniform(-.22, .22) + .5) / count)
+                base = skin(a, .94, .0022); tip = skin(a, rnd.uniform(.54, .74), .0042); th = min(w, .040) * rnd.uniform(.062, .088)
+                p.tube("true_echo_tooth", [base, base.lerp(tip, .45), base.lerp(tip, .85), tip], th * .8, 7, r2=th * .95)
+                p.tube("true_echo_tooth", [tip, tip + (tip - base) * .10], th * .95, 7, r2=th * .25)
     return grow(o, [i], "true_echo_dark", build, name)
+
+def puckered(S, centre, facing, up, w, h, seed):
+    """Creases running into the edge of a mouth, and the flush of skin that has only just opened."""
+    n = np.array(facing, float); n /= np.linalg.norm(n); u = np.array(up, float); u = u - n * (u @ n); u /= np.linalg.norm(u); r = np.cross(u, n)
+    D = S.P - centre; x = D @ r / w; y = D @ u / h; rad = np.sqrt(x * x + y * y); a = np.arctan2(y, x); near = smooth(2.2, 1.35, rad) * smooth(.95, 1.15, rad) * smooth(.06, .02, np.abs(D @ n))
+    lines = np.abs(np.sin(a * 13 + 5 * S.noise(70, seed) + rad * 2)) ** 9
+    S.mul((.55, .34, .34), lines * near * .8); S.h -= lines * near * .0012
+    S.mix((.30, .075, .08), smooth(1.55, 1.05, rad + .35 * (S.noise(120, seed + 1) - .5)) * smooth(.06, .02, np.abs(D @ n)) * .7)
 
 def echo():
     o, J, src = load("Sports_Male_01", {**both("UpperArm", (1.10, .72)), **both("Forearm", (1.16, .68)), **both("Thigh", (1.02, .74)), **both("Calf", (1.04, .68)),
@@ -204,7 +214,6 @@ def echo():
     m = (head(J, "MUpperLip") + head(J, "MBottomLip")) / 2 + V(0, -.010, -.006)
     H.mix((.025, .004, .006), H.blob(m, (.017, .045, .017)) * 1.4); H.lips((.22, .05, .07), .9); H.mul((.72, .45, .48), H.blob(m, (.045, .05, .034)) * .75)
     H.run(.012, m[2] - .012, .07, .0028, (.10, .01, .012), .9, 403); H.run(-.018, m[2] - .010, .05, .0018, (.10, .01, .012), .85, 404)
-    H.save("true_echo_head", up=2, mask=True)
 
     h0 = at(J, "head"); bvh = surface(o); neck = at(J, "Neck"); s2 = at(J, "Spine2"); sp = at(J, "Spine"); arm = at(J, "L UpperArm")
     spots = [  # inside point, facing, up, half width, half height
@@ -215,19 +224,24 @@ def echo():
         (V(.028, sp[1] + .01, sp[2] + .085), (.12, 1, 0), (-.3, 0, 1), .034, .056),      # the belly
         (arm + V(.035, .0, -.01), (-.35, .45, .85), (.6, .1, .8), .026, .016),           # the shoulder
     ]
+    for inside, facing, up, w, hh in spots[:3]:   # the skin drawn up and puckered round the new ones
+        puckered(H, hit(bvh, inside, facing, 0, .16), facing, up, w, hh, 430)
+    H.save("true_echo_head", up=2, mask=True)
     B = Paint(o, J, src, "body", ["body"], hands=HANDS); bare_paint(B); B.dead((.90, .86, .82), 405, warm=.08, contrast=1.15, vein=1.6)
     for inside, facing, up, w, hh in spots:
         c = hit(bvh, inside, facing, 0, .16); d = np.linalg.norm((B.P - c) / np.array((w * 1.7, max(w, hh) * 1.5, hh * 1.8)), axis=-1)
         d2 = np.linalg.norm(B.P - c, axis=-1)
         B.mul((.66, .34, .38), np.exp(-(d2 / (max(w, hh) * 1.35)) ** 4) * (.55 + .45 * B.noise(60, 406)))
         B.mix((.30, .06, .08), np.exp(-(d2 / (max(w, hh) * 1.08)) ** 6) * .55)
+    for inside, facing, up, w, hh in spots[2:]: puckered(B, hit(bvh, inside, facing, 0, .16), facing, up, w, hh, 431)
     B.mix((.10, .03, .03), B.w["hands"] * smooth(.52, .70, B.noise(34, 407)) * .8)
     B.r = B.r * .8; B.save("true_echo_body", smooth_=.45)
-    flat("true_echo_dark", (.018, .003, .004), .55, two=True); flat("true_echo_lip", (.26, .085, .095), .80); flat("true_echo_tooth", (.66, .60, .46), .72)
+    flat("true_echo_dark", (.012, .002, .003), .25, two=True); flat("true_echo_gum", (.115, .022, .028), .45, two=True)
+    grain("true_echo_lip", (.40, .19, .19), 409, kind="linen", meters=.018, var=.45, two=False, smooth_=.42); grain("true_echo_tooth", (.70, .65, .51), 411, kind="linen", meters=.015, var=.4, two=False, smooth_=.45)
     grain("true_echo_rag", (.23, .205, .17), 408, kind="burlap", var=.6)
     dress(o, {"head": "true_echo_head", "body": "true_echo_body"})
     mouths = [mouth(o, J, bvh, *sp_, 410 + i, f"mouth{i}") for i, sp_ in enumerate(spots)]
-    wrap = shell(o, J, lambda P, W: W("hips", "L Thigh", "R Thigh", "Spine") > .5, "true_echo_rag", gap=.007, wrinkle=.006, seed=420, name="wrap")
+    wrap = shell(o, J, lambda P, W: (W("hips", "L Thigh", "R Thigh", "Spine") > .5) & (P[:, 2] < sp[2] + .005), "true_echo_rag", gap=.007, wrinkle=.006, seed=420, name="wrap")
     flap = skirt(J, o, "true_echo_rag", sp[2] - .02, at(J, "L Calf")[2] + .02, (.150, .120), (.185, .175), 421, cols=60, rows=18, folds=9, depth=.03, tear=.55, ragged=.35)
     drape_weights([flap], o, J)
     finish("true_echo", o, J, [wrap, flap, *mouths])
