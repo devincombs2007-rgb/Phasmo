@@ -9,9 +9,9 @@ namespace Phasmo
     /// <summary>Anything the player can aim at and press.</summary>
     public class Usable : MonoBehaviour { public Use Kind; public int Index; }
 
-    public class DoorView { public DoorDef Def; public Transform Pivot; public float Open, Shown; public Collider Box; public bool Closed => Open < .25f; }
-    public class LightView { public LightDef Def; public Light Lamp; public Transform Switch; public Renderer Bulb; public bool On; public float Flicker, Level, Dirty = .5f; public bool Was; public UnityEngine.Rendering.HighDefinition.HDAdditionalReflectionData Mirror; public Room Room; public float Reach; }
-    public class HideView { public Furniture F; public Transform L, R; public float Open; public Vector3 Inside, Out; public float Yaw; }
+    public class DoorView { public DoorDef Def; public Transform Pivot; public float Open, Shown; public Swing Move; public bool Slam; public Collider Box; public bool Closed => Open < .25f; }
+    public class LightView { public LightDef Def; public Light Lamp; public Transform Switch, Lever; public float Tip, Face; public Renderer Bulb; public bool On; public float Flicker, Level, Dirty = .5f; public bool Was; public UnityEngine.Rendering.HighDefinition.HDAdditionalReflectionData Mirror; public Room Room; public float Reach; }
+    public class HideView { public Furniture F; public Transform L, R; public float Open; public Swing Move; public Vector3 Inside, Out; public float Yaw; }
 
     /// <summary>Builds the farmhouse from the same layout file Blender used.</summary>
     public class World : MonoBehaviour
@@ -56,7 +56,7 @@ namespace Phasmo
                 var l = h.lights[i]; var go = new GameObject("lamp " + l.room); go.transform.SetParent(root, false); go.transform.position = new Vector3(l.x, h.ceiling - .36f, l.z); var L = Gfx.Lamp(go, LightType.Point, new Color(1, .68f, .38f), 0, 9.5f, true, .05f);
                 var bulb = GameObject.CreatePrimitive(PrimitiveType.Sphere); Destroy(bulb.GetComponent<Collider>()); bulb.transform.SetParent(go.transform, false); bulb.transform.localPosition = new Vector3(0, .1f, 0); bulb.transform.localScale = Vector3.one * .1f; var br = bulb.GetComponent<Renderer>(); br.sharedMaterial = Art.Mat("bulb"); br.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 var sw = GameObject.CreatePrimitive(PrimitiveType.Cube); sw.name = "switch"; sw.layer = UsableLayer; sw.transform.SetParent(root, false); sw.transform.position = new Vector3(l.sx, 1.2f, l.sz); sw.transform.rotation = Quaternion.Euler(0, l.sr, 0); sw.transform.localScale = new Vector3(.075f, .12f, .03f); sw.GetComponent<Renderer>().sharedMaterial = Art.Mat("wax"); sw.GetComponent<BoxCollider>().size = new Vector3(2.2f, 1.8f, 3); var u = sw.AddComponent<Usable>(); u.Kind = Use.Light; u.Index = i;
-                w.Lights.Add(new LightView { Def = l, Lamp = L, Switch = sw.transform, Bulb = br, Room = h.RoomNamed(l.room) }); var rm = h.RoomNamed(l.room); w.Lights[i].Reach = new Vector2(rm.x1 - rm.x0, rm.z1 - rm.z0).magnitude / 2 + .9f; w.Lights[i].Mirror = Gfx.Mirror(root, new Vector3(rm.CX, 1.45f, rm.CZ), new Vector3(rm.x1 - rm.x0, h.ceiling + .2f, rm.z1 - rm.z0));
+                w.Lights.Add(new LightView { Def = l, Lamp = L, Switch = sw.transform, Bulb = br, Room = h.RoomNamed(l.room) }); var rm = h.RoomNamed(l.room); w.Lights[i].Reach = new Vector2(rm.x1 - rm.x0, rm.z1 - rm.z0).magnitude / 2 + .9f; w.Toggle(w.Lights[i], root, rm); w.Lights[i].Mirror = Gfx.Mirror(root, new Vector3(rm.CX, 1.45f, rm.CZ), new Vector3(rm.x1 - rm.x0, h.ceiling + .2f, rm.z1 - rm.z0));
             }
             var fb = new GameObject("fuse"); fb.layer = UsableLayer; fb.transform.SetParent(root, false); fb.transform.position = new Vector3(h.fuseX, 1.5f, h.fuseZ); fb.AddComponent<BoxCollider>().size = new Vector3(.3f, .7f, .5f); fb.AddComponent<Usable>().Kind = Use.Fuse;
             w.Van = Art.Make("van", root, new Vector3(h.truckX, -.4f, h.truckZ), 160).transform; w.Van.gameObject.layer = SolidLayer; w.Truck(); w.VanSpot = w.Van.TransformPoint(new Vector3(0, 0, -3.1f));
@@ -81,6 +81,22 @@ namespace Phasmo
             var c = g.AddComponent<BoxCollider>(); c.center = new Vector3(0, 1.05f, -d + .03f); c.size = new Vector3(hw * 2, 2.1f, .06f); v.Inside = t.TransformPoint(new Vector3(0, 0, -.02f)); v.Out = t.TransformPoint(new Vector3(0, 0, d + .55f)); Hides.Add(v);
         }
         public void PoseDoor(DoorView v) { float a = v.Shown * 98; v.Pivot.rotation = Quaternion.Euler(0, (v.Def.axis == "x" ? 0 : -90) - a, 0); }
+        /// <summary>Doors ease away and settle, bang when thrown, and jump when something hits them.</summary>
+        void SwingDoor(DoorView d, float dt)
+        {
+            if (d.Shown != d.Move.At) d.Move.Snap(d.Shown);                 // somebody has put it there outright (a cutscene): carry on from there
+            // A creep or a blow from outside is already a movement: follow it exactly.
+            if (!d.Slam && d.Move.Speed == 0 && Mathf.Abs(d.Open - d.Move.At) < .05f) d.Move.Snap(d.Open);
+            else d.Move.Step(d.Open, dt, d.Slam);
+            if (d.Move.Resting(d.Open)) d.Slam = false;
+            d.Shown = d.Move.At; PoseDoor(d);
+        }
+        /// <summary>The toggle on a light switch, so you can see which way it is thrown.</summary>
+        void Toggle(LightView l, Transform root, Room room)
+        {
+            var g = GameObject.CreatePrimitive(PrimitiveType.Cube); g.name = "lever"; Destroy(g.GetComponent<Collider>()); g.transform.SetParent(root, false); g.transform.position = l.Switch.position; g.transform.localScale = new Vector3(.018f, .032f, .056f); g.GetComponent<Renderer>().sharedMaterial = Art.Mat("enamel");
+            l.Lever = g.transform; l.Face = Vector3.Dot(l.Switch.forward, new Vector3(room.CX, 1.2f, room.CZ) - l.Switch.position) >= 0 ? 1 : -1; l.Tip = 24 * l.Face; g.transform.localRotation = Quaternion.Euler(l.Tip, l.Def.sr, 0);
+        }
         public bool Lit(Room r) { if (!Power || r == null) return false; foreach (var l in Lights) if (l.On && l.Room == r) return true; return false; }
         public bool DoorClosed(DoorDef d) { foreach (var v in Doors) if (v.Def == d) return v.Closed; return false; }
         /// <summary>Lights stutter near an angry ghost.</summary>
@@ -99,8 +115,9 @@ namespace Phasmo
         void Update()
         {
             float dt = Time.deltaTime; var cam = Camera.main ? Camera.main.transform.position : Vector3.zero;
-            foreach (var d in Doors) if (d.Pivot != null && !Mathf.Approximately(d.Shown, d.Open)) { d.Shown = Mathf.MoveTowards(d.Shown, d.Open, dt * 1.7f); PoseDoor(d); }
-            foreach (var h in Hides) { h.L.localRotation = Quaternion.Euler(0, -h.Open * 95, 0); h.R.localRotation = Quaternion.Euler(0, h.Open * 95, 0); h.Open = Mathf.MoveTowards(h.Open, 0, dt * 1.4f); }
+            foreach (var d in Doors) if (d.Pivot != null && !(d.Move.Resting(d.Open) && d.Shown == d.Open)) SwingDoor(d, dt);
+            foreach (var h in Hides) { h.Move.Step(h.Open, dt * 2.2f, false); h.L.localRotation = Quaternion.Euler(0, -h.Move.At * 95, 0); h.R.localRotation = Quaternion.Euler(0, h.Move.At * 95, 0); h.Open = Mathf.MoveTowards(h.Open, 0, dt * 1.4f); }
+            foreach (var l in Lights) { float tip = (l.On ? -24 : 24) * l.Face; if (l.Tip == tip) continue; l.Tip = Mathf.MoveTowards(l.Tip, tip, dt * 700); l.Lever.localRotation = Quaternion.Euler(l.Tip, l.Def.sr, 0); }
             // Only the nearest lamps that are on can afford shadows. The rest keep to their own room, so they don't shine through walls.
             NearestLit(cam);
             foreach (var l in Lights) { l.Flicker -= dt; bool on = l.On && Power; if (l.Flicker > 0) on = on && Mathf.PerlinNoise(Time.time * 17, l.Def.x) > .48f; l.Level = Mathf.MoveTowards(l.Level, on ? LampPower : 0, dt * 60); bool shade = l == near[0] || l == near[1] || l == near[2]; l.Lamp.range = shade ? 9.5f : l.Reach; Gfx.Power(l.Lamp, l.Level); l.Lamp.enabled = l.Level > .01f; l.Lamp.shadows = shade ? LightShadows.Soft : LightShadows.None; l.Bulb.enabled = on; bool steady = l.On && Power; if (steady != l.Was) { l.Was = steady; l.Dirty = .35f; } if (l.Dirty > 0 && (l.Dirty -= dt) <= 0) l.Mirror.RequestRenderNextUpdate(); }

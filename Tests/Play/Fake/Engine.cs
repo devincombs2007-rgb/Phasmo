@@ -191,6 +191,7 @@ namespace UnityEngine
         public Vector3 forward => rotation * Vector3.forward; public Vector3 right => rotation * Vector3.right; public Vector3 up => rotation * Vector3.up;
         public Transform parent { get { Alive(); return up_; } }
         public int childCount { get { Alive(); return children.Count; } }
+        public Transform GetChild(int index) { Alive(); return children[index]; }
         public void SetParent(Transform p, bool worldPositionStays = true)
         {
             Alive(); if (p != null) p.Alive(); var at = position; var rot = rotation;

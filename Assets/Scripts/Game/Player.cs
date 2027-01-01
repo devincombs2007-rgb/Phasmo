@@ -42,7 +42,7 @@ namespace Phasmo
             Pad.Tick(); var m = Mt; if (m == null || !m.Running) return; var me = m.Me; if (me == null) return; float dt = Time.deltaTime; bool free = !Locked && !App.I.Busy;
             if (free) { var l = Pad.Look(1); transform.Rotate(0, l.x * Prefs.S.LookX, 0); pitch = Mathf.Clamp(pitch - l.y * Prefs.S.LookY * (Prefs.S.InvertY ? -1 : 1), -82, 82); }
             Walk(dt, free, m, me); if (free) Hands(m, me);
-            Shake = Mathf.MoveTowards(Shake, 0, dt * 1.2f); float hw = crouch ? .95f : World.HeadOut; if (Hiding >= 0) hw = 1.5f; height = Mathf.Lerp(height, hw, dt * 9); var flat = body.velocity; flat.y = 0; float pace = flat.magnitude; bob += pace * dt; float amp = body.isGrounded ? .022f * Mathf.Clamp01(pace / 1.6f) * (pace > 2.4f ? 1.35f : 1) * Prefs.S.Bob : 0; breatheT += dt * Mathf.Lerp(1.5f, 3.4f, 1 - stamina / 5); lean = Mathf.Lerp(lean, -Vector3.Dot(flat, transform.right) * .55f * Prefs.S.Bob, dt * 6); float air = Mathf.Sin(breatheT) * Mathf.Lerp(.0025f, .008f, 1 - stamina / 5);
+            Shake = Mathf.MoveTowards(Shake, 0, dt * 1.2f); float hw = crouch ? .95f : World.HeadOut; if (Hiding >= 0) hw = 1.5f; height = Mathf.Lerp(height, hw, dt * 9); var flat = body.velocity; flat.y = 0; float pace = flat.magnitude; bob += pace * dt * Mathf.PI / (2.1f * (pace > 2.4f ? 1.15f : .78f)); float amp = body.isGrounded ? .022f * Mathf.Clamp01(pace / 1.6f) * (pace > 2.4f ? 1.35f : 1) * Prefs.S.Bob : 0; breatheT += dt * Mathf.Lerp(1.5f, 3.4f, 1 - stamina / 5); lean = Mathf.Lerp(lean, -Vector3.Dot(flat, transform.right) * .55f * Prefs.S.Bob, dt * 6); float air = Mathf.Sin(breatheT) * Mathf.Lerp(.0025f, .008f, 1 - stamina / 5);
             Cam.transform.localPosition = new Vector3(Mathf.Sin(bob * 2.1f) * amp * .6f, height + air + Mathf.Abs(Mathf.Sin(bob * 2.1f)) * amp, 0) + Random.insideUnitSphere * Shake * .035f; Cam.transform.localRotation = Quaternion.Euler(pitch + Mathf.PerlinNoise(Time.time * 9, 0) * Shake * 4, Mathf.PerlinNoise(0, Time.time * 9) * Shake * 4, lean + Mathf.Sin(bob * 2.1f) * amp * 16);
             TorchLight(dt, m, me); HoldItem(dt, m); Loud = Mathf.Max(VoiceChat.I.Level, body.velocity.magnitude > 2.6f ? .3f : 0);
             Notice(m); me.Pos = transform.position; me.Yaw = Yaw; me.Pitch = pitch; me.Noise = Loud; me.Crouch = crouch; me.Run = !crouch && body.velocity.magnitude > 2.6f; me.Torch = Torch.enabled; me.Hidden = Hiding >= 0 || Tucked(m); me.Held = Held;
@@ -71,7 +71,7 @@ namespace Phasmo
             // The dead can't work a door handle, so doors and walls stop meaning anything to them.
             if (Dead) { body.enabled = false; var q = transform.position + go * dt; transform.position = new Vector3(Mathf.Clamp(q.x, -20, 20), Mathf.MoveTowards(q.y, 0, dt), Mathf.Clamp(q.z, -30, 16)); return; }
             body.Move(go * dt + Vector3.up * fall * dt); if (transform.position.y < -6) Place2(World.I.VanSpot + Vector3.up);
-            step += new Vector2(body.velocity.x, body.velocity.z).magnitude * dt; if (step > (run ? 1.15f : .78f)) { step = 0; if (!Dead) Art.Play(Homestead.Step(transform.position), transform.position, crouch ? .07f : run ? .5f : .24f, 6, Random.Range(.9f, 1.1f)); }
+            int foot = (int)(bob * 2.1f / Mathf.PI); if (foot != (int)step) { step = foot; if (!Dead) Art.Play(Homestead.Step(transform.position), transform.position, crouch ? .07f : run ? .5f : .24f, 6, Random.Range(.9f, 1.1f)); }
         }
         void Place2(Vector3 p) { body.enabled = false; transform.position = p; body.enabled = true; }
 
@@ -85,6 +85,7 @@ namespace Phasmo
             mine.Clear(); foreach (var i in m.Items) if (i.Holder == m.MeId) mine.Add(i); // Picked up: put it in hand only once the host agrees it is yours.
             if (wanted >= 0) { if (Carried(wanted)) { Held = wanted; wanted = -1; } else if (Time.time > wantedT) wanted = -1; }
             if (Held >= 0 && !Carried(Held)) Held = -1; if (Held < 0 && mine.Count > 0) Held = mine[mine.Count - 1].Id; if (Pad.Next && mine.Count > 1) { Held = mine[(mine.FindIndex(i => i.Id == Held) + 1) % mine.Count].Id; Art.Play("pickup", Head, .25f, 4); }
+            if (Pad.Interact && Aim != null && Aim.Kind != Use.Note && Aim.Kind != Use.Leave) reach = 1;
             if (Pad.Interact && Aim != null) switch (Aim.Kind)
             {
                 case Use.Door: m.Do(new Fx { K = Msg.Door, A = Aim.Index }); break; case Use.Light: m.Do(new Fx { K = Msg.Light, A = Aim.Index }); break; case Use.Fuse: m.Do(new Fx { K = Msg.Fuse }); break;
@@ -96,7 +97,7 @@ namespace Phasmo
             if (Pad.Use && AimItem != null && AimItem.Holder < 0 && AimItem.Kind == Gear.Candle && (Held < 0 || m.Items[Held].Kind == Gear.Lighter)) { press = 1; m.Do(new Fx { K = Msg.Use, A = AimItem.Id }); return; }
             if (Held < 0) return;
             var it = m.Items[Held]; bool use = Pad.Use, drop = Pad.Drop; if (!use && !drop) return; if (use) press = 1;
-            if (use && it.Kind == Gear.Photo) { TakePhoto(m); return; }
+            if (use && it.Kind == Gear.Photo) { if (Time.time >= shutter) snap = 1; TakePhoto(m); return; }
             var spot = Floor(out bool ok); bool placed = GearBook.NeedsFloor(it.Kind);
             if (use) { if (placed && !ok) { App.I.Toast("Aim at the floor to set it down."); return; } m.Do(new Fx { K = Msg.Use, A = Held, X = spot.x, Y = spot.y, Z = spot.z, W = Yaw }); } else m.Do(new Fx { K = Msg.Drop, A = Held, X = spot.x, Y = spot.y, Z = spot.z, W = Yaw });
         }
@@ -140,11 +141,6 @@ namespace Phasmo
         {
             float g = m.Ghost ? Vector3.Distance(m.Ghost.transform.position, transform.position) : 99; bool bad = m.Hunting && g < 9 || Haunting.I.TorchSick > 0; torchJitter = bad ? (Mathf.PerlinNoise(Time.time * 21, 3) > .5f ? 1 : .06f) : 1; var i = Held >= 0 && Held < m.Items.Count ? m.Items[Held] : null; bool cam = i != null && i.Kind == Gear.Camcorder && i.On, uv = i != null && i.Kind == Gear.Uv && i.On; App.I.NightVision = cam && !Dead;
             Torch.enabled = TorchOn && !Dead && !cam && !uv && Hiding < 0 && !m.Smothered; Gfx.Power(Torch, 34 * torchJitter); Torch.transform.localRotation = Quaternion.Slerp(Torch.transform.localRotation, Quaternion.Euler(1 + sway.y * 3, -1.5f + sway.x * 3, 0), dt * 8);
-        }
-        void HoldItem(float dt, Match m)
-        {
-            sway = Vector3.Lerp(sway, Vector3.ClampMagnitude(new Vector3(-Pad.Look(1).x, -Pad.Look(1).y) * .1f, 1), dt * 7); bool any = false; if (shown != Held) { shown = Held; equip = 0; } equip = Mathf.MoveTowards(equip, 1, dt * 3.4f); press = Mathf.MoveTowards(press, 0, dt * 5); float low = (1 - equip) * (1 - equip); var kick = new Vector3(0, -.24f * low + .006f * Mathf.Sin(press * Mathf.PI), .035f * Mathf.Sin(press * Mathf.PI)); foreach (var i in m.Items) { if (i.Holder != m.MeId) continue; bool show = i.Id == Held && !Dead && Hiding < 0; i.View.Show(show); if (!show) { i.View.transform.position = transform.position + Vector3.up; continue; } var t = i.View.transform; i.View.HoldPose(out var p, out var r); t.position = Cam.transform.TransformPoint(p + kick + sway * .02f + new Vector3(Mathf.Sin(bob * 2.1f) * .006f, Mathf.Abs(Mathf.Sin(bob * 2.1f)) * -.006f, 0) * Prefs.S.Bob); t.rotation = Cam.transform.rotation * r; any = true; glove.transform.position = t.position + Cam.transform.rotation * i.View.Grip; glove.transform.rotation = Cam.transform.rotation; }
-            glove.SetActive(any);
         }
         public void Die() { if (Dead) return; Dead = true; if (Hiding >= 0 && Hiding < World.I.Hides.Count) Place2(World.I.Hides[Hiding].Out); Hiding = -1; Shake = 1; Pad.Rumble(1, 1, 1.2f); Art.Play("kill", Head, 1, 20, 1, true); App.I.Killed(); Held = wanted = -1; }
     }
@@ -198,9 +194,9 @@ p = new Vector3(.16f, -.14f, .42f); r = Quaternion.identity; switch (it.Kind) { 
             if (held) falling = 1; if (held && it.Kind == Gear.Spike) Keepsakes.Pose(transform, false);
             else
             {
-                var from = transform.position; transform.position = it.Pos + Vector3.up * Rest; transform.rotation = Quaternion.Euler(it.Kind == Gear.Ward || it.Kind == Gear.Smoke ? 90 : 0, it.Yaw, 0); if (it.Kind == Gear.Spike) { Keepsakes.Pose(transform, it.Spent); if (it.Spent) transform.position = it.Pos + Vector3.up * .02f; }
+                var from = transform.position; var turned = transform.rotation; transform.position = it.Pos + Vector3.up * Rest; transform.rotation = Quaternion.Euler(it.Kind == Gear.Ward || it.Kind == Gear.Smoke ? 90 : 0, it.Yaw, 0); if (it.Kind == Gear.Spike) { Keepsakes.Pose(transform, it.Spent); if (it.Spent) transform.position = it.Pos + Vector3.up * .02f; }
                 // It leaves your hand and lands, instead of jumping to the floor.
-                if (old >= 0 && !gone && !stand && !(it.Kind == Gear.Salt && it.Spent) && Vector3.Distance(from, transform.position) < 3) { fallFrom = from; fallTo = transform.position; falling = 0; transform.position = from; }
+                if (old >= 0 && !gone && !stand && !(it.Kind == Gear.Salt && it.Spent) && Vector3.Distance(from, transform.position) < 3) { fallFrom = from; fallTo = transform.position; falling = 0; transform.position = from; Tumble.Begin(gameObject, it, turned); }
             }
             if (old >= 0 != held && World.I != null) Art.Play("pickup", transform.position, .35f, 6); if (glow) glow.enabled = it.On; if (flame) flame.SetActive(it.On); if (it.On != was && it.Kind != Gear.Salt) Art.Play(it.Kind == Gear.Candle ? it.On ? "match" : "blow" : it.Kind == Gear.Smoke || it.Kind == Gear.Lighter && it.On ? "match" : "switch", transform.position, .5f, 7); if (loop) { if (it.On && !loop.isPlaying) loop.Play(); if (!it.On) loop.Stop(); } if (smoke) { if (it.On && !was) { smoke.Play(); puff = 6; } }
             if (it.Kind == Gear.Salt && it.Spent && !held) { GetComponent<MeshFilter>().sharedMesh = Art.MeshOf("saltpile"); rend.sharedMaterials = new[] { Art.Mat("enamel") }; transform.position = it.Pos + Vector3.up * .004f; if (it.On) transform.localScale = new Vector3(1.45f, .4f, 1.45f); if (old >= 0) Art.Play("salt", it.Pos, .6f, 6); }
@@ -253,7 +249,7 @@ p = new Vector3(.16f, -.14f, .42f); r = Quaternion.identity; switch (it.Kind) { 
     }
 
     /// <summary>A teammate you can see.</summary>
-    public class MateView : MonoBehaviour
+    public partial class MateView : MonoBehaviour
     {
         Mate m; Puppet pup; Light torch; public Transform Hand => pup.Hand; Vector3 vel, last; float step;
         public static MateView Create(Mate m) { var p = Art.MakePuppet("hunter"); var v = p.gameObject.AddComponent<MateView>(); v.useGUILayout = false; v.m = m; v.pup = p; p.transform.position = v.last = m.Pos; var t = new GameObject("torch"); t.transform.SetParent(p.transform, false); v.torch = Gfx.Torch(t, 26); var c = p.gameObject.AddComponent<CapsuleCollider>(); c.isTrigger = true; c.height = 1.75f; c.center = Vector3.up * .9f; c.radius = .25f; return v; }
@@ -267,11 +263,5 @@ p = new Vector3(.16f, -.14f, .42f); r = Quaternion.identity; switch (it.Kind) { 
             tag.normal.textColor = new Color(0, 0, 0, a * .8f); GUI.Label(new Rect(r.x + 2 * k, r.y + 2 * k, r.width, r.height), m.Name, tag); tag.normal.textColor = VoiceChat.I.Talking(m.Id) ? new Color(.62f, 1, .66f, a) : new Color(1, 1, 1, a); GUI.Label(r, m.Name, tag);
         }
         new GUIStyle tag;
-        void Update()
-        {
-            float dt = Time.deltaTime; if (!m.Alive) { pup.Play("dead", .5f); pup.Look = Vector2.zero; torch.enabled = false; return; } transform.position = Vector3.Lerp(transform.position, m.Pos, 1 - Mathf.Exp(-dt * 14)); transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.Euler(0, m.Yaw, 0), 1 - Mathf.Exp(-dt * 14)); vel = Vector3.Lerp(vel, (transform.position - last) / Mathf.Max(dt, .001f), dt * 8); last = transform.position; float s = new Vector2(vel.x, vel.z).magnitude;
-            pup.Play(m.Crouch ? "crouch" : s > 2.4f ? "run" : s > .25f ? "walk" : "idle"); pup.Speed = s > 2.4f ? s / 2.9f : s > .25f && !m.Crouch ? s / 1.35f : 1; pup.Look = new Vector2(0, m.Pitch * .6f); pup.Skin.enabled = !m.Hidden; torch.enabled = m.Torch && !m.Hidden; torch.transform.position = pup.Head.position + transform.forward * .16f; torch.transform.rotation = Quaternion.Euler(m.Pitch, transform.eulerAngles.y, 0);
-            step += s * dt; if (step > (s > 2.4f ? 1.15f : .8f)) { step = 0; Art.Play(Homestead.Step(transform.position), transform.position, m.Crouch ? .08f : s > 2.4f ? .6f : .32f, 9, Random.Range(.9f, 1.1f)); }
-        }
     }
 }
