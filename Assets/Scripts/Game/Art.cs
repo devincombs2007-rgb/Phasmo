@@ -63,7 +63,7 @@ namespace Phasmo
         public static void Tick() { var m = Match.I; bool on = m != null && m.Running && !m.Over && Player.I; rules.Tick(Time.deltaTime, on && m.Hunting, on && Player.I.Hiding >= 0, on && m.Ghost && m.Ghost.Seen ? Vector3.Distance(m.Ghost.transform.position, Player.I.transform.position) : 99); }
         public static Cue CueOf(string clip)
         {
-            if (Private) return Cue.PrivateScare; if (Warning) return Cue.HuntWarning; if (clip.StartsWith("amb_")) return Cue.Ambience; if (clip.StartsWith("say_") || clip == "beep5") return Cue.Evidence; if (clip.StartsWith("ghoststep")) return Cue.GhostSteps; if (clip.StartsWith("step")) return Cue.OwnSteps; if (clip.StartsWith("beep")) return Cue.Tool; if (clip.StartsWith("whisper")) return Cue.GhostNear;
+            if (Private) return Cue.PrivateScare; if (Warning) return Cue.HuntWarning; if (clip.StartsWith("amb_")) return Cue.Ambience; if (clip.StartsWith("vo_")) return Cue.House; if (clip.StartsWith("say_") || clip == "beep5") return Cue.Evidence; if (clip.StartsWith("ghoststep")) return Cue.GhostSteps; if (clip.StartsWith("step")) return Cue.OwnSteps; if (clip.StartsWith("beep")) return Cue.Tool; if (clip.StartsWith("whisper")) return Cue.GhostNear;
             switch (clip) { case "riser": case "scream": case "kill": case "slam": case "hum": return Cue.HuntWarning; case "cry": case "heart": case "breath": return Cue.GhostNear; case "salt": case "match": case "blow": case "scribble": case "pickup": return Cue.Tool; default: return Cue.House; }
         }
     }

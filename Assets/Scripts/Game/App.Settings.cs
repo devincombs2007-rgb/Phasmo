@@ -40,7 +40,8 @@ namespace Phasmo
                     Slider("Overall volume", s.Master, 0, 1, .1f, v => s.Master = v, Percent(s.Master));
                     Slider("Effects", s.Effects, 0, 1, .1f, v => s.Effects = v, Percent(s.Effects), "Footsteps, doors, the ghost, your tools and these menus.");
                     Slider("Atmosphere", s.Ambience, 0, 1, .1f, v => s.Ambience = v, Percent(s.Ambience), "Wind, crickets and the sounds of an old house.");
-                    Slider("Other players", s.Voices, 0, 1, .1f, v => s.Voices = v, Percent(s.Voices)); break;
+                    Slider("Other players", s.Voices, 0, 1, .1f, v => s.Voices = v, Percent(s.Voices));
+                    Toggle("Your character talks", s.HisVoice, v => s.HisVoice = v, "Short spoken lines that only you hear."); break;
                 case 3:
                     Toggle("Use the microphone", s.MicOn, v => { s.MicOn = v; if (!v) VoiceChat.I.Monitor = false; }, "Off, the game ignores your mic: neither the crew nor the ghost hears you. To mute only the crew, use Voice chat.", "On", "Off");
                     MicRow();
@@ -71,7 +72,7 @@ namespace Phasmo
             {
                 case 0: s.LookX = d.LookX; s.LookY = d.LookY; s.InvertY = d.InvertY; s.InvertX = d.InvertX; s.RunToggle = d.RunToggle; s.Vibration = d.Vibration; break;
                 case 1: s.LeftDead = d.LeftDead; s.RightDead = d.RightDead; break;
-                case 2: s.Master = d.Master; s.Effects = d.Effects; s.Ambience = d.Ambience; s.Voices = d.Voices; break;
+                case 2: s.Master = d.Master; s.Effects = d.Effects; s.Ambience = d.Ambience; s.Voices = d.Voices; s.HisVoice = d.HisVoice; break;
                 case 3: s.MicOn = d.MicOn; s.Mic = d.Mic; VoiceChat.I.Monitor = false; break;
                 case 4: s.Brightness = d.Brightness; s.Fov = d.Fov; if (!Gfx.Best) Gfx.Quality(true); break;
                 case 5: s.Subtitles = d.Subtitles; s.SubSize = d.SubSize; s.SubBack = d.SubBack; s.ColourSafe = d.ColourSafe; s.Bob = d.Bob; s.MotionBlur = d.MotionBlur; break;

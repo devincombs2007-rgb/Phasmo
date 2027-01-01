@@ -43,9 +43,10 @@ namespace Phasmo
                 s.tailLeft = s.Glow(LightType.Point, new Color(1, .08f, .05f), 1.4f, 5); s.tailRight = s.Glow(LightType.Point, new Color(1, .08f, .05f), 1.4f, 5); s.bulbLeft = s.Bulb("led_red", .09f); s.bulbRight = s.Bulb("led_red", .09f);
                 s.porch = s.Glow(LightType.Point, new Color(.75f, .84f, 1), .3f, 2.4f);
                 s.reel.At(First + .2f, () => s.Sound("breath", Vector3.zero, .55f, 9, .8f, true)).At(First + 1.1f, () => s.Sound("sting", Vector3.zero, .7f, 9, .75f, true))
-                    .At(First + 2, () => Loud("scream", Vector3.zero, .85f, 9, 1.05f));
+                    .At(First + 2, () => Loud("scream", Vector3.zero, .85f, 9, 1.05f))
+                    .At(.5f, () => s.Line("left", 1));
             }
-            else s.reel.At(1.2f, () => s.Sound("sting", Vector3.zero, .35f, 9, .65f, true)).At(First + 1.55f, () => { s.Sound("cry", Vector3.zero, .6f, 9, .7f, true); s.Sound("slam", Vector3.zero, .35f, 9, .6f, true); });
+            else s.reel.At(.9f, () => s.Line("leave")).At(1.2f, () => s.Sound("sting", Vector3.zero, .35f, 9, .65f, true)).At(First + 1.55f, () => { s.Sound("cry", Vector3.zero, .6f, 9, .7f, true); s.Sound("slam", Vector3.zero, .35f, 9, .6f, true); });
         }
 
         protected override void Frame(Player p, float dt)
@@ -114,7 +115,7 @@ namespace Phasmo
             for (int i = 0; i < s.w.Lights.Count; i++) if (s.w.Lights[i].Def.room == hall) s.hallLamp = i;
             var fuse = new Vector3(s.w.House.fuseX, 1.5f, s.w.House.fuseZ);
             s.reel.At(0, () => s.Sound("static", Vector3.zero, .4f, 9, 1, true))
-                .At(.7f, () => Captions.Log.Add("Radio: \"...you there? Pick up.\"", "", true, 2.2f))
+                .At(.7f, () => { if (Prefs.S.HisVoice) s.Line("radio"); else Captions.Log.Add("Radio: \"...you there? Pick up.\"", "", true, 2.2f); })
                 .At(Truck, () => { s.Hallway(); s.Sound("ghoststep0", Vector3.zero, .7f, 9, .7f, true); })
                 .At(Truck + 1.1f, () => { s.Sound("breaker", Vector3.zero, .8f, 9, 1, true); s.Sound("ghoststep1", Vector3.zero, .8f, 9, .7f, true); })
                 .At(Truck + 2.05f, () => { s.Sound("breaker", Vector3.zero, .8f, 9, .85f, true); s.Sound("riser", Vector3.zero, .5f, 9, 1.3f, true); })

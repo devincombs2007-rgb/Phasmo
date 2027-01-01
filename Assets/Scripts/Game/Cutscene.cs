@@ -119,6 +119,7 @@ namespace Phasmo
         {
             var s = Art.Play(clip, at, vol, range, pitch, flat); if (s != null) borrowed.Add(s.gameObject);
         }
+        protected void Line(string id, float volume = .85f) { var s = Barks.Say(id, volume, true); if (s != null) borrowed.Add(s.gameObject); }
         /// <summary>A sound that is allowed to be as loud as it likes. It outlasts the scene.</summary>
         protected static void Loud(string clip, Vector3 at, float vol, float range, float pitch) { Mix.Warning = true; Art.Play(clip, at, vol, range, pitch, true); Mix.Warning = false; }
         /// <summary>Takes something out of the picture until the scene ends.</summary>

@@ -38,7 +38,7 @@ namespace Phasmo
             foreach (var c in FindObjectsByType<Camera>()) Destroy(c.gameObject);
             var g = new GameObject("Camera") { tag = "MainCamera" }; DontDestroyOnLoad(g); Cam = g.AddComponent<Camera>(); Cam.nearClipPlane = .04f; Cam.farClipPlane = 90; g.AddComponent<AudioListener>(); Gfx.Camera(Cam); Gfx.Look();
             drone = Art.Loop(gameObject, "house", 0, true); drone.ignoreListenerPause = true; drone.Play();
-            ui = gameObject.AddComponent<AudioSource>(); ui.ignoreListenerPause = true; ui.spatialBlend = 0; ui.playOnAwake = false;
+            gameObject.AddComponent<Barks>(); ui = gameObject.AddComponent<AudioSource>(); ui.ignoreListenerPause = true; ui.spatialBlend = 0; ui.playOnAwake = false;
             VoiceChat.Create(); Haunting.Create(); Prefs.Apply(); Health.Woke();
         }
         /// <summary>The house takes a moment to build, so the loading screen is shown first.</summary>

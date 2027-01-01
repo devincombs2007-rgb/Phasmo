@@ -27,6 +27,7 @@ namespace Phasmo
             var van = s.w.Van.position + Vector3.up * 1.2f;
             s.reel.At(0, () => s.Sound("engine", Vector3.zero, .55f, 9, .62f, true)).At(2.4f, () => s.Sound("engine", Vector3.zero, .4f, 9, .55f, true))
                 .At(2.3f, () => s.Sound("sting", Vector3.zero, .22f, 9, .7f, true))
+                .At(Drive + .3f, () => s.Line("arrive1")).At(Drive + House + .2f, () => s.Line("arrive2"))
                 .At(Drive, () => s.Sound("creak", Vector3.zero, .35f, 9, .5f, true))                        // brakes
                 .At(Drive + .9f, () => s.Sound("whisper4", Vector3.zero, .3f, 9, .85f, true))
                 .At(Drive + 2.1f, () => s.Sound("latch", Vector3.zero, .5f, 9, .7f, true))                  // engine off

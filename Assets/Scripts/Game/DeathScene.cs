@@ -29,7 +29,7 @@ namespace Phasmo
             s.face = s.Figure(model, size); s.face.gameObject.SetActive(true); s.face.Play("kill", 0, true); s.face.transform.position = s.feet - Vector3.up * 30;
             s.under = s.Glow(LightType.Point, new Color(.78f, .86f, 1), .16f, 2.2f, false, 0); s.under.enabled = true;
             if (World.I) { World.I.Hush = 0; World.I.Flicker(s.feet, 14, 5); }   // every other sound and light lets go
-            s.reel.At(Down, () => { Loud("thud", Vector3.zero, 1, 9, .72f); Pad.Rumble(.9f, .4f, .25f); })
+            s.reel.At(.12f, () => s.Line("death", 1)).At(Down, () => { Loud("thud", Vector3.zero, 1, 9, .72f); Pad.Rumble(.9f, .4f, .25f); })
                 .At(1.05f, () => Loud("breath", Vector3.zero, .7f, 9, .6f))
                 .At(1.5f, () => s.Sound("creak", Vector3.zero, .6f, 9, .45f, true))
                 .At(Lunge, () => { Loud("scream", Vector3.zero, 1, 9, .82f); Pad.Rumble(1, 1, .5f); });

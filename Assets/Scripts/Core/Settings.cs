@@ -7,7 +7,7 @@ namespace Phasmo.Core
     public sealed class Settings
     {
         public float LookX = 1, LookY = 1, Master = 1, Effects = 1, Ambience = 1, Voices = 1, Mic = 1, Brightness, Fov = 66, Bob = 1;
-        public bool InvertY, RunToggle, Vibration = true, MotionBlur = true;
+        public bool InvertY, RunToggle, Vibration = true, MotionBlur = true, HisVoice;   // off until he has a voice that sounds like a person
         /// <summary>0 off, 1 voices, 2 voices and sounds.</summary>
         public int Subtitles = 1;
         public bool InvertX, MicOn = true;
@@ -47,7 +47,7 @@ namespace Phasmo.Core
             void B(string k, bool v) => F(k, v ? 1 : 0);
             F("lookx", LookX); F("looky", LookY); B("invert", InvertY); B("runtoggle", RunToggle); B("vibration", Vibration);
             F("master", Master); F("effects", Effects); F("ambience", Ambience); F("voices", Voices); F("subtitles", Subtitles);
-            F("mic", Mic); F("brightness", Brightness); F("fov", Fov); F("bob", Bob); B("blur", MotionBlur);
+            F("mic", Mic); F("brightness", Brightness); F("fov", Fov); F("bob", Bob); B("blur", MotionBlur); B("hisvoice", HisVoice);
             B("invertx", InvertX); B("micon", MicOn); B("coloursafe", ColourSafe); F("leftdead", LeftDead); F("rightdead", RightDead); F("subsize", SubSize); F("subback", SubBack);
             return b.ToString();
         }
@@ -77,6 +77,7 @@ namespace Phasmo.Core
                     case "fov": s.Fov = v; break;
                     case "bob": s.Bob = v; break;
                     case "blur": s.MotionBlur = v != 0; break;
+                    case "hisvoice": s.HisVoice = v != 0; break;
                     case "invertx": s.InvertX = v != 0; break;
                     case "micon": s.MicOn = v != 0; break;
                     case "coloursafe": s.ColourSafe = v != 0; break;
