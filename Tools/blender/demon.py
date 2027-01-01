@@ -404,5 +404,6 @@ if __name__ == "__main__":
     reset(); o, A = build("nobake" not in sys.argv)
     mod = o.modifiers["arm"]; mod.show_viewport = False
     print("demon", export(RES + "/Models/demon.bytes", o, A, CLIPS), len(A.data.bones), "bones")
+    import demon_root; demon_root.lift(RES + "/Models/demon.bytes", os.path.join(HERE, "../../Assets/Scripts/Core/DemonDepth.cs"))
     if "shots" in sys.argv:
         mod.show_viewport = True; shots(o, A, sys.argv[sys.argv.index("shots") + 1])

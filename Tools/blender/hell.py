@@ -333,5 +333,6 @@ if __name__ == "__main__":
     for uvl in hell.data.uv_layers[:]:
         if uvl.name != "UVMap": hell.data.uv_layers.remove(uvl)
     print("hell", export(RES + "/Models/hell.bytes", hell))
+    import demon_root; demon_root.face_out(RES + "/Models/hell.bytes")
     lip = rim(); print("hellrim", export(RES + "/Models/hellrim.bytes", lip))
     if "shot" in sys.argv: shot(sys.argv[sys.argv.index("shot") + 1])
