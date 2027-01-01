@@ -15,7 +15,7 @@ namespace Phasmo.Core
         const int Count = (int)Cue.PrivateScare + 1;
         const float Duck = .24f;
         readonly float[] gains = new float[Count];
-        float speech, clue, scare, quiet;
+        float speech, clue, scare, quiet, still;
         bool hunt;
 
         public SoundRules()
@@ -45,11 +45,16 @@ namespace Phasmo.Core
             }
         }
 
+        /// <summary>The house holds its breath: background and music drop to nothing. Clues, voices and warnings don't.</summary>
+        public void Still(float seconds) { if (seconds > 0 && !float.IsInfinity(seconds)) still = Math.Max(still, Math.Min(seconds, 12)); }
+        /// <summary>Whatever the silence was waiting for has happened.</summary>
+        public void Break() => still = 0;
+
         public bool Allow(Cue cue)
         {
             if ((uint)cue >= Count) return false;
             if (Protected(cue)) return true;
-            if (cue == Cue.PrivateScare) return !hunt && clue <= 0 && speech <= 0 && quiet <= 0;
+            if (cue == Cue.PrivateScare) return !hunt && clue <= 0 && speech <= 0 && quiet <= 0 && still <= 0;
             if (cue == Cue.Radio) return true;
             return quiet <= 0 && (clue <= 0 || cue == Cue.Tool);
         }
@@ -64,6 +69,7 @@ namespace Phasmo.Core
             clue = Math.Max(0, clue - dt);
             scare = Math.Max(0, scare - dt);
             quiet = Math.Max(0, quiet - dt);
+            still = Math.Max(0, still - dt);
             bool close = ghostDistance >= 0 && ghostDistance < 4;
             float down = (float)(1 - Math.Exp(-dt / .025));
             float up = (float)(1 - Math.Exp(-dt / .32));
@@ -85,6 +91,7 @@ namespace Phasmo.Core
                 }
                 else if (clue > 0) goal = .35f;
 
+                if (still > 0 && (cue == Cue.Ambience || cue == Cue.Music)) goal = 0;
                 if (hunt) goal = Math.Min(goal, Duck);
                 float value = gains[i] + (goal - gains[i]) * (goal < gains[i] ? down : up);
                 // The hunt ceiling applies even on its first tick, before the release ramp.
