@@ -21,6 +21,18 @@ static class PoltergeistTests
         ok(GhostBook.All.Count(g => g.Kind == GhostKind.Poltergeist) >= 2 && GhostBook.All.Any(g => g.Kind == GhostKind.Demon) && GhostBook.All.Any(g => g.Kind == GhostKind.Ghost), "there are ghosts, poltergeists and demons");
         ok(GhostBook.All.Select(g => g.Body).Distinct().Count() == GhostBook.All.Length && GhostBook.All.All(g => g.Body.StartsWith("true_") && !g.Body.Contains(' ')), "each has its own body name");
 
+        // ---- and every one of those true selves is really there to be shown ----
+        var res = root + "/Assets/Resources/"; var mats = JsonDocument.Parse(File.ReadAllText(res + "materials.json")).RootElement;
+        bool Texture(string n) => File.Exists(res + "Textures/" + n + ".png") || File.Exists(res + "Textures/" + n + ".jpg");
+        foreach (var g in GhostBook.All)
+        {
+            var file = res + "Models/" + g.Body + ".bytes"; ok(File.Exists(file), "the " + g.Name + " has a true body"); if (!File.Exists(file)) continue;
+            var d = Dam.Read(File.ReadAllBytes(file));
+            ok(new[] { "stand", "kill" }.All(c => d.Clips.Any(x => x.Name == c)), g.Body + " can stand there and lunge");
+            var bad = d.Subs.Select(s => s.Material).Where(m => !mats.TryGetProperty(m, out var def) || def.GetProperty("tex").GetString() is string t && t.Length > 0 && !Texture(t)).ToList();
+            ok(bad.Count == 0, g.Body + " has all its materials and textures: " + string.Join(",", bad));
+        }
+
         // ---- a long quiet job with one person standing in one room: what each of them gets up to ----
         List<(float t, Happening e, string room, P me)> Watch(string kind, int seed, float time, out GhostBrain brain)
         {

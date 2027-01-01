@@ -108,13 +108,16 @@ def drowned(X, clip, t):
 
 @quirk
 def mourner(X, clip, t):
-    """Folded over her grief, shoulders jerking with each sob, hands up under the veil."""
+    """Bent with her grief, shoulders jerking with each sob, hands wringing at her breast, and the wet face lifted to you."""
     sob = max(0, wave(t, 5))**3*(.4+.6*max(0, wave(t, 1, .2)))
     if clip in ("crawl", "kill"): return
-    X.turn("Spine1", x=-8-3*sob); X.turn("Spine2", x=-9-4*sob); X.neck(x=-12-3*sob); X.turn("head", x=-4, y=-18, z=3*wave(t, 2))
+    X.turn("Spine1", x=-5-3*sob); X.turn("Spine2", x=-6-4*sob); X.neck(x=-2-3*sob); X.turn("head", x=7-6*sob, y=-22, z=3*wave(t, 2))
     X.turn("R Clavicle", y=7*sob); X.turn("L Clavicle", y=-7*sob)
-    if clip == "stand": hands_to_face(X, -.085-.008*sob, .045, .17, 1.0, 12)
-    elif clip == "walk": hands_to_face(X, -.17, .05, .16, 1.0, 16)
+    if clip not in ("stand", "walk"): return
+    h = X.pos("Spine2"); wring = .012*wave(t, 3)
+    for side, s in (("R", 1), ("L", -1)):
+        X.reach(side+" UpperArm", side+" Forearm", "hand"+side, (h[0]+s*.042+wring, h[1]+.185+.006*s*wave(t, 3, .25), h[2]+.005-.01*s*wring/.012), (s*.9, -.2, -.5))
+        X.aim("hand"+side, (-s*.8, .25, .55)); X.curl(side, 34+8*sob, 18)
 
 @quirk
 def crooked_man(X, clip, t):
@@ -131,19 +134,18 @@ def crooked_man(X, clip, t):
 
 @quirk
 def hollow_child(X, clip, t):
-    """Counting behind its hands, then one eye between the fingers."""
+    """Counting with one hand over one eye, the doll trailing from the other; then the hand comes down."""
     if clip in ("crawl", "kill"): X.turn("head", y=12); return
+    if clip in ("stand", "walk"):
+        X.aim("L UpperArm", (-.50, .06, -1), .95); X.aim("L Forearm", (-.40, .28, -1), .95); X.aim("handL", (-.15, .25, -1), .9); X.curl("L", 45, 15)
     if clip == "stand":
-        peek = min(1, max(0, (t-.62)*14))*min(1, max(0, (.93-t)*14))
-        X.neck(x=-9*(1-peek)); X.turn("head", x=-6*(1-peek), y=22*peek, z=-5*peek)
+        peek = min(1, max(0, (t-.55)*9))*min(1, max(0, (.93-t)*9))
+        X.neck(x=-5*(1-peek)); X.turn("head", x=-3*(1-peek), y=6+16*peek, z=-5*peek)
         h = X.pos("head")
-        for side, s in (("R", 1), ("L", -1)):
-            apart = peek if side == "R" else 0
-            X.reach(side+" UpperArm", side+" Forearm", "hand"+side, (h[0]+s*(.052+.055*apart), h[1]+.115, h[2]-.035-.05*apart), (s*.7, .2, -1))
-            X.aim("hand"+side, (-s*.25, -.18, 1)); X.curl(side, 6)
+        X.reach("R UpperArm", "R Forearm", "handR", (h[0]+.080+.04*peek, h[1]+.105-.01*peek, h[2]-.055-.15*peek), (.7, .2, -1))
+        X.aim("handR", (-.12, -.20, 1)); X.curl("R", 6+30*peek)
     elif clip == "walk":
         X.turn("head", y=17*math.sin(2*math.pi*t), z=6*wave(t, 2))
-        X.aim("L UpperArm", (-.45, -.05, -.9), .8)
     else: X.turn("head", y=14*wave(t, 2))
 
 @quirk
@@ -212,3 +214,72 @@ def night_hag(X, clip, t):
     if clip == "stand":
         up = min(1, max(0, (t-.55)*6))*min(1, max(0, (.95-t)*6))
         X.aim("R UpperArm", (.22, .85, -.35), up); X.aim("R Forearm", (-.15, .78, .50), up); X.aim("handR", (-.1, .95, .1), up); X.curl("R", 16*up)
+
+def reach_hand(X, side, target, pole, k=1.0, aim=None, curl=None):
+    """One hand put at a point in the body's own space."""
+    X.reach(side+" UpperArm", side+" Forearm", "hand"+side, (target[0], target[1], target[2]), pole, k)
+    if aim: X.aim("hand"+side, aim, k)
+    if curl is not None: X.curl(side, curl*k, curl*.4*k)
+
+@quirk
+def winter_widow(X, clip, t):
+    """Never stops shivering. Holds the shawl shut at her throat and lifts the dead lamp to look out for him."""
+    shiver = wave(t, 29)*(.35+.65*max(0.0, wave(t, 3, .2)))
+    X.turn("jaw", x=-2-2.5*max(0.0, wave(t, 29, .25)))   # teeth chattering
+    if clip == "crawl": X.turn("head", y=1.5*shiver); return
+    X.turn("Spine2", z=.9*shiver); X.turn("head", y=1.3*shiver, z=.8*shiver)
+    if clip == "kill":   # the lamp hangs from that hand: it must not swing up across her face
+        X.aim("R UpperArm", (.55, .10, -1)); X.aim("R Forearm", (.40, .45, -.85)); X.aim("handR", (.15, .50, -.85)); X.curl("R", 58, 23); return
+    X.turn("Spine1", x=-5); X.neck(x=5)
+    c = X.pos("Spine2")
+    reach_hand(X, "L", (c[0]-.035+.004*shiver, c[1]+.17, c[2]+.085), (-.5, -.1, -1), 1.0, (.85, -.25, .45), 62)
+    lift = .5-.5*math.cos(2*math.pi*t) if clip == "stand" else .25
+    if clip == "stand": X.turn("head", z=17*wave(t, 1), x=-3)
+    s = X.pos("R UpperArm")
+    reach_hand(X, "R", (s[0]+.07, s[1]+.27+.08*lift, s[2]-.27+.24*lift+.003*shiver), (.6, -.3, -1), 1.0, (-.1, .22, -1), 58)
+
+@quirk
+def echo(X, clip, t):
+    """Cocks its head to catch a voice, then says it back: the jaw works through words it does not understand."""
+    say = max(0.0, wave(t, 11))*max(0.0, wave(t, 3, .15))+.6*max(0.0, wave(t, 7, .4))*max(0.0, wave(t, 2))
+    X.turn("jaw", x=-5-17*min(1.0, say))
+    if clip == "crawl": X.turn("head", y=12*wave(t, 1)); return
+    if clip == "kill": X.turn("head", y=7*wave(t, 9)); return
+    # the head snaps over and holds, then snaps back
+    snap = max(0.0, min(1.0, (t-.18)*22))-max(0.0, min(1.0, (t-.62)*22)) if clip in ("stand", "peer") else .55
+    X.turn("head", y=-6+30*snap, z=10*snap); X.neck(x=-3); X.turn("Spine2", x=-4, y=4*snap)
+    if clip == "point": return
+    twitch = wave(t, 17)*max(0.0, wave(t, 2, .6))
+    call = min(1.0, max(0.0, (t-.64)*9))*min(1.0, max(0.0, (.96-t)*9)) if clip == "stand" else 0.0
+    for side, s in (("R", 1), ("L", -1)):
+        X.aim(side+" UpperArm", (s*.20, .06, -1), .8); X.aim(side+" Forearm", (s*.08, .20, -1), .8); X.curl(side, 12+22*twitch*(s > 0))
+    if call:
+        h = X.pos("head")
+        reach_hand(X, "R", (h[0]+.055, h[1]+.125, h[2]-.015), (.9, .1, -1), call, (-.65, .25, .65), 20)
+
+@quirk
+def burned(X, clip, t):
+    """Holds itself the way the burnt do, arms out from the body; the skin pulls, and it flinches as if still alight."""
+    jerk = tick(t, .18, .016)-tick(t, .21, .016)+tick(t, .57, .02)-.7*tick(t, .61, .02)
+    X.turn("jaw", x=-6-5*max(0.0, wave(t, 5)))
+    if clip == "crawl": X.turn("head", y=9*jerk); return
+    X.turn("Spine2", z=7*jerk, x=-3); X.turn("head", y=-9+16*jerk, z=11*jerk)
+    if clip == "kill": return
+    X.turn("Spine1", x=-7); X.neck(x=4)
+    if clip == "point": return
+    for side, s in (("R", 1), ("L", -1)):
+        X.aim(side+" UpperArm", (s*.42, .14+.06*jerk, -1), .92); X.aim(side+" Forearm", (s*.06, .62+.08*wave(t, 2, .25*s), -.75), .9)
+        X.aim("hand"+side, (-s*.22, .80, -.40), .9); X.curl(side, 22+14*max(0.0, wave(t, 7, .21*s)), 12)
+
+@quirk
+def visitor(X, clip, t):
+    """Wearing a person badly: it stands too still, and then the head turns much further than a head goes."""
+    turn = max(0.0, min(1.0, (t-.30)*30))-max(0.0, min(1.0, (t-.72)*5))
+    if clip == "crawl": X.turn("head", y=58); return
+    if clip == "kill": X.turn("head", y=34*tick(t, .5, .2)); return
+    X.turn("head", y=8+(74*turn if clip in ("stand", "peer") else 30), x=3)
+    if clip == "point": return
+    if clip in ("stand", "walk"):   # the arms hang dead straight and a little away, fingers open, and do not swing
+        for side, s in (("R", 1), ("L", -1)):
+            X.aim(side+" UpperArm", (s*.13, -.02, -1), 1.0); X.aim(side+" Forearm", (s*.11, 0, -1), 1.0); X.aim("hand"+side, (s*.16, .02, -1), 1.0)
+            X.curl(side, -6+10*tick(t, .30, .02), 0)
