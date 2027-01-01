@@ -28,5 +28,37 @@ namespace Harness
                 Y(ben); Run(.6f);
             }
         }
+
+        // The faked bounce: off what the torch lands on, off lit floors, in at the windows, and shadows rationed among flames.
+        static void Bounced()
+        {
+            MakeHost("Ana"); Join("Ben"); var ben = Crew[1]; Drive(0, 4211);
+            Switch(Host); var house = World.I.House; var fake = World.I.GetComponent<FakeLight>(); Check(fake != null, "no faked light"); if (fake == null) return;
+            var hall = RoomSpot(0); Teleport(Host, hall); LookAt(Host, hall + new Vector3(3, 1.2f, 0)); Run(1f); Switch(Host);
+            var mine = P.Torch.GetComponent<TorchBounce>(); Check(mine != null && mine.Back.enabled && mine.Back.intensity > 0, "my torch throws nothing back off the wall");
+            if (mine != null) { Check(mine.Back.shadows == LightShadows.None, "the bounce is paying for shadows"); Check(mine.Back.range <= 3, "the bounce reaches too far"); Check(mine.Back.intensity < P.Torch.intensity * .05f, "the bounce is a floodlight: " + mine.Back.intensity); }
+            // A friend's torch bounces on my screen too.
+            Teleport(ben, hall + new Vector3(0, 0, .6f)); LookAt(ben, hall + new Vector3(-3, 1.2f, .6f)); Run(1f); Switch(Host);
+            var others = UnityEngine.Object.FindObjectsByType<TorchBounce>().Where(t => t != mine).ToList(); Check(others.Count == 1 && others[0].Back.enabled, "a friend's torch throws nothing back");
+            // Off means off.
+            Switch(Host); P.TorchOn = false; Run(1f); Switch(Host); Check(!mine.Back.enabled, "the bounce stayed after the torch went out"); P.TorchOn = true;
+
+            // Lamps: one fill each, on with the lamp and off with it.
+            var fills = fake.Fills.ToList(); Check(fills.Count == World.I.Lights.Count, "a fill for every lamp");
+            var lamp = World.I.Lights.First(l => !l.Room.below); int n = World.I.Lights.IndexOf(lamp); Teleport(Host, new Vector3(lamp.Room.CX, 0, lamp.Room.CZ));
+            lamp.On = true; World.I.Power = true; Run(1f); Switch(Host); Check(fills[n].enabled && fills[n].intensity > 0, "a lit lamp sends nothing back up"); Check(fills[n].intensity < lamp.Lamp.intensity * .2f, "the fill outshines the lamp");
+            lamp.On = false; Run(1f); Switch(Host); Check(!fills[n].enabled, "the fill stayed on with the lamp off");
+            // The moon gets in at the windows of a dark room, faintly.
+            var moonlit = fake.Moonlit.ToList(); Check(moonlit.Count >= 4, "no windows found: " + moonlit.Count); Check(moonlit.All(l => house.RoomAt(l.transform.position.x, l.transform.position.z) != null), "a window fill is outside the house");
+            foreach (var l in World.I.Lights) l.On = false; var first = moonlit[0].transform.position; Teleport(Host, new Vector3(first.x, 0, first.z)); Run(.5f); Switch(Host); Check(moonlit[0].enabled, "no moonlight at the window"); Check(moonlit[0].intensity < .2f, "moonlight too bright");
+
+            // Three candles and a lighter, all burning close by: two cast shadows, the rest keep short.
+            var burning = M.Items.Where(i => i.Kind == Gear.Candle || i.Kind == Gear.Lighter).Take(4).ToList(); Check(burning.Count >= 3, "not enough flames in the truck to try");
+            for (int k = 0; k < burning.Count; k++) { burning[k].On = true; burning[k].Pos = hall + new Vector3(.4f * k, 0, .5f); burning[k].View.Changed(0, false); }
+            Teleport(Host, hall); Run(1f); Switch(Host);
+            var flames = burning.Select(i => i.View.Flame).ToList(); Check(flames.All(l => l.enabled), "a flame went out");
+            Check(flames.Count(l => l.shadows != LightShadows.None) == LightBook.FlameShadows, "flames with shadows: " + flames.Count(l => l.shadows != LightShadows.None));
+            Check(flames.Where(l => l.shadows == LightShadows.None).All(l => l.range <= 2.81f), "a flame without shadows reaches through walls");
+        }
     }
 }

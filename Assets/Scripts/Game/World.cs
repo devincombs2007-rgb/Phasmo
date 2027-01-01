@@ -10,7 +10,7 @@ namespace Phasmo
     public class Usable : MonoBehaviour { public Use Kind; public int Index; }
 
     public class DoorView { public DoorDef Def; public Transform Pivot; public float Open, Shown; public int Told; /* how many times the host has set it */ public Swing Move; public bool Slam; public Collider Box; public bool Closed => Open < .25f; }
-    public class LightView { public LightDef Def; public Light Lamp; public Transform Switch, Lever; public float Tip, Face; public Renderer Bulb; public bool On; public float Flicker, Level, Dirty = .5f, Full = World.LampPower; public bool Was; public UnityEngine.Rendering.HighDefinition.HDAdditionalReflectionData Mirror; public Room Room; public float Reach; }
+    public class LightView { public LightDef Def; public Light Lamp; public Transform Switch, Lever; public float Tip, Face; public Renderer Bulb; public bool On; public float Flicker, Level, Dirty = .5f, Full = World.LampPower; public bool Was; public UnityEngine.Rendering.HighDefinition.HDAdditionalReflectionData Mirror; public Room Room; public float Reach; public bool Shade = true; }
     public class HideView { public Furniture F; public Transform L, R; public float Open; public Swing Move; public Vector3 Inside, Out; public float Yaw; }
 
     /// <summary>Builds the farmhouse, or another map, from the same layout file Blender used.</summary>
@@ -67,7 +67,7 @@ namespace Phasmo
             Homestead.Create(w); if (h.Farm) { Scarecrow.Create(root); w.BuildCellar(); } else if (h.creep != null && h.creep.Length > 1) Creeper.Create(w);
             // The barn and the back of the van mirror themselves too, so their metal and glass don't show open sky.
             if (h.Farm) Gfx.Mirror(root, new Vector3(-15.5f, 1.9f, 3.5f), new Vector3(9, 3.9f, 13)); Gfx.Mirror(root, w.Van.TransformPoint(new Vector3(0, 1.7f, -.1f)), new Vector3(2.6f, 2.4f, 4.6f));
-            w.Wind = Art.Loop(w.gameObject, "wind", .3f, true); w.Crickets = Art.Loop(w.gameObject, "crickets", .2f, true); w.Room = Art.Loop(w.gameObject, "house", 0, true); w.Wind.Play(); w.Crickets.Play(); w.Room.Play(); var ck = h.furniture.FirstOrDefault(f => f.kind == "clock"); if (ck != null) { var ct = new GameObject("clock tick").AddComponent<Ticker>(); ct.transform.SetParent(root, false); ct.transform.position = new Vector3(ck.x, 1.6f, ck.z); } return w;
+            w.Wind = Art.Loop(w.gameObject, "wind", .3f, true); w.Crickets = Art.Loop(w.gameObject, "crickets", .2f, true); w.Room = Art.Loop(w.gameObject, "house", 0, true); w.Wind.Play(); w.Crickets.Play(); w.Room.Play(); var ck = h.furniture.FirstOrDefault(f => f.kind == "clock"); if (ck != null) { var ct = new GameObject("clock tick").AddComponent<Ticker>(); ct.transform.SetParent(root, false); ct.transform.position = new Vector3(ck.x, 1.6f, ck.z); } FakeLight.Create(w); return w;
         }
         /// <summary>Four scraps of the family's story, left where they would have been left.</summary>
         public void Notes(CaseFile c)
@@ -121,7 +121,7 @@ namespace Phasmo
             foreach (var l in Lights) { float tip = (l.On ? -24 : 24) * l.Face; if (l.Tip == tip) continue; l.Tip = Mathf.MoveTowards(l.Tip, tip, dt * 700); l.Lever.localRotation = Quaternion.Euler(l.Tip, l.Def.sr, 0); }
             // Only the nearest lamps that are on can afford shadows. The rest keep to their own room, so they don't shine through walls.
             NearestLit(cam);
-            foreach (var l in Lights) { l.Flicker -= dt; bool on = l.On && Power; if (l.Flicker > 0) on = on && Mathf.PerlinNoise(Time.time * 17, l.Def.x) > .48f; l.Level = Mathf.MoveTowards(l.Level, on ? l.Full : 0, dt * 60); bool shade = l == near[0] || l == near[1] || l == near[2]; l.Lamp.range = shade ? 9.5f : l.Reach; Gfx.Power(l.Lamp, l.Level); l.Lamp.enabled = l.Level > .01f && !(l.Room.below && Here(cam) == null); l.Lamp.shadows = shade ? LightShadows.Soft : LightShadows.None; l.Bulb.enabled = on; bool steady = l.On && Power; if (steady != l.Was) { l.Was = steady; l.Dirty = .35f; } if (l.Dirty > 0 && (l.Dirty -= dt) <= 0) l.Mirror.RequestRenderNextUpdate(); }
+            foreach (var l in Lights) { l.Flicker -= dt; bool on = l.On && Power; if (l.Flicker > 0) on = on && Mathf.PerlinNoise(Time.time * 17, l.Def.x) > .48f; l.Level = Mathf.MoveTowards(l.Level, on ? l.Full : 0, dt * 60); bool shade = l == near[0] || l == near[1] || l == near[2]; l.Lamp.range = shade ? 9.5f : l.Reach; Gfx.Power(l.Lamp, l.Level); l.Lamp.enabled = l.Level > .01f && !(l.Room.below && Here(cam) == null); if (l.Shade != shade) { l.Shade = shade; Gfx.Shadowed(l.Lamp, shade); } l.Bulb.enabled = on; bool steady = l.On && Power; if (steady != l.Was) { l.Was = steady; l.Dirty = .35f; } if (l.Dirty > 0 && (l.Dirty -= dt) <= 0) l.Mirror.RequestRenderNextUpdate(); }
             var here = Here(cam); bool inside = here != null, under = inside && here.below; Hush = Mathf.MoveTowards(Hush, 1, dt * .06f); Wind.volume = Mathf.Lerp(Wind.volume, (under ? .03f : inside ? .10f : .34f) * (1 + Gale * 1.6f) * Hush * Mix.Gain(Cue.Ambience), dt * 6); Crickets.volume = Mathf.Lerp(Crickets.volume, (under ? 0 : inside ? .03f : .22f) * Chirp * Hush * Mix.Gain(Cue.Ambience), dt * 6); Room.volume = Mathf.Lerp(Room.volume, (under ? .22f : inside ? .42f : 0) * Hush * Mix.Gain(Cue.Ambience), dt * 6);
         }
     }

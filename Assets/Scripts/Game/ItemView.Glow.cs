@@ -13,6 +13,10 @@ namespace Phasmo
         Light spill; Renderer[] lamps; Material[][] litMats, darkMats; bool dark; float burnt = 99;
         /// <summary>The light its screen or lamp is throwing just now. Null if it has none.</summary>
         public Light Spill => spill;
+        /// <summary>A candle's or lighter's flame light, and the UV lamp's beam. Their shadows are rationed, see FakeLight.</summary>
+        public Light Flame => it.Kind == Gear.Candle || it.Kind == Gear.Lighter ? glow : null;
+        public Light Violet => it.Kind == Gear.Uv ? glow : null;
+        public float FlameReach => it.Kind == Gear.Candle ? 5 : 2.8f;
 
         // Where the light sits, in the thing's own space: off the screen, on the side its holder is.
         static Vector3 SpillAt(Gear g)
