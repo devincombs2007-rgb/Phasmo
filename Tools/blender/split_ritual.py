@@ -1,5 +1,5 @@
 # Cuts the floor in the middle of the ritual circle out of the built cellar models, with everything lying on it, into a
-# model of its own (ritualfloor) that the game takes away when the portal opens. It works on the finished .dam files,
+# wedge-shaped pieces of their own (ritualfloor0..7) that fall into the pit when the portal opens. It works on the finished .dam files,
 # so it needs none of the downloaded source models that cellar.py does. Run it once after every cellar.py build; on
 # models that have already been cut it does nothing.
 #   python3 split_ritual.py
@@ -12,7 +12,7 @@ RES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../Assets/Res
 HOUSE = json.load(open(RES + "/house.json"))
 RX, RZ = HOUSE["ritualX"], HOUSE["ritualZ"]
 LOW = next(r for r in HOUSE["rooms"] if r["name"] == "Cellar")["y"]
-HOLE, SIDES = 1.25, 64
+HOLE, SIDES, WEDGES = 1.25, 64, 8
 RING = [(RX + HOLE * math.cos(2 * math.pi * i / SIDES), RZ + HOLE * math.sin(2 * math.pi * i / SIDES)) for i in range(SIDES)]
 
 
@@ -66,12 +66,12 @@ def split(d):
         flat = hi[1] - lo[1] < .002
         if not flat and hi[1] < LOW + 1.3 and max(hi[0] - lo[0], hi[2] - lo[2]) < 1.6 and math.hypot(mid[0] - RX, mid[2] - RZ) < HOLE:
             goes.add(root)
-    keep, plug = {}, {}
+    keep, plug, loose = {}, {}, {}
     for name, t in d["subs"]:
         for tri in t.reshape(-1, 3):
             corners = [V[i].copy() for i in tri]
             if find(key[tri[0]]) in goes:
-                plug.setdefault(name, []).append(corners); continue
+                loose.setdefault(find(key[tri[0]]), []).append((name, corners)); continue
             ys = [c[1] for c in corners]
             if max(ys) - min(ys) < .001 and abs(ys[0] - LOW) < .02:     # lying on the floor: cut along the circle
                 inner, outer = cut(corners)
@@ -81,7 +81,7 @@ def split(d):
                     for k in range(1, len(poly) - 1): keep.setdefault(name, []).append([poly[0], poly[k], poly[k + 1]])
             else:
                 keep.setdefault(name, []).append(corners)
-    return keep, plug
+    return keep, plug, list(loose.values())
 
 
 def write(path, subs):
@@ -107,21 +107,36 @@ def write(path, subs):
 
 def main():
     models = RES + "/Models/"
-    d = read(models + "cellardress.bytes")
-    # Already done: nothing called chalk reaches inside the hole any more.
-    if os.path.exists(models + "ritualfloor.bytes") and not any(n == "dc_chalk_circle" and inside_any(d, t) for n, t in d["subs"]):
+    # Already done: the floor has nothing left in the middle of the circle.
+    if os.path.exists(models + "ritualfloor0.bytes") and not floor_in_middle(read(models + "cellar.bytes")):
         print("already cut"); return
-    plug = {}
+    # Broken into wedges round the middle, so the floor gives way a piece at a time.
+    wedges = [{} for _ in range(WEDGES)]
+
+    def wedge(points):
+        mid = np.mean([v[:3] for v in points], axis=0)
+        return wedges[int((math.atan2(mid[2] - RZ, mid[0] - RX) / (2 * math.pi) % 1) * WEDGES) % WEDGES]
+
     for name in ("cellar", "cellardress"):
-        keep, gone = split(read(models + name + ".bytes"))
+        keep, plug, loose = split(read(models + name + ".bytes"))
         print(name, write(models + name + ".bytes", keep))
-        for m, t in gone.items(): plug.setdefault(m, []).extend(t)
-    print("ritualfloor", write(models + "ritualfloor.bytes", plug))
+        for m, tris in plug.items():
+            for tri in tris: wedge(tri).setdefault(m, []).append(tri)
+        for thing in loose:      # the chair and the rest go over the edge whole
+            into = wedge([v for _, tri in thing for v in tri])
+            for m, tri in thing: into.setdefault(m, []).append(tri)
+    for i, w in enumerate(wedges):
+        print("ritualfloor%d" % i, write(models + "ritualfloor%d.bytes" % i, w))
 
 
-def inside_any(d, t):
-    p = d["pos"][t]
-    return bool((np.hypot(p[:, 0] - RX, p[:, 2] - RZ) < HOLE - .05).any())
+def floor_in_middle(d):
+    """Is there floor under the very centre of the circle?"""
+    for _, t in d["subs"]:
+        for a, b, c in d["pos"][t].reshape(-1, 3, 3):
+            if max(abs(a[1] - LOW), abs(b[1] - LOW), abs(c[1] - LOW)) > .02: continue
+            s = [(q[0] - p[0]) * (RZ - p[2]) - (q[2] - p[2]) * (RX - p[0]) for p, q in ((a, b), (b, c), (c, a))]
+            if min(s) > 0 or max(s) < 0: return True
+    return False
 
 
 if __name__ == "__main__":
