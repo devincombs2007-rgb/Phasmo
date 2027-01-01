@@ -43,7 +43,7 @@ public static class PhasmoBuild
             if (!string.IsNullOrEmpty(d.cut)) { m.SetTexture("_BaseColorMap", Tex(d.tex)); m.SetFloat("_Smoothness", d.smooth); if (d.cut == "clip") { HDMaterial.SetAlphaClipping(m, true); HDMaterial.SetAlphaCutoff(m, .5f); } if (d.cut == "blend") { HDMaterial.SetSurfaceType(m, true); m.SetFloat("_BlendMode", 0); m.SetFloat("_ReceivesSSRTransparent", 0); } }
             else if (d.own == 1)
             {   // free scanned assets: some come without every map
-                m.SetTexture("_BaseColorMap", Tex(d.tex)); var nm = Find(d.tex + "_n"); var mk = Find(d.tex + "_m"); if (nm != null) { m.SetTexture("_NormalMap", nm); m.SetFloat("_NormalScale", 1); } var em = Find(d.tex + "_e"); if (em != null) m.SetTexture("_EmissiveColorMap", em);   // cracks that glow (the demon)
+                m.SetTexture("_BaseColorMap", Tex(d.tex)); var nm = Find(d.tex + "_n"); var mk = Find(d.tex + "_m"); if (nm != null) { m.SetTexture("_NormalMap", nm); m.SetFloat("_NormalScale", 1); }
                 if (mk != null) { m.SetTexture("_MaskMap", mk); m.SetFloat("_Metallic", 1); m.SetFloat("_MetallicRemapMin", 0); m.SetFloat("_MetallicRemapMax", 1); m.SetFloat("_SmoothnessRemapMin", 0); m.SetFloat("_SmoothnessRemapMax", 1); m.SetFloat("_AORemapMin", 0); m.SetFloat("_AORemapMax", 1); } else { m.SetFloat("_Metallic", 0); m.SetFloat("_Smoothness", d.smooth > 0 ? d.smooth : .3f); }
                 if (d.two == 1 || d.leaf == 1) { m.SetFloat("_DoubleSidedEnable", 1); m.SetFloat("_DoubleSidedNormalMode", 1); } if (d.leaf == 1) { HDMaterial.SetAlphaClipping(m, true); HDMaterial.SetAlphaCutoff(m, .42f); }
             }
