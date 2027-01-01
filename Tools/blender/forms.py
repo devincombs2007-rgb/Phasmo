@@ -527,7 +527,7 @@ def hurler():
 def feather_tex(name):
     n = 512; Y, X = np.mgrid[0:n, 0:n] / n; rgba = np.zeros((n, n, 4)); r = np.random.default_rng(5)
     for col, (white, sheen) in enumerate(((0, (.03, .04, .07)), (0, (.02, .05, .05)), (1, (.03, .03, .04)), (0, (.015, .015, .02)))):
-        x = (X * 4 - col) - .5; inside = (X * 4 >= col) & (X * 4 < col + 1); w = .40 * np.sin(np.pi * np.clip(Y * .93 + .05, 0, 1)) ** .55 * (1 - .35 * Y)
+        x = (X * 4 - col) - .5; inside = (X * 4 >= col) & (X * 4 < col + 1); w = .40 * np.sin(np.pi * np.clip(Y * .93 + .05, 0, 1)) ** .75 * (1 - .45 * Y)
         barb = ((Y * 60 + np.abs(x) * 34) % 1); split = ((Y * 7.3 + col * .37 + (x > 0) * .5) % 1 < .035) & (np.abs(x) > w * .45)
         a = inside & (np.abs(x) < w * (1 - .1 * (barb > .8))) & ~split; c = np.array(sheen) * (1.0 + 1.6 * barb[..., None]) + r.random((n, n, 1)) * .02
         if white: c = np.where(((Y > .42) & (np.abs(x) > .02))[..., None], np.array((.62, .63, .60)) * (.75 + .3 * barb[..., None]), c)
@@ -535,19 +535,46 @@ def feather_tex(name):
         rgba[..., :3] = np.where(a[..., None], c, rgba[..., :3]); rgba[..., :3] = np.where(shaft[..., None], np.array((.10, .09, .09)), rgba[..., :3]); rgba[..., 3] = np.maximum(rgba[..., 3], (a | shaft).astype(float))
     return leafmat(name, rgba, .55)
 
+def mandible(p, mat, pts, w, up, down, n=26, ridge=.0):
+    """One half of a beak: a hooked horn lofted along a curve, w wide at the root, coming to a point."""
+    pts = [V(*q) for q in pts]; rings = []
+    def along(t):   # a Bezier through the four points
+        a, b, c, d = pts; u = 1 - t; return a * u ** 3 + b * 3 * u * u * t + c * 3 * u * t * t + d * t ** 3
+    for i in range(n + 1):
+        t = i / n; c = along(t); d = along(min(1, t + .02)) - along(max(0, t - .02)); d /= np.linalg.norm(d)
+        side = V(1, 0, 0); top = np.cross(side, d); top /= np.linalg.norm(top)
+        if top[2] < 0: top = -top
+        k = ((1 - t) ** .75 + .012) * (1 + .030 * math.sin(t * 74) * (1 - t))
+        ring = []
+        for j in range(20):
+            a = 2 * math.pi * j / 20; ca, sa = math.cos(a), math.sin(a)
+            ring.append(c + side * ca * w * k * (1 + .1 * (1 - abs(sa))) + top * (sa * (up if sa > 0 else down) * k + ridge * k * max(0, sa) ** 8))
+        rings.append(ring)
+    for i in range(n):
+        for j in range(20): p.quad(mat if i < n * .80 else "true_magpie_tip", rings[i][j], rings[i][(j + 1) % 20], rings[i + 1][(j + 1) % 20], rings[i + 1][j])
+    p.quad(mat, *[rings[0][j] for j in (0, 5, 10, 15)][::-1])
+
 def magpie():
     fingers = {f"{q} Finger{f}{e}": (1.6 if f != "0" else 1.3, .66) for q in "LR" for f in "01234" for e in ("", "1", "2")}
     o, J, src = load("Sports_Female_01", {**THIN, "Neck": (1.35, .66), "handL": (1.2, .8), "handR": (1.2, .8), **fingers})
     sculpt(o, J, gaunt(1.2, 1.3))
     nose = head(J, "MNose")
     dent(o, J, tuple(nose + V(0, -.004, .004)), (.018, .022, .026), (0, .030, -.012)); dent(o, J, tuple(nose + V(0, .002, -.012)), (.010, .02, .012), (0, .016, -.018))
-    push(o, "jaw", (0, .004, -.004))
-    H = Paint(o, J, src, "head", ["head"]); H.dead((.98, .97, .97), 1001, warm=.1, vein=.6, contrast=1.35); H.sockets(1.0, (.02, .012, .02), 1.2); H.hollow(1.2); H.creases(.7, 75, 1002)
-    H.lips((.06, .04, .06), .9); H.eyes("black"); e = np.hypot(H.X - .263 - .010, H.Y - .931 + .009); H.mix((.95, .95, .90), smooth(.0085, .006, e))   # one hard point of light in each
-    H.mix((.02, .018, .022), H.scalp() * .93); H.save("true_magpie_head", up=2, mask=True)
+    push(o, "jaw", (0, .004, -.004)); push(o, ("REyeBlinkTop", "LEyeBlinkTop"), (0, 0, .0045)); push(o, ("REyeBlinkBottom", "LEyeBlinkBottom"), (0, 0, -.002))
+    H = Paint(o, J, src, "head", ["head"]); H.bald(1006); H.dead((.98, .98, .96), 1001, warm=.05, vein=.5, contrast=1.15, mottle=.35)
+    H.c = np.clip(H.c * 1.3 + .08, 0, 1); H.sockets(1.0, (.012, .008, .016), 1.35); H.hollow(1.0); H.creases(.5, 75, 1002)
+    # the black hood of the bird: over the brow and back, and running down from each eye
+    z = H.Q[..., 2]; x = H.Q[..., 0]; brow = head(J, "MMiddleEyebrow")[2]
+    edge = brow + .006 - .020 * np.exp(-(x / .012) ** 2) + .012 * (H.noise(120, 1007, 3) - .5)
+    hood = np.clip(smooth(edge - .004, edge + .006, z) + smooth(.056, .068, np.abs(x) + .008 * (H.noise(140, 1008) - .5)) + smooth(.05, .02, H.Q[..., 1]) * smooth(.0, .03, z), 0, 1) * (1 - H.eyeball())
+    streak = noise3(H.Q * V(6, 1, 1), 90, 1009); H.mix((.010, .012, .022), hood * .98); H.mix((.03, .075, .095), hood * smooth(.62, .8, streak) * .8); H.h += hood * (streak - .5) * .0012
+    for s_ in (-1, 1):
+        e = head(J, "REye" if s_ > 0 else "LEye"); H.run(e[0] + s_ * .004, e[2] - .008, .075, .0034, (.012, .008, .014), .9, 1010 + (s_ > 0), True)
+    H.mix((.03, .008, .01), np.clip(H.blob((head(J, "MUpperLip") + head(J, "MBottomLip")) / 2, (.026, .04, .016)) * 1.6, 0, 1))
+    H.eyes("black"); H.save("true_magpie_head", up=2, mask=True)
     B = Paint(o, J, src, "body", ["body"], hands=HANDS); B.dead((.84, .84, .86), 1003, warm=.1, vein=1.1); B.mix((.035, .03, .035), B.w["hands"] * smooth(.40, .68, B.noise(22, 1004)) * .9); B.save("true_magpie_body", smooth_=.4)
-    grain("true_magpie_coat", (.048, .045, .054), 81, kind="wool"); grain("true_magpie_skirt", (.075, .064, .056), 82, kind="linen")
-    flat("true_silver", (.62, .62, .60), .78, .95); flat("true_brass", (.52, .38, .13), .55, .9); flat("true_twine", (.16, .12, .08), .1); flat("true_black", (.012, .01, .01), .2); flat("true_nail", (.035, .03, .03), .75); flat("true_face_", (.80, .78, .66), .9)
+    grain("true_magpie_coat", (.040, .042, .058), 81, kind="wool"); grain("true_magpie_skirt", (.060, .054, .052), 82, kind="linen"); grain("true_magpie_bib", (.62, .61, .56), 87, kind="linen", var=.4); grain("true_magpie_horn", (.068, .058, .050), 88, kind="linen", meters=.05, var=.9, two=False, smooth_=.46); grain("true_magpie_tip", (.24, .20, .14), 90, kind="linen", meters=.05, var=.8, two=False, smooth_=.5); flat("true_glass", (.004, .004, .006), .93)
+    flat("true_silver", (.74, .74, .72), .8, .95); flat("true_coin", (.80, .80, .78), .86, .9, glow=(.10, .10, .095)); flat("true_brass", (.52, .38, .13), .55, .9); flat("true_twine", (.16, .12, .08), .1); flat("true_black", (.012, .01, .01), .2); flat("true_nail", (.035, .03, .03), .75); flat("true_face_", (.80, .78, .66), .9)
     feather_tex("true_magpie_feather_hair")
     dress(o, {"head": "true_magpie_head", "body": "true_magpie_body"}); opacity(o, J, src, "true_magpie_lash_hair", (.03, .03, .035)); dress(o, {"opacity": "true_magpie_lash_hair"})
     hip = at(J, "hips")[2]; knee = at(J, "L Calf")[2]
@@ -555,13 +582,12 @@ def magpie():
     back = skirt(J, o, "true_magpie_coat", hip + .08, knee * .55, (.15, .12), (.24, .22), 84, depth=.03, folds=10, ragged=.3, tear=.25, trail=.12, arc_=(math.pi / 2 + .75, math.pi * 2.5 - .75))
     under = skirt(J, o, "true_magpie_skirt", hip + .06, knee * .70, (.138, .108), (.18, .15), 85, depth=.028, folds=12, ragged=.28, tear=.2)
     drape_weights([back, under], o, J)
-    locks = hair(o, J, "true_magpie_hair", (.03, .028, .034), 86, n=110, length=.30, curtain=0, wet=.4, width=.8); hair_weights(locks, J)
     r = random.Random(1005); sf = surface(o); feathers = []
     def feather(p, q, along, out, L, w, col):
         along = np.array(along) / np.linalg.norm(along); out = np.array(out) / np.linalg.norm(out); side = np.cross(along, out); side /= max(np.linalg.norm(side), 1e-6)
         a = np.array(q); b = a + along * L + out * .012
         p.quad("true_magpie_feather_hair", a - side * w, a + side * w, b + side * w, b - side * w)
-        f = p.bm.faces[-1] if hasattr(p.bm.faces, "ensure_lookup_table") and (p.bm.faces.ensure_lookup_table() or True) else None
+        p.bm.faces.ensure_lookup_table(); f = p.bm.faces[-1]
         for l, uv_ in zip(f.loops, ((col / 4, 1), ((col + 1) / 4, 1), ((col + 1) / 4, 0), (col / 4, 0))): l[p.uv].uv = uv_
     for bone, nxt, n_, rad in (("R UpperArm", "R Forearm", 26, .09), ("L UpperArm", "L Forearm", 26, .09), ("R Forearm", "handR", 12, .07), ("L Forearm", "handL", 12, .07), ("Spine2", "Neck", 60, .22), ("Spine1", "Spine2", 30, .22)):
         p = Part("f"); a_, b_ = at(J, bone), at(J, nxt); axis = (b_ - a_) / np.linalg.norm(b_ - a_)
@@ -573,6 +599,51 @@ def magpie():
                 d = V(r.uniform(-1, 1), r.uniform(-1, .4), r.uniform(-.2, 1)); d = d - axis * (d @ axis); d /= max(np.linalg.norm(d), 1e-6); q = hit(sf, tuple(c), d, .020, far=rad); along = axis * .6 + d * .45 + V(0, -.3, -.2)
             feather(p, q, along, d, r.uniform(.07, .17), r.uniform(.013, .024), r.choice((0, 0, 1, 1, 2, 3, 3)))
         feathers.append(rigid(p.obj(), bone))
+    # the white of her: a bib down the front and the bars across her shoulders
+    bib = shell(o, J, lambda P, W: (W("Spine", "Spine1", "Spine2", "hips") > .5) & (P[:, 1] > at(J, "Spine2")[1] + .02) & (np.abs(P[:, 0]) < .012 + .085 * smooth(at(J, "Spine")[2] - .06, at(J, "Neck")[2] - .03, P[:, 2])) & (P[:, 2] < at(J, "Neck")[2] - .02) & (P[:, 2] > hip + .06), "true_magpie_bib", gap=.024, wrinkle=.008, seed=89, name="bib", ragged=.2)
+    for bone, nxt in (("R UpperArm", "R Forearm"), ("L UpperArm", "L Forearm")):
+        p = Part("w"); a_, b_ = at(J, bone), at(J, nxt); axis = (b_ - a_) / np.linalg.norm(b_ - a_)
+        for i in range(34):
+            c = a_ + (b_ - a_) * r.uniform(-.05, .6); out_ = V(1 if bone[0] == "R" else -1, 0, 0) * (1 if a_[0] * (1 if bone[0] == "R" else -1) > 0 else -1)
+            d = out_ * r.uniform(.2, 1) + V(0, r.uniform(-.7, .9), r.uniform(.2, 1)); d = d - axis * (d @ axis); d /= max(np.linalg.norm(d), 1e-6)
+            feather(p, hit(sf, tuple(c), d, .030, far=.09), axis + d * .16, d, r.uniform(.09, .15), r.uniform(.016, .024), 2)
+        feathers.append(rigid(p.obj(), bone))
+    # the head: a crest and a ruff of feathers, a great hooked beak, and two new silver coins for eyes
+    head_ = []; h = at(J, "head"); skull = surface(o); mid = h + V(0, .035, .095)
+    p = Part("crest")
+    for i in range(190):
+        a = r.uniform(0, 2 * math.pi); el = r.uniform(-.15, 1.45); d = V(math.cos(el) * math.sin(a), math.cos(el) * math.cos(a), math.sin(el))
+        if d[1] > .35 and d[2] < .80: continue
+        q = hit(skull, tuple(mid), d, .002, far=.16); back_ = V(d[0] * .35, -1, .25 * d[2] + .10)
+        back_ = back_ - d * min(0, back_ @ d); feather(p, q, back_, d, r.uniform(.05, .10) + .07 * max(0, d[2]) * r.random(), r.uniform(.009, .015), r.choice((0, 1, 3, 3)))
+    head_.append(rigid(p.obj(), "head"))
+    p = Part("down"); brow_ = head(J, "MMiddleEyebrow")[2]
+    for i in range(620):
+        a = r.uniform(0, 2 * math.pi); el = r.uniform(-.55, 1.5); d = V(math.cos(el) * math.sin(a), math.cos(el) * math.cos(a), math.sin(el))
+        q = hit(skull, tuple(mid), d, .0025, far=.16); c_ = q - h
+        if c_[1] > .045 and c_[2] < brow_ + .012: continue
+        back_ = V(d[0] * .3, -1, -.35); back_ = back_ - d * (back_ @ d); back_ /= max(np.linalg.norm(back_), 1e-6)
+        feather(p, q, back_ + d * .10, d, r.uniform(.028, .048), r.uniform(.0065, .0095), r.choice((0, 0, 1, 3)))
+    head_.append(rigid(p.obj(), "head"))
+    p = Part("ruff"); neck = at(J, "Neck")
+    for i in range(110):
+        a = r.uniform(0, 2 * math.pi); d = V(math.sin(a), math.cos(a), 0); z_ = neck[2] + r.uniform(-.03, .03) - .025 * max(0, d[1])
+        q = hit(sf, (neck[0], neck[1] + .012, z_), d, .012, far=.12); feather(p, q, d * .55 + V(0, 0, -1), d, r.uniform(.07, .13), r.uniform(.012, .018), r.choice((0, 1, 3)))
+    head_.append(rigid(p.obj(), "Spine2"))
+    e = (head(J, "REye") + head(J, "LEye")) / 2
+    p = Part("beak"); mandible(p, "true_magpie_horn", [h + V(0, .100, e[2] - .012), h + V(0, .165, e[2] - .012), h + V(0, .215, e[2] - .038), h + V(0, .212, e[2] - .110)], .025, .022, .012, ridge=.004)
+    for s_ in (-1, 1): p.ball("true_black", tuple(h + V(s_ * .0125, .140, e[2] - .012)), .0036, (.6, 1.8, .6), n=10)
+    head_.append(rigid(p.obj(), "head"))
+    mz = ((head(J, "MUpperLip") + head(J, "MBottomLip")) / 2)[2]
+    p = Part("underbeak"); mandible(p, "true_magpie_horn", [h + V(0, .092, mz - .008), h + V(0, .135, mz - .020), h + V(0, .165, mz - .030), h + V(0, .188, mz - .030)], .018, .006, .014); head_.append(rigid(p.obj(), "jaw"))
+    p = Part("coins")
+    for bone in ("REye", "LEye"):
+        c = at(J, bone) + V(0, .0085, 0); out_ = V((c - h)[0] * 2.2, 1, 0); out_ /= np.linalg.norm(out_)
+        p.ball("true_glass", tuple(c - V(0, .001, 0)), .0126, n=28)
+        u_ = np.cross(out_, (0, 0, 1)); u_ /= np.linalg.norm(u_); v_ = np.cross(u_, out_)
+        p.tube("true_coin", [tuple(c - V(0, .001, 0) + out_ * .0112 + (u_ * math.cos(a) + v_ * math.sin(a)) * .0068) for a in np.linspace(0, 2 * math.pi, 29)], .00105, 6)
+        p.ball("true_coin", tuple(c + out_ * .0113 + u_ * .0022 + v_ * .0030), .0011, n=8)
+    head_.append(rigid(p.obj(), "head"))
     # what it has taken, hung where it can hear it
     bits = []
     def key(p, at_, mat):
@@ -590,7 +661,15 @@ def magpie():
         elif i % 4 == 2: watch(p, end)
         else: key(p, end, "true_brass"); key(p, end + V(.012, .004, -.004), "true_silver")
         bits.append(rigid(p.obj(), bone))
-    finish("true_magpie", o, J, [coat, back, under, locks, *feathers, *bits, *claws(J, "true_nail", .030, .0046)])
+    for k, (z0, sag) in enumerate(((.33, .07), (.22, .085), (.08, .06))):
+        p = Part("garland"); n_ = 19
+        for i in range(n_):
+            t = i / (n_ - 1); x = -.12 + .24 * t; z = hip + z0 - sag * math.sin(math.pi * t) + (.02 * k) * (t - .5)
+            q = hit(sf, (x, 0, z), (x * .5, 1, 0), .040, far=.25)
+            if i: p.tube("true_twine", [tuple(prev), tuple(q)], .0012, 4)
+            p.cyl("true_coin" if i % 3 else "true_brass", tuple(q + V(0, .003, -.011)), r.uniform(.0085, .0125), .0022, rot=(90, r.uniform(-25, 25), r.uniform(-30, 30)), n=18, bevel=.0004); prev = q
+        bits.append(rigid(p.obj(), "Spine2" if z0 > .24 else "Spine1" if z0 > .12 else "hips"))
+    finish("true_magpie", o, J, [coat, back, under, bib, *head_, *feathers, *bits, *claws(J, "true_nail", .030, .0046)])
 
 # ------------------------------------------------------------------ Landlady (poltergeist): it is still her house, and the chairs go where she puts them
 def landlady():
