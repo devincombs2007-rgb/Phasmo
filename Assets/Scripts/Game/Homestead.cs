@@ -41,6 +41,7 @@ namespace Phasmo
         {
             var h = world.gameObject.AddComponent<Homestead>(); h.w = world; h.night = new Nightlife(Random.Range(0, 100000), h.OwnStirs());
             h.Furnish(); h.Hang(); h.Lamps(); h.Voices(); if (world.Rocker) h.chairRest = world.Rocker.localRotation;
+            var longcase = world.Pieces.Find(t => t && t.name == "clock"); if (longcase) longcase.gameObject.AddComponent<Longcase>();
         }
 
         void Furnish()

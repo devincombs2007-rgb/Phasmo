@@ -24,6 +24,7 @@ namespace Phasmo
             foreach (var f in h.furniture) { all.Add(f.kind); if (f.hide) all.Add(f.kind + "_door"); }
             foreach (var p in h.props) all.Add(p.kind);
             all.AddRange(new[] { "door", "van", "curtain", "rat", "motes" });
+            if (all.Contains("clock")) all.AddRange(new[] { "clockcase", "clockdoor", "clockbob" });
             return all.Distinct().ToList();
         }
         static void Forget(MapInfo next) { if (next.Id != standing) Art.Purge(); standing = next.Id; }
