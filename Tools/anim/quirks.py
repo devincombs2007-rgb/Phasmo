@@ -134,19 +134,18 @@ def crooked_man(X, clip, t):
 
 @quirk
 def hollow_child(X, clip, t):
-    """Counting behind its hands, then one eye between the fingers."""
+    """Counting with one hand over one eye, the doll trailing from the other; then the hand comes down."""
     if clip in ("crawl", "kill"): X.turn("head", y=12); return
+    if clip in ("stand", "walk"):
+        X.aim("L UpperArm", (-.50, .06, -1), .95); X.aim("L Forearm", (-.40, .28, -1), .95); X.aim("handL", (-.15, .25, -1), .9); X.curl("L", 45, 15)
     if clip == "stand":
-        peek = min(1, max(0, (t-.62)*14))*min(1, max(0, (.93-t)*14))
-        X.neck(x=-9*(1-peek)); X.turn("head", x=-6*(1-peek), y=22*peek, z=-5*peek)
+        peek = min(1, max(0, (t-.55)*9))*min(1, max(0, (.93-t)*9))
+        X.neck(x=-5*(1-peek)); X.turn("head", x=-3*(1-peek), y=6+16*peek, z=-5*peek)
         h = X.pos("head")
-        for side, s in (("R", 1), ("L", -1)):
-            apart = peek if side == "R" else 0
-            X.reach(side+" UpperArm", side+" Forearm", "hand"+side, (h[0]+s*(.052+.055*apart), h[1]+.115, h[2]-.035-.05*apart), (s*.7, .2, -1))
-            X.aim("hand"+side, (-s*.25, -.18, 1)); X.curl(side, 6)
+        X.reach("R UpperArm", "R Forearm", "handR", (h[0]+.080+.04*peek, h[1]+.105-.01*peek, h[2]-.055-.15*peek), (.7, .2, -1))
+        X.aim("handR", (-.12, -.20, 1)); X.curl("R", 6+30*peek)
     elif clip == "walk":
         X.turn("head", y=17*math.sin(2*math.pi*t), z=6*wave(t, 2))
-        X.aim("L UpperArm", (-.45, -.05, -.9), .8)
     else: X.turn("head", y=14*wave(t, 2))
 
 @quirk

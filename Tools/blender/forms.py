@@ -342,7 +342,7 @@ def crooked_man():
 
 # ------------------------------------------------------------------ Hollow Child: ready or not
 def hollow_child():
-    o, J, d = body("Sports_Female_01"); src = d + "/Textures/f021"; subdivide(o, 1)
+    o, J, src = load("Sports_Female_01", cut=("opacity",))
     face = set(); 
     for b in J:
         q = b
@@ -350,21 +350,36 @@ def hollow_child():
         if q: face.add(b)
     J = reshape(o, J, {b: ((.86, .86) if b in face else (.66, .68) if any(k in b for k in ("Thigh", "Calf", "Arm", "arm")) else (.70, .72)) for b in J})
     sculpt(o, J, gaunt(.7, .35))
-    push(o, "jaw", (0, 0, -.010)); push(o, "LMouthCorner", (.006, -.002, -.002)); push(o, "RMouthCorner", (-.006, -.002, -.002))
+    push(o, "jaw", (0, 0, -.007)); push(o, "LMouthCorner", (-.008, -.004, .009)); push(o, "RMouthCorner", (.008, -.004, .009)); push(o, ("MUpperLip", "LUpperlip", "RUpperlip"), (0, 0, .002))   # pleased to have been found
+    push(o, ("REyeBlinkTop", "LEyeBlinkTop"), (0, 0, .004)); push(o, ("REyeBlinkBottom", "LEyeBlinkBottom"), (0, 0, -.003)); push(o, ("LInnerEyebrow", "RInnerEyebrow"), (0, 0, .005))
     for x in (-1, 1): dent(o, J, (x * .027, .095, .078), (.015, .03, .012), (0, -.012, 0))
     def scale(v): return np.array(v) * .86
-    H = Paint(o, J, src, "head", ["head"]); H.dead((.96, .95, .97), 801, warm=.08, vein=.5, mottle=.35)
-    for x in (-1, 1):   # where the eyes were there is only a hole
-        e = head(J, "REye" if x > 0 else "LEye") + V(0, .01, -.001); H.mix((.004, .002, .003), np.clip(H.blob(e, (.0135, .03, .0095)) * 1.9, 0, 1)); H.mul((.42, .30, .38), H.blob(e, (.022, .035, .018)) * .8)
-    H.eyes("black"); m = (head(J, "MUpperLip") + head(J, "MBottomLip")) / 2; H.mix((.006, .002, .002), np.clip(H.blob(m, (.012, .03, .008)) * 2.2, 0, 1)); H.mul((.55, .40, .45), H.blob(m, (.022, .035, .016)) * .8)
-    H.mix((.03, .022, .018), H.scalp() * .9); H.save("true_child_head", up=2, mask=True)
+    H = Paint(o, J, src, "head", ["head"]); photo = H.c.copy(); H.dead((.98, .97, .98), 801, warm=.07, vein=.8, mottle=.3); H.c = np.clip(H.c * 1.22 + .07, 0, 1)
+    for x in (-1, 1):   # where the eyes were there is only a hole, and the bruise of it
+        e = head(J, "REye" if x > 0 else "LEye") + V(0, .012, .000); d_ = H.Q - e; ring = np.sqrt((d_[..., 0] / .0158) ** 2 + (d_[..., 2] / .0128) ** 2) + .5 * (H.noise(210, 811 + x) - .5)
+        front = smooth(.04, .06, H.Q[..., 1]); H.mul((.52, .36, .44), smooth(2.0, 1.0, ring) * front); H.mix((.002, .001, .001), smooth(1.22, .92, ring) * front)
+        H.run(e[0], e[2] - .010, .05, .0016, (.02, .012, .012), .8, 820 + (x > 0))
+    H.eyes("black"); H.mix((0, 0, 0), H.eyeball()); H.r = np.where(H.eyeball() > .5, 1.0, np.maximum(H.r, .45))
+    m = (head(J, "MUpperLip") + head(J, "MBottomLip")) / 2; gape = np.exp(-((H.Q[..., 0] / .019) ** 4 + ((H.Q[..., 2] - m[2] - 12 * H.Q[..., 0] ** 2) / .0048) ** 4)) * smooth(.05, .07, H.Q[..., 1]) * (1 - H.eyeball())
+    H.mix((.006, .002, .002), np.clip(gape * 1.5, 0, 1))
+    H.mix((.03, .022, .018), H.scalp() * .92); H.save("true_child_head", up=2, mask=True)
     B = Paint(o, J, src, "body", ["body"], hands=HANDS, feet=FEET); B.dead((.94, .93, .95), 802, warm=.1, vein=.9, mottle=.7)
     B.mix((.07, .052, .036), np.clip(B.w["feet"] + B.w["hands"], 0, 1) * smooth(.42, .68, B.noise(25, 803)) * .85); B.save("true_child_body", smooth_=.3)
-    grain("true_child_sack", (.46, .42, .33), 61, kind="burlap", meters=0, two=False); grain("true_child_doll", (.34, .27, .20), 62, kind="linen", meters=.15); flat("true_black", (.012, .01, .01), .2)
-    dress(o, {"head": "true_child_head", "body": "true_child_body"}); opacity(o, J, src, "true_child_lash_hair", (.06, .045, .035)); dress(o, {"opacity": "true_child_lash_hair"})
+    grain("true_child_sack", (.68, .66, .60), 61, kind="burlap", meters=0, two=False, var=.28); grain("true_child_tooth", (.70, .66, .52), 63, kind="linen", meters=.02, two=False, smooth_=.5, var=.3); grain("true_child_doll", (.34, .27, .20), 62, kind="linen", meters=.15); flat("true_black", (.012, .01, .01), .2)
+    dress(o, {"head": "true_child_head", "body": "true_child_body"}); 
     top = crown(o, J, centre=(0, .035, .08))[2] - at(J, "head")[2]
-    locks = hair(o, J, "true_child_hair", (.075, .052, .034), 804, n=130, length=.25, curtain=12, rad=(.072, .090, .100), crown=top + .006, y=.012, wet=.3, width=.9)
+    locks = hair(o, J, "true_child_hair", (.105, .072, .045), 804, n=260, length=.24, curtain=0, rad=(.071, .087, .097), crown=top + .008, y=.006, wet=.28, width=1.0, fine=True); unveil(locks, J, .036, .16)
+    # a row of little teeth
+    sf = surface(o); h = at(J, "head"); r = random.Random(812); p = Part("teeth")
+    for row in (1, -1):
+        for i in range(8):
+            x = -.0135 + i * .0039 + (.0015 if row < 0 else 0); z = m[2] + 12 * x * x + row * .0042
+            q = sf.ray_cast(Vector((h[0] + x, h[1] + .4, h[2] + z)), Vector((0, -1, 0)), .6)[0]
+            if q is None or q.y - h[1] < .04 or r.random() < .12: continue
+            root = np.array(q) + V(0, -.0015, 0); cone(p, "true_child_tooth", root, root + V(0, .0025, -row * r.uniform(.0028, .0046)), .0017, 6, .0009)
+    teeth = rigid(p.obj(), "head")
     sack = shroud(o, J, 805, at(J, "L Calf")[2] + .02, cols=80, rows=48, flare=.055, mat="true_child_sack", tear=.35, settle=36)
+    shoulder = at(J, "L UpperArm")[2] + .018; P_ = verts(sack); P_[:, 2] = np.minimum(P_[:, 2], shoulder + .022 * smooth(.05, .0, np.abs(P_[:, 0]))); put(sack, P_)   # no corners standing up by the ears
     rig_extras([(locks, 1), (sack, 0)], o, J)
     # the rag doll, held by one arm
     g = at(J, "handL") + (at(J, "L Finger2") - at(J, "handL")) * .9; p = Part("doll")
@@ -374,7 +389,7 @@ def hollow_child():
     for x in (-1, 1): p.tube("true_child_doll", [tuple(neck + V(x * .018, 0, -.09)), tuple(neck + V(x * .035, .005, -.19))], .013, 7, .009)
     for x in (-1, 1): p.ball("true_black", tuple(g + V(x * .015, .040, -.145)), .0065, n=8)
     doll = rigid(p.obj(), "handL")
-    finish("true_hollow_child", o, J, [locks, sack, doll])
+    finish("true_hollow_child", o, J, [locks, sack, doll, teeth])
 
 # ------------------------------------------------------------------ Hurler (poltergeist): a sack, and everything that was ever thrown at it
 def shard(p, mat, q, out, size, seed):
