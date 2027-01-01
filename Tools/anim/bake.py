@@ -231,10 +231,12 @@ def spirit(rig, tall):
     def run(t):
         # a broken sprint: one arm already reaching for you, the other flailing to keep up
         X = mc("f_run_injured", t); X.turn("hips", x=-9); X.turn("Spine1", x=-9, z=5*wave(t)); X.turn("Spine2", x=-9, z=5*wave(t))
-        X.aim("R UpperArm", (.20, .95, .02+.10*wave(t, 2)), .9); X.aim("R Forearm", (-.12, .97, .14+.08*wave(t, 2, .2)), .9); X.aim("handR", (-.08, .86, -.40), .8)
+        # the reaching arm pumps with the stride, elbow giving, fingers snatching: a straight pole looked like a mannequin's
+        X.aim("R UpperArm", (.24+.08*wave(t, 1, .3), .90, -.30+.20*wave(t)), .9); X.aim("R Forearm", (-.16, .90, .34+.24*wave(t, 1, .18)), .9); X.aim("handR", (-.08, .88, -.30-.30*max(0, wave(t, 2, .1))), .8)
         a = wave(t, 1, .5)
         X.aim("L UpperArm", (-.55+.15*a, .10+.75*a, -.62+.20*abs(a)), .9); X.aim("L Forearm", (-.20, .55+.45*a, -.45+.55*max(0, a)), .85); X.aim("handL", (.0, .6+.3*a, -.62), .7)
-        X.neck(x=20); X.turn("head", x=14, y=9*wave(t, 2)+14*tick(t, .4, .05), z=13*wave(t, 1, .2)); X.turn("jaw", x=-34-6*wave(t, 4)); claw(X, 12); return X.ground(lift["f_run_injured"])
+        X.neck(x=20); X.turn("head", x=14, y=9*wave(t, 2)+14*tick(t, .4, .05), z=13*wave(t, 1, .2)); X.turn("jaw", x=-34-6*wave(t, 4))
+        X.curl("R", 10+26*max(0, wave(t, 2, .25)), 10); X.curl("L", 12, 5); return X.ground(lift["f_run_injured"])
 
     # ----- on all fours, placing one hand and the opposite foot at a time
     shoulder_w = abs(rig.head["L UpperArm"][0])
