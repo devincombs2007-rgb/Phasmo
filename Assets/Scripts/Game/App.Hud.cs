@@ -64,6 +64,7 @@ namespace Phasmo
             if (Pad.Journal) { journal = !journal; ask = false; if (!journal) freed = Time.frameCount; Art.Play("page", Vector3.zero, .7f, 4, 1, true); }
             if (journal) { JournalInput(nav); return; }
             if (!me.Alive) { ask = false; return; }
+            if (match.IAmWorn) { ask = false; if (Pad.Ask) match.FightIt(); return; }   // the words won't come; X pushes back
             if (Pad.Ask) { ask = !ask; if (!ask) freed = Time.frameCount; Tick(); }
             if (!ask) return;
             var asks = Asks(); askPick = Mathf.Min(askPick, asks.Length - 1);
@@ -104,6 +105,7 @@ namespace Phasmo
             if (clear && me.Alive) Inventory(p);
             if (clear && me.Alive && p.Stamina01 < .99f) Ui.Bar(810, 1018, 300, 6, p.Stamina01, p.Stamina01 < .25f ? Ui.Red : Ui.Dim);
             float ty = 160; foreach (var m in match.Mates.Values) if (m != me && v.Talking(m.Id)) { Ui.Speaking(104, ty + 20, Ui.Green); Ui.Text(m.Name + (m.Walkie ? "  (walkie)" : ""), 140, ty, 500, 30, Ui.Bone, Hand); ty += 46; }
+            if (clear) VeilHud(p, me.Alive);
             if (ask) AskList(v);
             if (note != null) Paper();
             if (journal) DrawJournal();

@@ -107,12 +107,12 @@ namespace Phasmo
             m.SendVoice(frame, walkie, seq++);
         }
 
-        public void Hear(int who, ushort seq, byte[] frame, bool stolen, bool radio, bool dead, Vector3 pos)
+        public void Hear(int who, ushort seq, byte[] frame, bool stolen, bool radio, bool dead, Vector3 pos, bool warped = false)
         {
             if (!speakers.TryGetValue(who, out var s) || !s) speakers[who] = s = Speaker.Create(who, who == Myself); var m = Match.I; var me = m != null ? m.Me : null; Mate mate = null; m?.Mates.TryGetValue(who, out mate); if (mate != null) { mate.Seen = Time.time; mate.Walkie = radio; } bool lobby = (m == null || !m.Running || m.Over) && !Hideout.Open;
             // Turned down or muted: that goes for their borrowed voice too.
             int owner = VoiceMix.Owner(who); float level = 1; if (m != null && owner != m.MeId && m.Mates.TryGetValue(owner, out var from)) level = People.Level(from.Name);
-            if (!dead && level > 0) Mix.Heard(radio ? Cue.Radio : Cue.Voice, 1); s.Push(seq, VoiceCodec.Decode(frame), pos + (stolen ? Vector3.zero : Vector3.up * 1.6f), stolen, radio && !lobby && !dead, dead || lobby, level);
+            if (!dead && level > 0) Mix.Heard(radio ? Cue.Radio : Cue.Voice, 1); var pcm = VoiceCodec.Decode(frame); if (warped) VoiceWarp.Apply(pcm); s.Push(seq, pcm, pos + (stolen ? Vector3.zero : Vector3.up * 1.6f), stolen, radio && !lobby && !dead, dead || lobby, level);
         }
         /// <summary>New crew, clean lines: nothing from the last job may play again.</summary>
         public void Forget() { foreach (var s in speakers.Values) if (s) s.Forget(); }

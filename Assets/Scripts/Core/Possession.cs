@@ -14,7 +14,7 @@ namespace Phasmo.Core
     public struct PossessEvent { public PossessAct Act; public int Who; public Freed Why; public float Value; }
 
     /// <summary>What trying to pull it out of someone came to.</summary>
-    public enum Pulled { Nothing, Wrong, Freed }
+    public enum PullOut { Nothing, Wrong, Freed }
 
     /// <summary>
     /// A ghost wearing one of the living. Rare (most jobs it cannot happen at all, and never twice), never in the first
@@ -110,13 +110,13 @@ namespace Phasmo.Core
         }
 
         /// <summary>Someone has held on to a crewmate and pulled. Getting the wrong one shakes you both, and you can't try again for a while.</summary>
-        public Pulled Pull(int from, int target, Senses s, float now)
+        public PullOut Pull(int from, int target, Senses s, float now)
         {
             var a = s.Souls.FirstOrDefault(q => q.Id == from); var b = s.Souls.FirstOrDefault(q => q.Id == target);
-            if (!Known || from == Who || from == target || a == null || b == null || !a.Alive || !b.Alive || P.Dist(a.At, b.At) > PullReach + .4f) return Pulled.Nothing;
-            if (again.TryGetValue(from, out var t) && now < t) return Pulled.Nothing;
-            if (target == Who) { Release(Freed.Hands); return Pulled.Freed; }
-            again[from] = now + AgainAfter; a.Sanity = Math.Max(0, a.Sanity - WrongCost); b.Sanity = Math.Max(0, b.Sanity - WrongCost); return Pulled.Wrong;
+            if (!Known || from == Who || from == target || a == null || b == null || !a.Alive || !b.Alive || P.Dist(a.At, b.At) > PullReach + .4f) return PullOut.Nothing;
+            if (again.TryGetValue(from, out var t) && now < t) return PullOut.Nothing;
+            if (target == Who) { Release(Freed.Hands); return PullOut.Freed; }
+            again[from] = now + AgainAfter; a.Sanity = Math.Max(0, a.Sanity - WrongCost); b.Sanity = Math.Max(0, b.Sanity - WrongCost); return PullOut.Wrong;
         }
 
         /// <summary>It got one of the things it wanted.</summary>

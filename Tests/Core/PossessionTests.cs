@@ -54,14 +54,14 @@ static class PossessionTests
 
         // pulling it out
         var s3 = Crew(ghost, new P(2, 1), new P(4.2f, 1)); now = 300; var a = Held(s3, 0, ref now);
-        ok(a.Pull(1, 0, s3, now) == Pulled.Nothing, "nobody pulls before anyone knows");
+        ok(a.Pull(1, 0, s3, now) == PullOut.Nothing, "nobody pulls before anyone knows");
         Run_(a, s3, ref now, Possession.TellsAfter + 1, ghost);
-        ok(a.Pull(0, 1, s3, now) == Pulled.Nothing, "the one it wears can't pull");
+        ok(a.Pull(0, 1, s3, now) == PullOut.Nothing, "the one it wears can't pull");
         float before = s3.Souls[1].Sanity;
-        ok(a.Pull(1, 2, s3, now) == Pulled.Wrong && s3.Souls[1].Sanity < before && s3.Souls[2].Sanity < 30, "the wrong one shakes both");
-        ok(a.Pull(1, 0, s3, now) == Pulled.Nothing, "and you can't try again at once");
-        ok(a.Pull(2, 0, s3, now) == Pulled.Nothing && a.Who == 0, "out of reach");
-        ok(a.Pull(1, 0, s3, now + Possession.AgainAfter + 1) == Pulled.Freed && a.Who < 0, "the right one frees them");
+        ok(a.Pull(1, 2, s3, now) == PullOut.Wrong && s3.Souls[1].Sanity < before && s3.Souls[2].Sanity < 30, "the wrong one shakes both");
+        ok(a.Pull(1, 0, s3, now) == PullOut.Nothing, "and you can't try again at once");
+        ok(a.Pull(2, 0, s3, now) == PullOut.Nothing && a.Who == 0, "out of reach");
+        ok(a.Pull(1, 0, s3, now + Possession.AgainAfter + 1) == PullOut.Freed && a.Who < 0, "the right one frees them");
         ok(!a.Take(0, Fit(s3)) || a.Used, "used");
         Run_(a, s3, ref now, 600, ghost); ok(a.Who < 0, "never twice on a job");
 

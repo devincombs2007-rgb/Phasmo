@@ -77,7 +77,7 @@ namespace Phasmo
             CloseAll(); Freeze(false); Pad.Quiet(); toastT = 0; var me = match.Me;
             if (me != null) guess = me.Guess;   // the host's copy, which survives a dropped connection
             resultType = type; bool right = guess == type; died = me != null && !me.Alive; basePay = right ? (int)(120 * match.Terms.RewardMultiplier) : 25;
-            lostPay = died ? basePay - basePay / 2 : 0; sidePay = match.GoalPay; earned = basePay - lostPay + sidePay; jobTime = match.Clock;
+            lostPay = died ? basePay - basePay / 2 : 0; sidePay = match.GoalPay + match.ErrandPay; earned = basePay - lostPay + sidePay; jobTime = match.Clock;
             xpGained = 0; levelUp = false; storyOpen = false; if (tutorial != null) TutorialSeen(); PlayerPrefs.Save();   // Settle pays it in
             Captions.Log.Clear(); Show(Page.Results); EndingScene.Play(match, type, guess);
         }
@@ -172,7 +172,7 @@ namespace Phasmo
         }
         void SetMood()
         {
-            var me = match ? match.Me : null; bool play = page == Page.Play && me != null; bool dead = play && !me.Alive && !DeathScene.Playing; float mad = play && !dead ? 1 - me.Sanity / 100 : .2f, fear = Haunting.I ? Haunting.I.Fear : 0, beat = Haunting.I ? Haunting.I.Pulse : 0; Gfx.Mood(NightVision && !Cutscene.Showing, dead, mad, fear, beat);
+            var me = match ? match.Me : null; bool play = page == Page.Play && me != null; bool dead = play && !me.Alive && !DeathScene.Playing; float mad = play && !dead ? 1 - me.Sanity / 100 : .2f, fear = Haunting.I ? Haunting.I.Fear : 0, beat = Haunting.I ? Haunting.I.Pulse : 0; if (play && !dead && match.Surfacing(match.MeId)) mad = 1; Gfx.Mood(NightVision && !Cutscene.Showing, dead, mad, fear, beat);
         }
         void Freeze(bool on)
         {
