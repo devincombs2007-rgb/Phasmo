@@ -14,7 +14,7 @@ namespace Phasmo
         public static readonly TroubleLog Log = new TroubleLog();
         static Health I;
         readonly System.Diagnostics.Stopwatch since = System.Diagnostics.Stopwatch.StartNew();
-        bool asApp, accepted, dismissed, readout, latched, closedLastTime, settled; string lastStage = ""; float stageIn; float held, fps = 60, readyFor, fresh; int short_; GUIStyle st; Texture2D white; string report = "";
+        bool asApp, accepted, dismissed, readout, latched, closedLastTime, settled; string lastStage = "", lastTrail = "", lastErrors = ""; long lastPeak; float stageIn, peekIn; static long peak; static int errorsSaved; float held, fps = 60, readyFor, fresh; int short_; GUIStyle st; Texture2D white; string report = "";
         double Now => since.Elapsed.TotalSeconds;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -23,11 +23,13 @@ namespace Phasmo
             if (I != null) return; var g = new GameObject("health"); DontDestroyOnLoad(g); I = g.AddComponent<Health>(); I.useGUILayout = false;
             Application.logMessageReceived += Heard; Application.lowMemory += RunningShort;
             // Left behind if the console closed the game before it finished loading, which shows no error of any kind.
-            I.closedLastTime = PlayerPrefs.GetString("booting", "") == "1"; I.lastStage = PlayerPrefs.GetString("stage", "");
+            I.closedLastTime = PlayerPrefs.GetString("booting", "") == "1"; I.lastStage = PlayerPrefs.GetString("stage", ""); I.lastTrail = PlayerPrefs.GetString("trail", ""); I.lastErrors = PlayerPrefs.GetString("errors", ""); I.lastPeak = PlayerPrefs.GetInt("peak", 0);
             // A start that never settled down means the console closed the game, so this one asks less of it. A new build starts fresh.
-            Safe = PlayerPrefs.GetString("safeFor", "") == Application.version ? PlayerPrefs.GetInt("safe", 0) : 0;
-            if (I.closedLastTime) Safe = Math.Min(2, Safe + 1);
-            PlayerPrefs.SetString("safeFor", Application.version); PlayerPrefs.SetInt("safe", Safe); PlayerPrefs.SetString("booting", "1"); Stage("starting");
+            // The build's own id, because the version number is the same from one build to the next.
+            bool same = PlayerPrefs.GetString("safeFor", "") == Application.buildGUID;
+            Plan = StartPlan.Next(same ? PlayerPrefs.GetInt("safe", 0) : 0, same ? PlayerPrefs.GetString("off", "") : "", I.closedLastTime, same ? PlayerPrefs.GetString("during", "") : ""); Safe = Plan.Safe;
+            PlayerPrefs.SetString("safeFor", Application.buildGUID); PlayerPrefs.SetInt("safe", Safe); PlayerPrefs.SetString("off", Plan.Saved); PlayerPrefs.SetString("during", "");
+            PlayerPrefs.SetString("trail", ""); PlayerPrefs.SetString("errors", ""); PlayerPrefs.SetInt("peak", 0); PlayerPrefs.SetString("booting", "1"); peak = 0; errorsSaved = 0; Stage("starting");
             Memory(out _, out long limit); I.asApp = TroubleLog.RunningAsApp(limit);
         }
 
@@ -36,12 +38,26 @@ namespace Phasmo
         public static void Ready() { Log.Ready = true; Stage("showing the first screen"); }
         /// <summary>0 for the full picture; 1 or 2 after the game was closed on the way up.</summary>
         public static int Safe;
+        public static StartPlan Plan = new StartPlan();
         /// <summary>Written down at once, so it is still there if the console closes the game the next moment.</summary>
         public static void Stage(string what)
         {
-            Memory(out long used, out long limit);
-            PlayerPrefs.SetString("stage", what + (limit > 0 ? ", using " + (used >> 20) + " of " + (limit >> 20) + " MB" : "")); PlayerPrefs.Save();
+            var line = Step(what);
+            var trail = PlayerPrefs.GetString("trail", ""); var lines = (trail.Length > 0 ? trail + "\n" : "") + line; var all = lines.Split('\n');
+            PlayerPrefs.SetString("trail", all.Length > Trail ? string.Join("\n", all, all.Length - Trail, Trail) : lines); PlayerPrefs.Save();
         }
+        const int Trail = 10;
+        /// <summary>Like <see cref="Stage"/> for the many small steps, which would crowd the others off the list.</summary>
+        public static string Step(string what)
+        {
+            Memory(out long used, out long limit); Peak(used);
+            var line = what + (limit > 0 ? ", using " + (used >> 20) + " of " + (limit >> 20) + " MB" : "") + (I != null ? ", at " + (int)I.Now + " s" : "");
+            PlayerPrefs.SetString("stage", line); PlayerPrefs.SetInt("peak", (int)(peak >> 20)); PlayerPrefs.Save(); return line;
+        }
+        static void Peak(long used) { if (used > peak) peak = used; }
+        /// <summary>A heavy part of the picture is about to come on. If the game closes now, the next start leaves it off.</summary>
+        public static void Turning(string part) { PlayerPrefs.SetString("during", part); Stage("turning on " + part); }
+        public static void Turned() { PlayerPrefs.SetString("during", ""); PlayerPrefs.Save(); }
         /// <summary>Don't load the house yet: there is something to read first.</summary>
         public static bool Holding => I != null && (I.asApp || I.closedLastTime) && !I.accepted;
 
@@ -50,9 +66,11 @@ namespace Phasmo
             if (I == null || type == LogType.Log || type == LogType.Warning) return;
             bool crash = type != LogType.Error; var text = TroubleLog.Line(condition);
             if (crash) { var at = TroubleLog.Line(stack); if (at.Length > 0) text = (text.Length > 110 ? text.Substring(0, 110) : text) + "  @ " + at; }
-            Log.Add(text, crash, I.Now);
+            int before = Log.Entries.Count; Log.Add(text, crash, I.Now);
+            // The first few are kept for the next start, in case this one doesn't get to show them.
+            if (Log.Entries.Count > before && errorsSaved < 4) { errorsSaved++; var old = PlayerPrefs.GetString("errors", ""); PlayerPrefs.SetString("errors", (old.Length > 0 ? old + "\n" : "") + text); PlayerPrefs.Save(); }
         }
-        static void RunningShort() { if (I == null) return; I.short_++; Log.Add("The console said memory is running low.", false, I.Now); Resources.UnloadUnusedAssets(); }
+        static void RunningShort() { if (I == null) return; I.short_++; Stage("the console said memory is running low"); Log.Add("The console said memory is running low.", false, I.Now); Resources.UnloadUnusedAssets(); }
 
         /// <summary>How much this process is using and may use, in bytes. Zeroes where the console can't say.</summary>
         static void Memory(out long used, out long limit)
@@ -67,10 +85,11 @@ namespace Phasmo
         void Update()
         {
             float dt = Time.unscaledDeltaTime; if (dt > 0) fps = Mathf.Lerp(fps, 1 / dt, .05f); if (Log.Ready) readyFor += dt;
-            if (Log.Ready && !settled && (stageIn -= dt) <= 0)
+            if ((peekIn -= dt) <= 0) { peekIn = .5f; Memory(out long used, out _); Peak(used); }
+            if (Log.Ready && !settled && !Warmup.Busy && (stageIn -= dt) <= 0)
             {
                 stageIn = 2;
-                if (readyFor < 20) Stage("running for " + (int)readyFor + " seconds");
+                if (readyFor < 20) Step("running for " + (int)readyFor + " seconds");
                 else { settled = true; PlayerPrefs.SetString("booting", ""); PlayerPrefs.Save(); }
             }
             var g = Gamepad.current; if (g == null) { held = 0; return; }
@@ -91,14 +110,15 @@ namespace Phasmo
         string MemoryLine()
         {
             Memory(out long used, out long limit); if (limit <= 0) return "   memory unknown";
-            return "   memory " + (used >> 20) + " of " + (limit >> 20) + " MB" + (short_ > 0 ? "   low-memory warnings " + short_ : "");
+            Peak(used); return "   memory " + (used >> 20) + " of " + (limit >> 20) + " MB, most " + (peak >> 20) + (short_ > 0 ? "   low-memory warnings " + short_ : "");
         }
         string Report()
         {
             var v = VoiceChat.I; var mics = Microphone.devices;
             var s = Device() + "\nFrames a second " + Mathf.RoundToInt(fps) + "\nController " + (Gamepad.current != null ? "connected" : "none") +
                 "\nMicrophones " + mics.Length + (mics.Length > 0 ? " (" + string.Join(", ", mics) + ")" : "") + "   " + (v == null ? "voice never started" : v.MicOk ? v.Listening ? "working, understands words" : "working, no word recognition" : v.Problem) +
-                "\nThis console's address " + NetLink.LocalAddress() + "   UDP port " + NetLink.Port + "\n\n" + Problems();
+                "\nThis console's address " + NetLink.LocalAddress() + "   UDP port " + NetLink.Port + "\nThis start: " + Plan.Describe() + (Warmup.Busy ? ", still coming on" : "") +
+                "\n" + PlayerPrefs.GetString("trail", "") + "\n\n" + Problems();
             return s;
         }
         string Problems()
@@ -121,11 +141,16 @@ namespace Phasmo
             if (Event.current.type != EventType.Repaint) return;
             if (Holding && !asApp)
             {
-                // Same page and styles as the other warnings.
+                // Everything worth knowing on one page, so one photograph is enough.
                 Prepare();
-                Box(0, 0, 1920, 1080, Color.black);
-                Say("PHANTOMIA closed last time", 160, 180, 1600, 90, 56, new Color(1, .42f, .34f));
-                Say("It got as far as: " + lastStage + "\n\nTake a photo of this screen. Then press A to try a lighter start (" + Safe + ").", 160, 340, 1600, 400, 36, Color.white);
+                Box(-400, -200, 2720, 1480, Color.black);
+                var pale = new Color(.93f, .91f, .85f); var warm = new Color(1, .42f, .34f);
+                Say("PHANTOMIA closed last time", 120, 50, 1680, 70, 50, warm);
+                Say("Take a photo of this whole screen. Then press A to carry on.", 120, 125, 1680, 45, 30, pale);
+                Say("It got as far as: " + lastStage, 120, 185, 1680, 80, 32, Color.white);
+                Say(lastTrail + (lastPeak > 0 ? "\nMost memory seen: " + lastPeak + " MB" : ""), 120, 280, 1680, 420, 26, pale);
+                Say(lastErrors.Length > 0 ? "Errors:\n" + lastErrors : "No errors were reported before it closed.", 120, 710, 1680, 180, 26, pale);
+                Say("This start: " + Plan.Describe() + "\n" + Device(), 120, 895, 1680, 180, 24, pale);
                 return;
             }
             double now = Now; bool failed = !dismissed && Log.BootFailed(now); var stuck = Log.Repeating(now); var note = Log.Note(now);

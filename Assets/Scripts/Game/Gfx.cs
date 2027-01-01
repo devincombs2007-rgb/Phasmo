@@ -1,4 +1,5 @@
 using System;
+using Phasmo.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.HighDefinition;
@@ -33,7 +34,9 @@ namespace Phasmo
         /// <summary>Every room mirrors itself, so shiny things show the wallpaper behind you and not the night sky. Redrawn only when its light changes.</summary>
         public static HDAdditionalReflectionData Mirror(Transform root, Vector3 centre, Vector3 size)
         {
-            var g = new GameObject("room mirror"); g.transform.SetParent(root, false); g.transform.position = centre; g.AddComponent<ReflectionProbe>(); var p = g.AddComponent<HDAdditionalReflectionData>(); p.mode = ProbeSettings.Mode.Realtime; p.realtimeMode = ProbeSettings.RealtimeMode.OnDemand; p.influenceVolume.shape = InfluenceShape.Box; p.influenceVolume.boxSize = size; p.influenceVolume.boxBlendDistancePositive = p.influenceVolume.boxBlendDistanceNegative = Vector3.one * .08f; p.RequestRenderNextUpdate(); g.AddComponent<ProbeTextures>().Probe = p; return p;
+            var g = new GameObject("room mirror"); g.transform.SetParent(root, false); g.transform.position = centre; g.AddComponent<ReflectionProbe>(); var p = g.AddComponent<HDAdditionalReflectionData>(); p.mode = ProbeSettings.Mode.Realtime; p.realtimeMode = ProbeSettings.RealtimeMode.OnDemand; p.influenceVolume.shape = InfluenceShape.Box; p.influenceVolume.boxSize = size; p.influenceVolume.boxBlendDistancePositive = p.influenceVolume.boxBlendDistanceNegative = Vector3.one * .08f; g.AddComponent<ProbeTextures>().Probe = p;
+            // A face to a frame, and one mirror after another: all six sides of every room at once is dozens of extra views in one frame.
+            p.timeSlicing = true; if (Health.Plan.Allows(StartPlan.Mirrors)) Warmup.Mirror(p); else g.SetActive(false); return p;
         }
 
         /// <summary>The uneven rings and scratches a cheap flashlight throws on the wall.</summary>
@@ -42,13 +45,27 @@ namespace Phasmo
             if (beam) return beam; const int n = 512; beam = new Texture2D(n, n, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp }; var px = new Color[n * n]; for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) { float u = (x + .5f) / n * 2 - 1, v = (y + .5f) / n * 2 - 1, r = Mathf.Sqrt(u * u + v * v), a = Mathf.Atan2(v, u); float hot = Mathf.Exp(-r * r * 15), spill = Mathf.Clamp01((.97f - r) * 9) * .34f, ring = Mathf.Exp(-Mathf.Pow((r - .47f - .012f * Mathf.Sin(a * 3)) * 17, 2)) * .20f - Mathf.Exp(-Mathf.Pow((r - .31f) * 21, 2)) * .09f, dirt = .90f + .20f * Mathf.PerlinNoise(u * 4 + 9, v * 4 + 3); float b = Mathf.Clamp01((hot + spill + ring) * dirt * Mathf.Clamp01((.98f - r) * 14)); px[y * n + x] = new Color(b, b * .985f, b * .95f, 1); } beam.SetPixels(px); beam.Apply(true); return beam;
         }
 
-        static bool Keep(FrameSettingsField f) => Health.Safe == 0 || Health.Safe == 1 && f != FrameSettingsField.SSGI && f != FrameSettingsField.SSR;
+        /// <summary>The camera starts without the heavy parts of the picture; <see cref="Warmup"/> switches them on one at a time.</summary>
         public static void Camera(Camera c)
         {
             var d = c.gameObject.AddComponent<HDAdditionalCameraData>(); d.clearColorMode = HDAdditionalCameraData.ClearColorMode.Sky; d.antialiasing = HDAdditionalCameraData.AntialiasingMode.TemporalAntialiasing; d.TAAQuality = HDAdditionalCameraData.TAAQualityLevel.High; d.taaSharpenStrength = .55f; d.dithering = true; d.volumeLayerMask = ~0; d.customRenderingSettings = true;
-            foreach (var f in new[] { FrameSettingsField.SSGI, FrameSettingsField.SSR, FrameSettingsField.SSAO, FrameSettingsField.Volumetrics, FrameSettingsField.ReprojectionForVolumetrics, FrameSettingsField.ContactShadows, FrameSettingsField.SubsurfaceScattering, FrameSettingsField.LightLayers }) { d.renderingPathCustomFrameSettingsOverrideMask.mask[(uint)f] = true; d.renderingPathCustomFrameSettings.SetEnabled(f, Keep(f)); }
+            foreach (var f in new[] { FrameSettingsField.SSGI, FrameSettingsField.SSR, FrameSettingsField.SSAO, FrameSettingsField.Volumetrics, FrameSettingsField.ReprojectionForVolumetrics, FrameSettingsField.ContactShadows, FrameSettingsField.SubsurfaceScattering, FrameSettingsField.LightLayers }) { d.renderingPathCustomFrameSettingsOverrideMask.mask[(uint)f] = true; d.renderingPathCustomFrameSettings.SetEnabled(f, f == FrameSettingsField.LightLayers && Health.Safe < 2); }
             if (Health.Safe > 0) QualitySettings.globalTextureMipmapLimit = 1;
             if (Health.Safe > 1) d.antialiasing = HDAdditionalCameraData.AntialiasingMode.None;
+        }
+        /// <summary>Switches one of <see cref="StartPlan.Parts"/> on or off for a camera.</summary>
+        public static void Part(Camera c, string part, bool on)
+        {
+            var d = c.GetComponent<HDAdditionalCameraData>(); if (!d) return;
+            switch (part)
+            {
+                case StartPlan.Skin: d.renderingPathCustomFrameSettings.SetEnabled(FrameSettingsField.SubsurfaceScattering, on); break;
+                case StartPlan.Contact: d.renderingPathCustomFrameSettings.SetEnabled(FrameSettingsField.ContactShadows, on); break;
+                case StartPlan.Shade: d.renderingPathCustomFrameSettings.SetEnabled(FrameSettingsField.SSAO, on); break;
+                case StartPlan.Fog: d.renderingPathCustomFrameSettings.SetEnabled(FrameSettingsField.Volumetrics, on); d.renderingPathCustomFrameSettings.SetEnabled(FrameSettingsField.ReprojectionForVolumetrics, on); break;
+                case StartPlan.Reflections: d.renderingPathCustomFrameSettings.SetEnabled(FrameSettingsField.SSR, on); break;
+                case StartPlan.Bounce: d.renderingPathCustomFrameSettings.SetEnabled(FrameSettingsField.SSGI, on); break;
+            }
         }
 
         public static void Look()

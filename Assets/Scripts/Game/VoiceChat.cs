@@ -36,7 +36,8 @@ namespace Phasmo
                 if (!Application.HasUserAuthorization(UserAuthorization.Microphone)) { StopMic(); Problem = "Mic access is off for this app."; }
                 else
                 {
-                    if (!wordsStarted) { wordsStarted = true; StartWords(); }
+                    // Not until the picture is up: Windows speech is native code, and this way a crash in it has a name of its own.
+                    if (!wordsStarted && Health.Log.Ready && !Warmup.Busy) { wordsStarted = true; Health.Stage("starting word recognition"); StartWords(); Health.Stage("word recognition " + (Listening ? "started" : "not available")); }
                     if (MicOk && (Microphone.devices.Length == 0 || !Microphone.IsRecording(null) || Time.unscaledTime - moved > 4)) { StopMic(); Problem = "Plug in a headset to talk to the ghost."; }
                     if (!MicOk) TryMic();
                 }

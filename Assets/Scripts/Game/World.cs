@@ -10,7 +10,7 @@ namespace Phasmo
     public class Usable : MonoBehaviour { public Use Kind; public int Index; }
 
     public class DoorView { public DoorDef Def; public Transform Pivot; public float Open, Shown; public int Told; /* how many times the host has set it */ public Swing Move; public bool Slam; public Collider Box; public bool Closed => Open < .25f; }
-    public class LightView { public LightDef Def; public Light Lamp; public Transform Switch, Lever; public float Tip, Face; public Renderer Bulb; public bool On; public float Flicker, Level, Dirty = .5f, Full = World.LampPower; public bool Was; public UnityEngine.Rendering.HighDefinition.HDAdditionalReflectionData Mirror; public Room Room; public float Reach; public bool Shade = true; }
+    public class LightView { public LightDef Def; public Light Lamp; public Transform Switch, Lever; public float Tip, Face; public Renderer Bulb; public bool On; public float Flicker, Level, Dirty /* the first drawing of its mirror is Warmup's */, Full = World.LampPower; public bool Was; public UnityEngine.Rendering.HighDefinition.HDAdditionalReflectionData Mirror; public Room Room; public float Reach; public bool Shade = true; }
     public class HideView { public Furniture F; public Transform L, R; public float Open; public Swing Move; public Vector3 Inside, Out; public float Yaw; }
 
     /// <summary>Builds the farmhouse, or another map, from the same layout file Blender used.</summary>

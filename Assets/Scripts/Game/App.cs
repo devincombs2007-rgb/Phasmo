@@ -46,8 +46,9 @@ namespace Phasmo
         {
             yield return null; yield return null;
             while (Health.Holding) yield return null;   // loading the house as an app would only get the game killed
+            Health.Stage("loading the house"); foreach (var step in Warmup.Load(MapBook.At(0))) yield return step;
             Health.Stage("building the house"); World.Build(); Health.Stage("making the player"); Player.Create(); Dust.Create(); TitleView(); Prefs.Apply();
-            Show(PlayerPrefs.GetInt("welcomed", 0) == 0 ? Page.Welcome : Page.Title); Health.Ready();
+            Show(PlayerPrefs.GetInt("welcomed", 0) == 0 ? Page.Welcome : Page.Title); Health.Ready(); Warmup.Begin();
         }
 
         void TitleView() { Player.I.PutAway(); Player.I.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity); Cam.transform.SetPositionAndRotation(new Vector3(4.4f, 1.2f, -7.8f), Quaternion.Euler(-3, 12, 0)); World.I.Power = true; if (World.I.House.Farm) { World.I.Lights[1].On = true; World.I.Lights[6].On = true; } }

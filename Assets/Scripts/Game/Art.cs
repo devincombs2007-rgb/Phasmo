@@ -34,6 +34,8 @@ namespace Phasmo
             d.Pos = d.Nor = d.Uv = d.W = null; d.J = null; foreach (var s in d.Subs) s.Tris = null;   // bones and clips are all that's read after this
             return models[name] = new Model { Data = d, Mesh = mesh, Mats = mm };
         }
+        /// <summary>Loads a model and its surfaces ahead of the moment they are needed.</summary>
+        public static void Warm(string name) => Get(name);
         public static Mesh MeshOf(string name) => Get(name).Mesh;
         public static GameObject Make(string name, Transform parent = null, Vector3 pos = default, float yaw = 0)
         {
