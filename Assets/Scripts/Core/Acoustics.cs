@@ -36,9 +36,10 @@ namespace Phasmo.Core
             if (r.below) return r.passage ? Space.Stairs : Space.Cellar;
             string wall = r.wall ?? "", floor = r.floor ?? "";
             if (wall.Contains("padding")) return Space.Padded;
-            if (wall.Contains("tile") || floor == "ward_tile") return Space.Tiled;
+            if (wall.Contains("tile")) return Space.Tiled;
             float w = r.x1 - r.x0, d = r.z1 - r.z0;
-            if (Math.Max(w, d) >= 2.5f * Math.Min(w, d)) return Space.Hall;
+            if (Math.Max(w, d) >= 2.5f * Math.Min(w, d)) return Space.Hall;     // the ward's long corridor rings as a hall
+            if (floor == "ward_tile") return Space.Tiled;
             return w * d < 12 ? Space.Small : Space.Room;
         }
 
