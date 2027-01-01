@@ -39,3 +39,12 @@ breath, Borrower renamed to Echo, all sound effects and music replaced with Elev
 
 ## Last, only when the rest is done
 - [ ] ChatGPT's issue #15 work (phrasebook, script, balance, daily contract, bug review)
+
+## Later ideas (suggested 2027-01-01, not yet approved by Dev: ask before building)
+- [ ] Test night: play on the Xbox with friends and fix what feels bad before adding more
+- [ ] Possession: the ghost takes over a player and the crew has to work out who and free them
+- [ ] The dead keep playing: limited powers to warn or mislead the living
+- [ ] The Other Side: walk through the portal into a rotted copy of the house to rescue a taken friend
+- [ ] The house lies: halls that stretch, doors that open to the wrong room, furniture moved behind you
+- [ ] It remembers: ghosts hold grudges between nights and bring up names and past deaths
+- [ ] Story mode: tapes and diaries piece together the family that drew the circle, ending in a final night
