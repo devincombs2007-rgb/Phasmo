@@ -76,7 +76,8 @@ namespace UnityEngine
                 }
             }
             // the ground: floors are part of the house mesh, which isn't modelled
-            if ((mask & (1 << 8)) != 0 && d.y < -1e-4f && o.y > 0) { float t = -o.y / d.y; if (t <= best) { found = true; hit = new RaycastHit { distance = t, point = o + d * t, normal = Vector3.up, collider = Floor() }; } }
+            float level = o.y < 0 && Phasmo.World.I != null ? Phasmo.World.I.House.FloorAt(o.x, o.z) : 0;   // or the cellar's, if the eye is down there
+            if ((mask & (1 << 8)) != 0 && d.y < -1e-4f && o.y > level) { float t = (level - o.y) / d.y; if (t <= best) { found = true; hit = new RaycastHit { distance = t, point = o + d * t, normal = Vector3.up, collider = Floor() }; } }
             return found;
         }
         static MeshCollider Floor() { if (Sim.Cur.Ground == null || !Sim.Cur.Ground) { var g = new GameObject("floor"); g.layer = 8; Sim.Cur.Ground = g.AddComponent<MeshCollider>(); } return (MeshCollider)Sim.Cur.Ground; }
@@ -127,6 +128,7 @@ namespace UnityEngine
         public void PlayOneShot(AudioClip c, float v) { Alive(); } public void Play() { Alive(); isPlaying = true; } public void Stop() { Alive(); isPlaying = false; }
     }
     public class AudioLowPassFilter : Behaviour { public float cutoffFrequency; }
+    public enum AudioReverbPreset { Off, Generic, PaddedCell, Room, Bathroom, Livingroom, Stoneroom } public class AudioReverbZone : Behaviour { public float minDistance, maxDistance; public AudioReverbPreset reverbPreset; }
     public static class AudioSettings { public static int outputSampleRate => 48000; public delegate void AudioConfigurationChangeHandler(bool deviceWasChanged); public static event AudioConfigurationChangeHandler OnAudioConfigurationChanged; }
 
     public class TextMesh : Component

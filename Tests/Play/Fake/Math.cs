@@ -74,7 +74,7 @@ namespace UnityEngine
     public struct Bounds { public Vector3 center, size; public Bounds(Vector3 center, Vector3 size) { this.center = center; this.size = size; } }
     public static class Mathf
     {
-        public const float Rad2Deg = (float)(180 / Math.PI), PI = (float)Math.PI;
+        public const float Rad2Deg = (float)(180 / Math.PI), Deg2Rad = (float)(Math.PI / 180), PI = (float)Math.PI;
         public static float Max(float a, float b) => a > b ? a : b; public static int Max(int a, int b) => a > b ? a : b; public static float Max(params float[] a) { float m = a.Length == 0 ? 0 : a[0]; foreach (var v in a) m = Max(m, v); return m; }
         public static float Min(float a, float b) => a < b ? a : b; public static int Min(int a, int b) => a < b ? a : b;
         public static float Clamp(float v, float a, float b) => v < a ? a : v > b ? b : v; public static int Clamp(int v, int a, int b) => v < a ? a : v > b ? b : v; public static float Clamp01(float a) => Clamp(a, 0, 1);

@@ -126,15 +126,17 @@ namespace Harness
         /// <summary>Turns the head of whoever is playing on this console toward a spot.</summary>
         public static void LookAt(Box b, Vector3 at)
         {
-            Switch(b); var p = P; var d = at - (p.transform.position + Vector3.up * World.HeadOut);
+            Switch(b); var p = P; at = OnFloor(at); var d = at - (p.transform.position + Vector3.up * World.HeadOut);
             p.transform.rotation = Quaternion.Euler(0, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, 0);
             Set(p, "pitch", -(float)(Math.Asin(d.y / Math.Max(.001f, d.magnitude)) * 180 / Math.PI));
             var st = P; if (b.Sim.Pad.rightStick.Value.sqrMagnitude > 0) b.Sim.Pad.rightStick.Value = Vector2.zero;
             Call(st, "Update"); // puts the camera there before the next press
         }
+        /// <summary>Scenarios give heights from the ground floor. Over the cellar, that means from the cellar's floor.</summary>
+        public static Vector3 OnFloor(Vector3 at) { float floor = World.I == null ? 0 : World.I.House.FloorAt(at.x, at.z); if (floor < 0 && at.y >= 0) at.y += floor; return at; }
         public static void Teleport(Box b, Vector3 at)
         {
-            Switch(b); var p = P; var c = p.GetComponent<CharacterController>(); p.transform.position = at; Run(.1f); Switch(b);
+            Switch(b); var p = P; var c = p.GetComponent<CharacterController>(); p.transform.position = OnFloor(at); Run(.1f); Switch(b);
         }
         /// <summary>Stand a step from something, on the floor, and face it.</summary>
         public static void Approach(Box b, Vector3 target, Vector3 fromDirection, float distance = .9f)
