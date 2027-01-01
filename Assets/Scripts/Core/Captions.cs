@@ -22,6 +22,7 @@ namespace Phasmo.Core
             if (clip.StartsWith("amb_thunder", StringComparison.Ordinal)) return "Thunder";
             if (clip.StartsWith("ghoststep", StringComparison.Ordinal)) return "Heavy footsteps";
             if (clip.StartsWith("step", StringComparison.Ordinal)) return scare ? "Footsteps" : null;
+            if (clip.StartsWith("hell_scream", StringComparison.Ordinal)) return "Screams, far below";
             switch (clip)
             {
                 case "cry": voice = true; return "Someone crying";
@@ -38,6 +39,13 @@ namespace Phasmo.Core
                 case "riser": return "A rising drone";
                 case "beep5": return "EMF reader at five";
                 case "breaker": return "The breaker throws";
+                case "hell_open": return "The floor tears open";
+                case "hell_shut": return "Something slams shut";
+                case "demon_roar": return "A demon roars";
+                case "demon_step": return "Heavy footsteps";
+                case "demon_burn": return "It screeches";
+                case "board_scrape": return "Wood scraping";
+                case "board_slam": return "The board slams";
                 default: return null;
             }
         }
@@ -72,7 +80,7 @@ namespace Phasmo.Core
             if (drop < 0) drop = lines.FindIndex(l => !Danger(l.Text));
             lines.RemoveAt(drop < 0 ? 0 : drop);
         }
-        static bool Danger(string text) => text == "A rising drone" || text == "Screaming" || text == "Heavy footsteps";
+        static bool Danger(string text) => text == "A demon roars" || text == "The floor tears open" || text == "A rising drone" || text == "Screaming" || text == "Heavy footsteps";
         public void Tick(float dt)
         {
             for (int i = lines.Count - 1; i >= 0; i--)
