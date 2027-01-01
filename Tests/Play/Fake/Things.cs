@@ -45,6 +45,7 @@ namespace UnityEngine
         }
     }
     public enum ForceMode { Force, Impulse } public class Rigidbody : Component { public float mass; public void AddForce(Vector3 v, ForceMode m) { } public void AddTorque(Vector3 v, ForceMode m) { } }
+    public class Collision { public Vector3 relativeVelocity; }
     public struct RaycastHit { public float distance { get; set; } public Vector3 point, normal; public Collider collider; }
     public enum QueryTriggerInteraction { UseGlobal, Ignore, Collide }
     public static class Physics

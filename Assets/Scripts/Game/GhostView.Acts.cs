@@ -6,6 +6,17 @@ using UnityEngine;
 using Random = UnityEngine.Random;
 namespace Phasmo
 {
+    /// <summary>A thrown thing is heard when it lands, and once more if it bounces hard: never before it gets there.</summary>
+    public class Clatter : MonoBehaviour
+    {
+        public string Sound; float quiet; int left = 2;
+        void OnCollisionEnter(Collision c)
+        {
+            float hit = c.relativeVelocity.magnitude; if (left <= 0 || hit < .8f || Time.time < quiet) return;
+            left--; quiet = Time.time + .15f; Art.Play(Sound, transform.position, Mathf.Clamp01(hit / 4) * .8f, 14);
+        }
+    }
+
     /// <summary>Everything the ghost is seen and heard to do, on every player's machine.</summary>
     public partial class GhostView
     {

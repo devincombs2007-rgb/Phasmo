@@ -84,6 +84,7 @@ namespace Phasmo
         /// <summary>Doors ease away and settle, bang when thrown, and jump when something hits them.</summary>
         void SwingDoor(DoorView d, float dt)
         {
+            if (d.Shown != d.Move.At) d.Move.Snap(d.Shown);                 // somebody has put it there outright (a cutscene): carry on from there
             // A creep or a blow from outside is already a movement: follow it exactly.
             if (!d.Slam && d.Move.Speed == 0 && Mathf.Abs(d.Open - d.Move.At) < .05f) d.Move.Snap(d.Open);
             else d.Move.Step(d.Open, dt, d.Slam);

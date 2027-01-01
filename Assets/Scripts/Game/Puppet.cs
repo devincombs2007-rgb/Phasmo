@@ -26,14 +26,14 @@ namespace Phasmo
         public System.Action Posed;
 
         // ---------- the arms laid over the top ----------
-        int hold = -1; float rightWeight, leftWeight, poke = 1; int[] arms; bool[] rightArm, upperArm; Quaternion[] laid; bool laying;
+        int hold = -1; float rightWeight, leftWeight, poke = 1; int[] arms; bool[] rightArm, upperArm, armed; Quaternion[] laid; bool laying;
         Transform hips, spine1, spine2, neck, leftClavicle, rightClavicle, rightForearm;
         static readonly Dictionary<Dam.Clip, float> strides = new Dictionary<Dam.Clip, float>();
 
         public void Setup(Dam d, Transform[] b, SkinnedMeshRenderer s)
         {
             data = d; bones = b; Skin = s; int n = b.Length; baseP = new Vector3[n]; fromP = new Vector3[n]; baseR = new Quaternion[n]; fromR = new Quaternion[n];
-            var list = new List<int>(); rightArm = new bool[n]; upperArm = new bool[n]; laid = new Quaternion[n];
+            var list = new List<int>(); rightArm = new bool[n]; upperArm = new bool[n]; laid = new Quaternion[n]; armed = new bool[n];
             for (int i = 0; i < n; i++)
             {
                 var t = b[i]; var name = t.name;
@@ -137,12 +137,14 @@ namespace Phasmo
                 {
                     int i = arms[j]; float w = rightArm[i] ? rightWeight : leftWeight;
                     var want = upperArm[i] ? Model(keys, i) : Q(keys, i * 7);
-                    laid[i] = w <= 0 ? want : Quaternion.Slerp(laid[i], want, ease);      // one hold to another slides across
-                    if (w <= 0) continue; float s = Mathf.SmoothStep(0, 1, w);
+                    if (w <= 0) { armed[i] = false; continue; }
+                    laid[i] = armed[i] ? Quaternion.Slerp(laid[i], want, ease) : want; armed[i] = true;      // one hold to another slides across
+                    float s = Mathf.SmoothStep(0, 1, w);
                     if (upperArm[i]) bones[i].rotation = Quaternion.Slerp(bones[i].rotation, transform.rotation * laid[i], s);
                     else bones[i].localRotation = Quaternion.Slerp(bones[i].localRotation, laid[i], s);
                 }
             }
+            else System.Array.Clear(armed, 0, armed.Length);            // hands empty: the next hold starts from its own pose
             if (poke < 1) { poke = Mathf.Min(1, poke + dt * 2.6f); if (rightForearm != null) rightForearm.rotation = Quaternion.AngleAxis(-22 * Mathf.Sin(poke * Mathf.PI), transform.right) * rightForearm.rotation; }
         }
         /// <summary>A bone's rotation against the character in the first frame of a clip.</summary>
