@@ -11,7 +11,7 @@ namespace Phasmo
     public partial class Match
     {
         /// <summary>The off switch: false and no job has a circle that answers, a board, a cross or a flask.</summary>
-        public static bool DemonReady = false;
+        public static bool DemonReady = true;
 
         public bool HasDemon { get; private set; }
         public RitePhase Calling { get; private set; } public RiteCause CalledBy { get; private set; } public RiteEnd CalledEnd { get; private set; } public float CallT { get; private set; }
