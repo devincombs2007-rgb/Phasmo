@@ -15,9 +15,15 @@ prompts in Tools/audio/sfx_plan.json, imported by Tools/audio/import_sfx.py (eac
 Ghost box words (say_f_*, say_m_*), AI-generated speech, ElevenLabs (model eleven_v4) on the owner's paid account, not CC0;
   voices from its voice library: "Autumn" (say_f_) and "Vaughan" (say_m_); put through the radio effect by import_sfx.py.
 
-vo_*.wav  Character lines, generated with ElevenLabs (model eleven_v4) on the owner's own paid account, voices from its
-          voice library: "Richard Hall" (vo_<line>), "Lucia" (vo_2_), "Arthur" (vo_3_) and "Kleo" (vo_4_).
-          AI-generated; cut into lines by Tools/voice/split_takes.py.
+vo_*.wav  Character lines, conversations (t_) and the briefing (br_), generated with ElevenLabs (model eleven_v4) on the
+          owner's own paid account, voices from its voice library: "Richard Hall" (vo_<line>), "Lucia" (vo_2_),
+          "Arthur" (vo_3_) and "Kleo" (vo_4_). AI-generated; the words are in Assets/Scripts/Core (Tools/voice/script.py
+          prints each take) and the takes are cut into lines by Tools/voice/split_takes.py.
+More ghost box voices, AI-generated speech, ElevenLabs (model eleven_v4), voice library: say_c_ "Teddy Twinkle",
+  say_e_ "Earl", say_g_ "Grandma Rachel", say_d_ "Bloodgrin VF", and the newer say_m_/say_f_ words in the same two
+  voices as before; cut and put through the radio effect by Tools/voice/split_takes.py.
+Ghost noises (say_?_laugh, say_?_breath, say_?_sob, say_?_growl, ghost_?_laugh), AI-generated, ElevenLabs sound effects
+  (eleven_text_to_sound_v3) on the owner's paid account; prepared by Tools/voice/sounds.py. Not CC0.
 mus_menu.wav: AI-generated music, ElevenLabs Music (eleven_music_v2_5) on the owner's paid account; imported by Tools/audio/music_import.py. Not CC0.
 mus_hideout.wav: AI-generated music, ElevenLabs Music (eleven_music_v2_5) on the owner's paid account; imported by Tools/audio/music_import.py. Not CC0.
 hunt.wav: AI-generated music, ElevenLabs Music (eleven_music_v2_5) on the owner's paid account; imported by Tools/audio/music_import.py. Not CC0.

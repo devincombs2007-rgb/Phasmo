@@ -40,7 +40,7 @@ for i,(n,l) in enumerate(((0,.75),(-3,.7),(2,.75),(0,1.1),(-3,.7),(-5,1.6))): z=
 save("hum",verb(hu,2.4,.5),.55); S=3; q=t(S); save("sting",verb(np.tanh(sum(np.sin(2*np.pi*f*q*(1-.012*q)) for f in(146,155,207,219,311,329,466,494))*.5)*np.exp(-q*1.2)*np.minimum(1,q*90)+hit(3,[34,51],2,.8,30,200),2.4,.35),.9)
 S=2.8; q=t(S); save("riser",(bp(wn(S),200,3800)*(q/S)**3+.7*np.sin(2*np.pi*np.cumsum(60+240*(q/S)**2)/SR)*(q/S)**2)*np.minimum(1,(S-q)*60),.7); save("match",bp(wn(.9),1400,9000)*np.exp(-t(.9)*4.5)*np.minimum(1,t(.9)*30),.45); save("blow",bp(wn(.6),200,1600)*np.sin(np.pi*t(.6)/.6)**2,.5); save("salt",hp(wn(.6),4200)*np.sin(np.pi*t(.6)/.6)*(1+.5*slow(60,.6)),.3); save("scribble",bp(wn(1.6),1800,6500)*np.clip(np.sin(2*np.pi*6.5*t(1.6)+slow(5,1.6)*2),0,1)*np.minimum(1,(1.6-t(1.6))*6),.4); save("engine",np.tanh(sum(np.sin(2*np.pi*31*k*t(4)+k)/k for k in range(1,9)))+.3*lp(wn(4),300),.5,True); save("tick",hit(.05,[1900,2900],150,1,900,5000),.3); save("page",bp(wn(.35),900,7000)*np.sin(np.pi*t(.35)/.35)**1.5*(1+.4*slow(40,.35)),.3); save("pickup",hit(.12,[300,520],45,1,200,2500),.35); save("gong",verb(hit(4,[98,207,311,468,633],1.1,.2),2,.3),.7)
 # ---- voices ----
-words=[w.strip() for w in open(HERE+"/reply_words.txt") if w.strip()]
+words=[w.strip() for w in open(HERE+"/reply_words.txt") if w.strip() and not os.path.exists(f"{OUT}/say_m_{w.strip()}.wav")]   # a recorded voice (Tools/voice) is never overwritten by this synth one
 def speak(text,pitch,speed,voice): p="/tmp/v.wav"; subprocess.run(["espeak-ng","-v",voice,"-p",str(pitch),"-s",str(speed),"-g","4","-w",p,text],check=True); r,x=wavfile.read(p); x=x.astype(float)/32768; return resample_poly(x,SR,r)
 def low(x,k): return np.interp(np.arange(0,len(x),k),np.arange(len(x)),x)
 for w in words:
