@@ -40,6 +40,16 @@ namespace Phasmo.Core
         public string hallRoom; public float hallCam;
         /// <summary>Where the fuse box is, in words.</summary>
         public string fuseRoom;
+        /// <summary>As far as anyone can go. An unseen wall runs round it, and the map's fence is drawn where it stands.</summary>
+        public Area bounds;
+
+        public bool Bounded => bounds != null && bounds.x1 > bounds.x0;
+        /// <summary>Holds a spot inside the map, at least this far from its edge.</summary>
+        public void Keep(ref float x, ref float z, float margin = 0)
+        {
+            if (!Bounded) return;
+            x = Math.Min(bounds.x1 - margin, Math.Max(bounds.x0 + margin, x)); z = Math.Min(bounds.z1 - margin, Math.Max(bounds.z0 + margin, z));
+        }
 
         public bool Farm => shell == null || shell.Length == 0;
         public bool Passage(Room r) { if (passages != null) foreach (var p in passages) if (p == r.name) return true; return false; }

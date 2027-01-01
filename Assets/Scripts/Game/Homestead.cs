@@ -65,6 +65,18 @@ namespace Phasmo
                 var c = new GameObject("block").AddComponent<BoxCollider>(); c.gameObject.layer = World.SolidLayer; c.transform.SetParent(transform, false); c.transform.position = new Vector3(b.x, b.y, b.z); c.size = new Vector3(b.sx, b.sy, b.sz);
             }
             rat = Art.Make("rat", transform).transform; rat.gameObject.SetActive(false);
+            if (!house.Bounded) return;
+            var e = house.bounds; float cx = (e.x0 + e.x1) / 2, cz = (e.z0 + e.z1) / 2, wide = e.x1 - e.x0 + 2, deep = e.z1 - e.z0 + 2;
+            Edge(cx, e.z0 - .5f, wide, 1); Edge(cx, e.z1 + .5f, wide, 1); Edge(e.x0 - .5f, cz, 1, deep); Edge(e.x1 + .5f, cz, 1, deep);
+        }
+
+        /// <summary>
+        /// One side of the wall round the map. It is on the layer that sight and aim pass through, so it stops feet
+        /// and nothing else: your torch, your hands and the ghost's eyes don't know it is there.
+        /// </summary>
+        void Edge(float x, float z, float sx, float sz)
+        {
+            var c = new GameObject("edge").AddComponent<BoxCollider>(); c.gameObject.layer = World.EdgeLayer; c.transform.SetParent(transform, false); c.transform.position = new Vector3(x, 1.5f, z); c.size = new Vector3(sx, 7, sz);
         }
 
         void Swing(Transform t, float x, float xGust, float z, float zGust, float speed, float lean = 0) => swaying.Add(new Sway { T = t, X = x, XGust = xGust, Z = z, ZGust = zGust, Speed = speed, Lean = lean, Phase = swaying.Count * 1.7f });

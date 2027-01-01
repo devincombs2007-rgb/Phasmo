@@ -13,6 +13,8 @@ Assets/Resources/Textures/*.png
 !Assets/Resources/Textures/fx_*.png
 !Assets/Resources/Textures/*_hair.png
 !Assets/Resources/Textures/ph_*.png
+# the treeline, drawn by Tools/blender/horizon.py
+!Assets/Resources/Textures/hz_*.png
 # cut from CC0 scans by Tools/blender/decals.py
 !Assets/Resources/Textures/dc_grime*.png
 !Assets/Resources/Textures/dc_drip*.png

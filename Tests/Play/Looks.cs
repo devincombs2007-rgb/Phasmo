@@ -60,5 +60,25 @@ namespace Harness
             Check(flames.Count(l => l.shadows != LightShadows.None) == LightBook.FlameShadows, "flames with shadows: " + flames.Count(l => l.shadows != LightShadows.None));
             Check(flames.Where(l => l.shadows == LightShadows.None).All(l => l.range <= 2.81f), "a flame without shadows reaches through walls");
         }
+
+        // Both maps: the wall is there, sight goes through it, and not even the dead drift past.
+        static void Edges()
+        {
+            foreach (int map in new[] { 0, 1 })
+            {
+                Reset(); Crew.Clear(); MakeHost("Ana"); Join("Ben"); var ben = Crew[1]; Drive(0, 4211, map: map);
+                foreach (var b in Crew)
+                {
+                    Switch(b); var house = World.I.House; var e = house.bounds;
+                    var walls = UnityEngine.Object.FindObjectsByType<BoxCollider>().Where(c => c.gameObject.name == "edge").ToList();
+                    Check(walls.Count == 4 && walls.All(c => c.gameObject.layer == World.EdgeLayer), b.Name + " map " + map + ": the wall round the map: " + walls.Count);
+                    foreach (var n in house.Farm ? new[] { "farm_horizon", "farm_fence" } : new[] { "ward_horizon", "ward_fence" }) Check(World.I.transform.Find(n) != null, b.Name + " has no " + n);
+                    // a look or a torch beam from inside goes straight out
+                    var from = new Vector3((e.x0 + e.x1) / 2, 1.5f, e.z0 + 1); Check(!Physics.Raycast(from, Vector3.back, out _, 3, 1 << World.SolidLayer | 1 << World.UsableLayer), "the edge blocks sight");
+                }
+                Switch(ben); var h = World.I.House; Call(P, "Die"); Run(.3f); Switch(ben); P.transform.position = new Vector3(h.bounds.x1 + 20, 0, h.bounds.z0 - 20); Run(.3f); Switch(ben);
+                var at = P.transform.position; Check(at.x <= h.bounds.x1 && at.z >= h.bounds.z0, "a spirit drifted off the map: " + at.x + ", " + at.z);
+            }
+        }
     }
 }

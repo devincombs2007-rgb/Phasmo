@@ -39,9 +39,7 @@ def weather(p,cx,cy,sx,sy,w=9,d=13):
             m=a+(b-a)*((i+.5)/k)+o; g=hg(m.x,m.y); card(r.choice(("dc_grime","dc_grime2","dc_grime3")),(m.x,m.y,g+.45),t,L/k,.95)
 def farm():
     p=Part("farm"); r=random.Random(77); barn(p,-15.5,3.5); silo(p,-14.4,13.4); weather(p,-15.5,3.5,-14.4,13.4)
-    # far fields and the road out
-    for x0,y0,x1,y1,m in((-90,-90,104,-26,"field"),(-90,30,104,100,"field"),(-90,-26,-22,30,"field"),(36,-26,104,30,"field")): z=G+(.1 if m=="field" else 0); p.quad(m,(x0,y0,z),(x1,y0,z),(x1,y1,z),(x0,y1,z))
-    p.quad("gravel",(-90,-31.5,G+.14),(104,-31.5,G+.14),(104,-27.2,G+.14),(-90,-27.2,G+.14))
+    # the fields and the road out are horizon.py's
     # power line along the road and one drop to the house
     tops=[]
     for i in range(7):

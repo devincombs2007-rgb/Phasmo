@@ -16,7 +16,7 @@ namespace Phasmo
     /// <summary>Builds the farmhouse, or another map, from the same layout file Blender used.</summary>
     public partial class World : MonoBehaviour
     {
-        public const int SolidLayer = 8, UsableLayer = 9; public const float HeadOut = 1.62f, LampPower = 4.3f;
+        public const int EdgeLayer = 2 /* Unity's own Ignore Raycast */, SolidLayer = 8, UsableLayer = 9; public const float HeadOut = 1.62f, LampPower = 4.3f;
         public static World I; public House House; public NavGrid Nav; public readonly List<DoorView> Doors = new List<DoorView>(); public readonly List<LightView> Lights = new List<LightView>(); public readonly List<HideView> Hides = new List<HideView>(); public bool Power = true; public Transform Van; public AudioSource Wind, Crickets, Room; public float Hush = 1; /* the weather sets these */ public float Gale, Chirp = 1; public Vector3 VanSpot; public Transform Rocker;
         static readonly Dictionary<string, float> Tall = new Dictionary<string, float> { { "sofa", .75f }, { "armchair", .8f }, { "coffee_table", .45f }, { "fireplace", 2.7f }, { "tv", 1 }, { "bookshelf", 2 }, { "clock", 2.1f }, { "counter", .92f }, { "stove", 1 }, { "fridge", 1.5f }, { "table", .77f }, { "chair", .9f }, { "bed", .7f }, { "nightstand", .62f }, { "dresser", .86f }, { "tub", .62f }, { "toilet", .7f }, { "sink", .9f }, { "washer", 1 }, { "heater", 1.6f }, { "crib", 1 }, { "rocking_chair", 1 }, { "toy_chest", .45f }, { "dollhouse", .85f }, { "hall_table", .8f }, { "coat_rack", 1.7f }, { "covered", 1.36f }, { "shelves", 1.82f }, { "spinwheel", 1 }, { "radiostand", .9f }, { "altar", 1 }, { "cellar_rack", 2 }, { "crates", .9f }, { "cellar_bench", .95f }, { "barrels", .9f }, { "coalheap", .5f }, { "furnace", 1.6f }, { "jarshelf", 1.8f }, { "rootbin", .55f } };
 
@@ -40,7 +40,7 @@ namespace Phasmo
             var info = MapBook.At(map); Forget(info);
             var w = I = new GameObject("World").AddComponent<World>(); w.Map = info; w.House = JsonUtility.FromJson<House>(Resources.Load<TextAsset>(info.Layout).text); w.Nav = new NavGrid(w.House); var h = w.House; var root = w.transform;
             foreach (var n in h.Farm ? new[] { "shell", "outside", "farm" } : h.shell) { var g = Art.Make(n, root); g.layer = SolidLayer; g.AddComponent<MeshCollider>().sharedMesh = Art.MeshOf(n); g.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.TwoSided; }
-            foreach (var n in h.Farm ? new[] { "dressing", "grass", "corn" } : h.scenery ?? new string[0]) { var g = Art.Make(n, root); g.GetComponent<MeshRenderer>().shadowCastingMode = !n.EndsWith("dressing") ? UnityEngine.Rendering.ShadowCastingMode.Off : UnityEngine.Rendering.ShadowCastingMode.On; }
+            foreach (var n in h.Farm ? new[] { "dressing", "grass", "corn", "farm_horizon", "farm_fence" } : h.scenery ?? new string[0]) { var g = Art.Make(n, root); g.GetComponent<MeshRenderer>().shadowCastingMode = !(n.EndsWith("dressing") || n.EndsWith("fence")) ? UnityEngine.Rendering.ShadowCastingMode.Off : UnityEngine.Rendering.ShadowCastingMode.On; }
             foreach (var f in h.furniture)
             {
                 var g = Art.Make(f.kind, root, w.OnFloor(f.x, f.z), f.rot); g.layer = SolidLayer; if (f.kind == "rocking_chair") w.Rocker = g.transform;

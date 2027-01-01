@@ -1361,23 +1361,24 @@
    "sx": 16.4,
    "sy": 2.4,
    "sz": 0.2
-  },
-  {
-   "x": 12,
-   "y": 0.6,
-   "z": -24,
-   "sx": 38,
-   "sy": 2.4,
-   "sz": 0.2
   }
  ],
+ "bounds": {
+  "x0": -7,
+  "z0": -26.4,
+  "x1": 31,
+  "z1": 22,
+  "surface": ""
+ },
  "shell": [
   "ward_shell",
   "ward_outside"
  ],
  "scenery": [
   "ward_dressing",
-  "ward_grass"
+  "ward_grass",
+  "ward_horizon",
+  "ward_fence"
  ],
  "passages": [
   "Corridor",

@@ -149,6 +149,13 @@ def weather(p,X,Z):
         for _ in range(int(L*.7)):
             u=r.uniform(.2,L-.2); z=r.uniform(.7,2.4); hh=r.uniform(.2,.55)
             if all(abs(u-o[0])>o[1]/2+.25 for o in ops): stick(p,"dc_rust",ax,ln,f,u,z,hh*.22,hh,0,.007)
+def lie(x,y,xs,ys,hg):
+    """The height of that grid at a spot, whichever way each square was cut into triangles: what lies on it goes here."""
+    i=max(0,min(len(xs)-2,next((k for k in range(len(xs)-1) if x<xs[k+1]),len(xs)-2))); j=max(0,min(len(ys)-2,next((k for k in range(len(ys)-1) if y<ys[k+1]),len(ys)-2)))
+    x0,x1,y0,y1=xs[i],xs[i+1],ys[j],ys[j+1]; a,b=(x-x0)/(x1-x0),(y-y0)/(y1-y0); h00,h10,h01,h11=hg(x0,y0),hg(x1,y0),hg(x0,y1),hg(x1,y1)
+    d1=h00+(h10-h00)*a+(h11-h10)*b if a>b else h00+(h11-h01)*a+(h01-h00)*b
+    d2=h00+(h10-h00)*a+(h01-h00)*b if a+b<1 else h11+(h01-h11)*(1-a)+(h10-h11)*(1-b)
+    return max(d1,d2)
 def ground(p,mat,xs,ys,hg,hole):
     """The yard as a grid of quads, cut away where the stairs go down."""
     t=bmesh.new(); V={}
@@ -178,7 +185,7 @@ def outside():
     for x0,x1 in((3.5,5.7),(8.3,10.4)): [p.box("white_paint",((x0+x1)/2,-2.45,z),(x1-x0,.05,.05)) for z in(.85,.18)]; [p.box("white_paint",(x0+.2+.16*i,-2.45,.5),(.03,.03,.66),bevel=.003) for i in range(int((x1-x0-.2)/.16))]
     for i in range(3): p.box("old_wood",(7,-2.75-.3*i,-.12-.13*i),(1.6,.32,.05))
     n=26; gx=lambda u:-22+u*58; gy=lambda v:-26+v*56; hg=lambda x,y:-.42 if (-4<x<18 and -12<y<14) else min(-.06 if (-21.5<x<-9.6 and -4.5<y<11.5) else 9,-.42+.35*math.sin(x*.21)*math.cos(y*.17)+.012*max(0,abs(x-7)-14)**1.6)   # kept under the barn floor
-    ground(p,"grass",[gx(i/n) for i in range(n+1)],[gy(i/n) for i in range(n+1)],hg,BULK); p.sheet("gravel",lambda u,v:(7+(u-.5)*(2.0+v*4)+math.sin(v*4)*.4,-3.1-v*22,-.40+.0*u),6,24,two=False)
+    ground(p,"grass",[gx(i/n) for i in range(n+1)],[gy(i/n) for i in range(n+1)],hg,BULK); drive=lambda u,v:(7+(u-.5)*(2.0+v*4)+math.sin(v*4)*.4,-3.1-v*22); p.sheet("gravel",lambda u,v:(*drive(u,v),lie(*drive(u,v),[gx(i/n) for i in range(n+1)],[gy(i/n) for i in range(n+1)],hg)+.025),6,24,two=False)
     spots=[]; k=0
     while len(spots)<34 and k<900:
         k+=1; x,y=r.uniform(-20,34),r.uniform(-24,28)

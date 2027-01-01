@@ -77,7 +77,7 @@ namespace Phasmo
             hideT += dt; var mv = free ? Pad.Move : Vector2.zero; if (free && Pad.Crouch) crouch = !crouch; if (Prefs.S.RunToggle) { if (free && Pad.RunPress) running = !running; if (mv.y <= .3f) running = false; } bool run = free && (Prefs.S.RunToggle ? running : Pad.Run) && mv.y > .3f && stamina > .1f && !crouch; stamina = Mathf.Clamp(stamina + (run ? -dt : dt * .6f), 0, 5); float sp = Dead ? 3.2f : crouch ? .95f : run ? 3.1f : 1.65f;
             body.height = crouch ? 1.05f : 1.7f; body.center = new Vector3(0, body.height / 2 + .02f, 0); fall = body.isGrounded ? OnStairs() ? -3.2f : -1 : fall - 12 * dt; /* going down, stay on the treads */ go = Vector3.MoveTowards(go, (transform.right * mv.x + transform.forward * mv.y) * sp, dt * (mv.sqrMagnitude > .01f ? 11 : 15));
             // The dead can't work a door handle, so doors and walls stop meaning anything to them.
-            if (Dead) { body.enabled = false; var q = transform.position + go * dt; float level = World.I.House.FloorAt(q.x, q.z); if (q.y > level + House.Over) level = 0; /* drifting through the yard, not the cellar under it */ transform.position = new Vector3(Mathf.Clamp(q.x, -20, 20), Mathf.MoveTowards(q.y, level, dt * 4), Mathf.Clamp(q.z, -30, 26)); return; }
+            if (Dead) { body.enabled = false; var q = transform.position + go * dt; float level = World.I.House.FloorAt(q.x, q.z); if (q.y > level + House.Over) level = 0; /* drifting through the yard, not the cellar under it */ float qx = q.x, qz = q.z; World.I.House.Keep(ref qx, ref qz, .2f); transform.position = new Vector3(qx, Mathf.MoveTowards(q.y, level, dt * 4), qz); return; }
             body.Move(go * dt + Vector3.up * fall * dt); if (transform.position.y < -6) Place2(World.I.VanSpot + Vector3.up);
             int foot = (int)(bob * 2.1f / Mathf.PI); if (foot != (int)step) { step = foot; if (!Dead) Art.Play(Homestead.Step(transform.position), transform.position, crouch ? .07f : run ? .5f : .24f, 6, Random.Range(.9f, 1.1f)); }
         }
@@ -142,7 +142,7 @@ namespace Phasmo
         }
         Vector3 Floor(out bool ok)
         {
-            if (Physics.Raycast(Head, Cam.transform.forward, out var h, 3, 1 << World.SolidLayer) && h.normal.y > .7f) { ok = true; return h.point; }
+            if (Physics.Raycast(Head, Cam.transform.forward, out var h, 3, 1 << World.SolidLayer) && h.normal.y > .7f) { ok = true; var on = h.point; World.I.House.Keep(ref on.x, ref on.z, .35f); return on; }  // never over the fence, where nobody could fetch it
             // Never through a wall: if something solid is between you and the spot, it goes down at your feet.
             ok = false; var chest = transform.position + Vector3.up * .6f; var ahead = chest + transform.forward * .45f; if (Physics.Linecast(chest, ahead, 1 << World.SolidLayer, QueryTriggerInteraction.Ignore)) return transform.position; return Physics.Raycast(ahead, Vector3.down, out h, 4, 1 << World.SolidLayer) ? h.point : transform.position;
         }
