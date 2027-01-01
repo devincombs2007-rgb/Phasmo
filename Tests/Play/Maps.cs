@@ -73,7 +73,7 @@ namespace Harness
             }
             Agree("after hiding");
             // the keepsakes are where this map puts them, and a hand can get to each
-            Switch(Host); var keeps = M.Items.Where(i => i.Kind >= Gear.Plumb).Select(i => (i.Id, i.Kind)).ToList();
+            Switch(Host); var keeps = M.Items.Where(i => GearBook.IsKeepsake(i.Kind)).Select(i => (i.Id, i.Kind)).ToList();
             Check(keeps.Count == JobSetup.KeepsakesPerJob, "keepsakes on the map: " + keeps.Count);
             foreach (var (id, kind) in keeps)
             {

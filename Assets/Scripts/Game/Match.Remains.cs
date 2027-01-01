@@ -27,7 +27,7 @@ namespace Phasmo
             var at = FallsAt(m);
             foreach (var i in Items.Where(i => i.Holder == m.Id).ToList())
             {
-                i.Holder = -1; i.On = false; i.Pos = at + new Vector3(Random.Range(-.25f, .25f), .03f, Random.Range(-.25f, .25f)); SendItem(i);
+                i.Holder = -1; i.On = false; i.Pos = OffTheHole(at + new Vector3(Random.Range(-.25f, .25f), .03f, Random.Range(-.25f, .25f))); SendItem(i);
             }
         }
     }

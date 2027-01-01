@@ -18,13 +18,13 @@ namespace Phasmo
         void Update()
         {
             float dt = Time.deltaTime; var m = Match.I; var p = Player.I;
-            bool hunting = m != null && m.Running && !m.Over && m.Hunting && m.Ghost && p && m.Me != null && m.Me.Alive && !p.Dead;
+            bool hunting = m != null && m.Running && !m.Over && (m.Dreadful ? m.Hell && m.Hell.Shown : m.Hunting && m.Ghost) && p && m.Me != null && m.Me.Alive && !p.Dead;
             var f = new HuntFacts { Hunting = hunting, Alive = hunting };
             if (hunting)
             {
                 if (!was) { since = 0; beat = 0; if (m.Me.Inside) { hit.volume = .75f * Prefs.S.Effects; hit.Play(); } }
                 since += dt;
-                f.Inside = m.Me.Inside; f.Hidden = p.Hiding >= 0; f.Listening = m.Ghost.Quiet; f.Distance = Vector3.Distance(m.Ghost.transform.position, p.transform.position); f.Since = since;
+                f.Inside = m.Me.Inside; f.Hidden = p.Hiding >= 0; f.Listening = !m.Dreadful && m.Ghost.Quiet; f.Distance = Vector3.Distance(m.Dreadful ? m.Hell.Stands : m.Ghost.transform.position, p.transform.position); f.Since = since;
                 f.Stepping = Mix.Stepping; f.Speaking = Mix.Speaking; f.Clue = Mix.Clue;
             }
             was = hunting;

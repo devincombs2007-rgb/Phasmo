@@ -17,7 +17,7 @@ namespace Phasmo
         {
             if (glimpse == null) return; var w = World.I; var me = m.Me; var look = p.Cam.transform.forward; var flat = look; flat.y = 0; flat.Normalize();
             // These make no sound, so they don't wait for people to stop talking.
-            bool calm = me.Inside && !m.Hunting && m.Ghost && !m.Ghost.Seen && !figure;
+            bool calm = me.Inside && !m.Hunted && !m.Rising && m.Ghost && !m.Ghost.Seen && !figure;
             Sideways(dt, w, p, flat, me.Sanity, calm);
 
             var seen = Facing(w, p, look, out var pane);

@@ -12,12 +12,16 @@ namespace Phasmo
         public bool Underground(Vector3 p) { var r = Here(p); return r != null && r.below; }
         float CeilingOf(Room r) => r.height > 0 ? r.height : House.ceiling;
 
+        /// <summary>The middle of the ritual circle, in wedges that can fall into the pit, and the flat collider you stand on while they haven't.</summary>
+        public Transform[] Plug; public Collider PlugFloor;
         void BuildCellar()
         {
             bool any = false; foreach (var r in House.rooms) any |= r.below; if (!any) return;
             var root = transform;
             var stone = Art.Make("cellar", root); stone.layer = SolidLayer; stone.AddComponent<MeshCollider>().sharedMesh = Art.MeshOf("cellar"); stone.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.TwoSided;
             Art.Make("cellarsteps", root); Art.Make("cellardress", root);
+            Plug = new Transform[8]; for (int i = 0; i < Plug.Length; i++) Plug[i] = Art.Make("ritualfloor" + i, root).transform;
+            { var cap = new GameObject("ritual floor"); cap.layer = SolidLayer; cap.transform.SetParent(root, false); cap.transform.position = OnFloor(House.ritualX, House.ritualZ, -.05f); var box = cap.AddComponent<BoxCollider>(); box.size = new Vector3(2.6f, .1f, 2.6f); PlugFloor = box; }
             foreach (var r in House.rooms)
             {
                 if (r.rb > r.ra)

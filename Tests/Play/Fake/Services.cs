@@ -42,7 +42,7 @@ namespace UnityEngine
             else if (type == typeof(Font)) { if (File_(p, ".ttf", ".otf") != null) o = new Font { material = new Material((Material)null) }; }
             else if (type == typeof(Material))
             {
-                if (materials.Count == 0) { foreach (var list in new[] { "materials.json", "materials_maps.json" }) { using var d = JsonDocument.Parse(File.ReadAllText(Path.Combine(Root, list))); foreach (var m in d.RootElement.EnumerateObject()) materials.Add(m.Name); } foreach (var m in new[] { "fx_screen", "fx_rain", "fx_ash", "fx_orb", "fx_print", "fx_breath" }) materials.Add(m); }
+                if (materials.Count == 0) { foreach (var list in new[] { "materials.json", "materials_maps.json" }) { using var d = JsonDocument.Parse(File.ReadAllText(Path.Combine(Root, list))); foreach (var m in d.RootElement.EnumerateObject()) materials.Add(m.Name); } foreach (var m in new[] { "fx_screen", "fx_rain", "fx_ash", "fx_orb", "fx_print", "fx_breath", "fx_flame", "fx_ember" }) materials.Add(m); }
                 if (p.StartsWith("Mat/") && materials.Contains(p.Substring(4))) o = new Material((Material)null);
             }
             else if (type == typeof(AudioClip)) { var f = File_(p, ".wav", ".ogg"); if (f != null) o = new AudioClip { length = WavSeconds(Bytes(f)), channels = 1, frequency = 24000, samples = 24000 }; }

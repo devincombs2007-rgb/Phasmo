@@ -29,7 +29,7 @@ namespace Phasmo
         public static GameObject Ball(Transform on, string mat, Vector3 pos, Vector3 size) { var q = GameObject.CreatePrimitive(PrimitiveType.Sphere); Object.Destroy(q.GetComponent<Collider>()); q.transform.SetParent(on, false); q.transform.localPosition = pos; q.transform.localScale = size; q.GetComponent<Renderer>().sharedMaterial = Art.Mat(mat); return q; }
         static GameObject Group(Transform on, string name) { var g = new GameObject(name); g.transform.SetParent(on, false); return g; }
 
-        public static string ModelName(Gear g) => g == Gear.Photo ? "photocam" : g == Gear.Lighter ? "lighter" : g == Gear.Pills ? "pills" : g == Gear.Motion ? "motion" : g == Gear.Listener ? "listener" : "tripodcam";
+        public static string ModelName(Gear g) => g == Gear.Photo ? "photocam" : g == Gear.Lighter ? "lighter" : g == Gear.Pills ? "pills" : g == Gear.Motion ? "motion" : g == Gear.Listener ? "listener" : g == Gear.Cross ? "cross" : g == Gear.Flask ? "flask" : "tripodcam";
         public static GameObject Make(Gear kind)
         {
             if (GearBook.IsKeepsake(kind)) return Keepsakes.Make(kind);

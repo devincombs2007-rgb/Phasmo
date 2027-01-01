@@ -11,7 +11,7 @@ namespace Phasmo
         bool journal, ask, paused; int jPick, jTab, notePick, askPick, noteFrame, guess = -1; readonly int[] marks = new int[6]; string note;
         readonly HashSet<int> notesRead = new HashSet<int>(); readonly bool[] goalSeen = new bool[3]; Tutorial tutorial; TutorialFacts facts; Vector3 lastAt; float lastYaw;
         static readonly string[] Questions = { "Is anyone here?", "Where are you?", "How old are you?", "How did you die?", "What is your name?", "What do you want?", "Give us a sign", "Knock on the wall", "Turn off the lights", "Write in the book", "Show yourself", "I am not scared of you", "I want to help you", "Say its name" };
-        static readonly string[] JournalTabs = { "The case", "The job", "Notes" }, NoteNames = { "Diary page", "Letter", "Newspaper cutting", "Child's note" };
+        static readonly string[] CaseTabs = { "The case", "The job", "Notes" }, DeepTabs = { "The case", "The job", "Notes", "Below" }, NoteNames = { "Diary page", "Letter", "Newspaper cutting", "Child's note" };
 
         void ResetJob(Vector3 at, float yaw)
         {
@@ -38,6 +38,16 @@ namespace Phasmo
 
         // ---------- input ----------
         void Pause() { if (page != Page.Play || paused) return; Cutscene.Skip(); paused = true; pick = 0; pageT = 0; journal = ask = false; note = null; }
+        /// <summary>A house with something under it has a fourth page.</summary>
+        string[] JournalTabs => match != null && match.HasDemon ? DeepTabs : CaseTabs;
+        /// <summary>What there is to ask: the board's own questions with a finger on it, and the way to call by the circle.</summary>
+        string[] Asks()
+        {
+            if (match.Sitting(match.MeId)) return Ouija.Questions;
+            var p = Player.I; if (!match.HasDemon || match.Calling != RitePhase.Quiet || !p || !World.I.Underground(p.transform.position) || !Summoning.CanCall(World.I.House, new P(p.transform.position.x, p.transform.position.z), true)) return Questions;
+            return Questions.Append(Summoning.CallRow).ToArray();
+        }
+        string Asked(string[] asks, int i) => asks[i] == Questions[Questions.Length - 1] ? match.Who.Full : asks[i];
         void Resume() { BackSound(); paused = false; freed = Time.frameCount; }
         void PauseRows()
         {
@@ -50,16 +60,17 @@ namespace Phasmo
             var me = match ? match.Me : null; if (me == null) return;
             if (nav.Start) { if (paused) Resume(); else Pause(); return; }
             if (paused) { if (nav.Back) Resume(); else Steer(nav, ref pick); return; }
-            if (note != null) { if (Time.frameCount != noteFrame && (Pad.Interact || Pad.Back) || match.Hunting) { note = null; freed = Time.frameCount; } return; }
+            if (note != null) { if (Time.frameCount != noteFrame && (Pad.Interact || Pad.Back) || match.Hunted) { note = null; freed = Time.frameCount; } return; }
             if (Pad.Journal) { journal = !journal; ask = false; if (!journal) freed = Time.frameCount; Art.Play("page", Vector3.zero, .7f, 4, 1, true); }
             if (journal) { JournalInput(nav); return; }
             if (!me.Alive) { ask = false; return; }
             if (Pad.Ask) { ask = !ask; if (!ask) freed = Time.frameCount; Tick(); }
             if (!ask) return;
-            if (nav.Up) { askPick = (askPick + Questions.Length - 1) % Questions.Length; Tick(); }
-            if (nav.Down) { askPick = (askPick + 1) % Questions.Length; Tick(); }
+            var asks = Asks(); askPick = Mathf.Min(askPick, asks.Length - 1);
+            if (nav.Up) { askPick = (askPick + asks.Length - 1) % asks.Length; Tick(); }
+            if (nav.Down) { askPick = (askPick + 1) % asks.Length; Tick(); }
             if (nav.Back) { ask = false; freed = Time.frameCount; }
-            else if (nav.Ok) { VoiceChat.I.Said(askPick == Questions.Length - 1 ? match.Who.Full : Questions[askPick]); ask = false; freed = Time.frameCount; }
+            else if (nav.Ok) { VoiceChat.I.Said(Asked(asks, askPick)); ask = false; freed = Time.frameCount; }
         }
         void JournalInput(Nav nav)
         {
@@ -82,6 +93,7 @@ namespace Phasmo
             if (NightVision && !VanStation.Viewing) NightFrame();
             bool clear = !Busy && !VanStation.Viewing;
             if (clear && me.Alive) Aim(p, v);
+            if (clear && me.Alive && match.HasDemon) Below(p);
             if (!journal && !paused && note == null && (v.Sending || Pad.Walkie || v.Level > .03f))
             {
                 float mx = VanStation.Viewing ? 1560 : 120, my = VanStation.Viewing ? 944 : 916;   // clear of the van's activity trace and log
@@ -122,6 +134,7 @@ namespace Phasmo
             {
                 case Use.Door: return World.I.Doors[p.Aim.Index].Open > .5f ? "Close door" : "Open door"; case Use.Light: return "Light switch"; case Use.Fuse: return World.I.Power ? "Turn the power off" : "Turn the power on";
                 case Use.Hide: return "Hide"; case Use.Leave: return "Drive away"; case Use.Note: return "Read"; case Use.Gadget: return ((Gadget)p.Aim).Label();
+                case Use.Board: return match.Sitting(match.MeId) ? "Take your finger off" : "Put a finger on the board";
                 default: var i = p.AimItem; return i == null ? "Take" : i.Spent && GearBook.StaysWhenSpent(i.Kind) ? GearBook.Name(i.Kind) + " (used)" : "Take " + GearBook.Name(i.Kind).ToLowerInvariant();
             }
         }
@@ -144,6 +157,8 @@ namespace Phasmo
         static string State(Item it, Match m)
         {
             if (it.Spent) return "used up";
+            if (it.Kind == Gear.Cross) return it.On ? "raised" : "lowered";
+            if (it.Kind == Gear.Flask && !it.Spent) return m.FlaskLeft(it.Id) + " throws left";
             if (it.On) return it.Kind == Gear.Candle || it.Kind == Gear.Lighter ? "lit" : "on";
             if (GearBook.IsKeepsake(it.Kind)) return "costs " + Cursed.Rule((CursedItem)(it.Kind - Gear.Plumb)).Cost + " nerve";
             switch (it.Kind)
@@ -156,11 +171,12 @@ namespace Phasmo
         }
         void AskList(VoiceChat v)
         {
-            Ui.Box(100, 170, 660, 118 + Questions.Length * 44, new Color(0, 0, 0, .86f));
+            var asks = Asks(); askPick = Mathf.Min(askPick, asks.Length - 1);
+            Ui.Box(100, 170, 660, 118 + asks.Length * 44, new Color(0, 0, 0, .86f));
             Ui.Text(v.Listening ? "Ask out loud, or pick one" : "Pick a question", 140, 188, 600, 26, Ui.Red);
-            for (int i = 0; i < Questions.Length; i++) Ui.Text(i == Questions.Length - 1 ? "Say \"" + match.Who.Full + "\"" : Questions[i], 160, 236 + i * 44, 580, 30, i == askPick ? Ui.Bone : Ui.Dim);
+            for (int i = 0; i < asks.Length; i++) Ui.Text(asks[i] == Questions[Questions.Length - 1] ? "Say \"" + match.Who.Full + "\"" : asks[i], 160, 236 + i * 44, 580, 30, i == askPick ? Ui.Bone : Ui.Dim);
             Ui.Box(128, 240 + askPick * 44, 5, 30, Ui.Red);
-            Ui.Hints(140, 250 + Questions.Length * 44 + 14, ("A", "Ask"), ("X", "Close"));
+            Ui.Hints(140, 250 + asks.Length * 44 + 14, ("A", "Ask"), ("X", "Close"));
         }
         void Paper()
         {
@@ -191,11 +207,12 @@ namespace Phasmo
         void DrawJournal()
         {
             Ui.Black(.6f);
-            float x = 960 - 330; Ui.Glyph("LB", x - 60, 75); // the whole tab row sits below the title-safe top
+            float x = 960 - 330 - (JournalTabs.Length - 3) * 115; Ui.Glyph("LB", x - 60, 75); // the whole tab row sits below the title-safe top
             for (int i = 0; i < JournalTabs.Length; i++) { Ui.Text(JournalTabs[i], x + i * 230, 76, 200, 30, i == jTab ? Ui.Bone : Ui.Dim, null, TextAnchor.MiddleCenter); if (i == jTab) Ui.Box(x + i * 230 + 30, 99, 140, 4, Ui.Red); }
-            Ui.Glyph("RB", x + 700, 75);
+            Ui.Glyph("RB", x + 700 + (JournalTabs.Length - 3) * 230, 75);
             Ui.Box(250, 106, 1420, 860, Ui.Paper); Ui.Box(955, 106, 10, 860, Ui.Fold); Ui.Box(250, 106, 1420, 8, Ui.Fold);
-            if (jTab == 0) CasePage(); else if (jTab == 1) JobPage(); else NotesPage();
+            if (jTab >= JournalTabs.Length) jTab = 0;
+            if (jTab == 0) CasePage(); else if (jTab == 1) JobPage(); else if (jTab == 2) NotesPage(); else DeepPage();
         }
         void Ink(string s, float x, float y, float w, int size, Color c, Font f = null, TextAnchor a = TextAnchor.UpperLeft) => Ui.Text(s, x, y, w, size, c, f, a, false);
         static readonly Color Shade = new Color(.13f, .10f, .08f, .13f), Struck = new Color(.13f, .10f, .08f, .3f);

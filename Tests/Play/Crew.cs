@@ -64,7 +64,7 @@ namespace Harness
             foreach (var i in m.Items) s.Add("item " + i.Id + " " + i.Kind + " holder=" + i.Holder + " on=" + i.On + " spent=" + i.Spent + (i.Holder < 0 ? " at " + F(i.Pos.x) + "," + F(i.Pos.y) + "," + F(i.Pos.z) : ""));
             for (int k = 0; k < w.Doors.Count; k++) if (!w.Doors[k].Def.arch) s.Add("door " + w.Doors[k].Def.name + " open=" + F(w.Doors[k].Open));
             foreach (var l in w.Lights) s.Add("light " + l.Def.room + " " + l.On);
-            s.Add("power " + w.Power); s.Add("over " + m.Over); s.Add("hunting " + m.Hunting); s.Add("sky " + m.Sky);
+            s.Add("power " + w.Power); if (m.HasDemon) s.Add("rite " + m.Calling + " door " + (int)m.BoardOpen); s.Add("over " + m.Over); s.Add("hunting " + m.Hunting); s.Add("sky " + m.Sky);
             foreach (var mate in m.Mates.Values.OrderBy(x => x.Id)) s.Add("mate " + mate.Id + " " + mate.Name + " alive=" + mate.Alive);
             if (m.Goals != null) s.Add("goals " + m.Goals.Pack());
             s.Add("photos " + m.Album.Shots.Count + " $" + m.Album.Total);

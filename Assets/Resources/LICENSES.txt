@@ -50,3 +50,7 @@ The basketball and the goal are made by Tools/blender/basketball.py and hoop.py.
 
 Textures/hz_trees.png and hz_treeline.png (the distant treeline) and Models/*_horizon, *_fence: our own, drawn and
 modelled by Tools/blender/horizon.py. No third-party art.
+
+=== Spirit board, planchette, iron cross, holy water ===
+Our own models and board picture (Tools/blender/holy.py). The lettering on the board is set in Special Elite (above),
+over the dark wood surface listed with the Poly Haven surfaces.

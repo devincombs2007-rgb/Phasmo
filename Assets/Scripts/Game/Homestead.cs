@@ -166,7 +166,7 @@ namespace Phasmo
 
         void Update()
         {
-            float dt = Time.deltaTime; var cam = Camera.main; if (cam == null) return; var ear = cam.transform.position; var m = Match.I; bool calm = !(m != null && m.Hunting) && w.Hush > .6f;
+            float dt = Time.deltaTime; var cam = Camera.main; if (cam == null) return; var ear = cam.transform.position; var m = Match.I; bool calm = !(m != null && (m.Hunted || m.Rising)) && w.Hush > .6f;
             gust = Mathf.PerlinNoise(Time.time * .09f, .37f) + w.Gale * .55f; clock += dt;
             Breeze(dt); Shine(dt, ear); Sound(dt, ear);
             Rock(dt, cam, calm); Scurry(dt, ear, calm);

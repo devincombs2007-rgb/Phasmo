@@ -80,7 +80,7 @@ namespace Phasmo
             var w = World.I; if (w == null || w.House == null) { chorus = null; return; }
             if (w != built || chorus == null) Sing(w);
             var m = Match.I; bool on = m != null && m.Running && !m.Over; bool ghost = on && m.Ghost; var ear = Ear; var g = ghost ? m.Ghost.transform.position : Vector3.zero;
-            chorus.Tick(dt, on && m.Hunting, ear.x, ear.z, ghost, g.x, g.z, w.Chirp);
+            chorus.Tick(dt, on && (m.Hunted || m.Rising), ear.x, ear.z, ghost, g.x, g.z, w.Chirp);
             var here = w.Here(ear); float shelter = here == null ? 1 : here.below ? 0 : .35f, gain = w.Hush * Mix.Gain(Cue.Ambience) * shelter;
             for (int i = 0; i < singers.Length; i++)
             {

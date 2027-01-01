@@ -3,13 +3,13 @@ using System;
 namespace Phasmo.Core
 {
     // New gear goes on the end: the number is what travels over the network.
-    public enum Gear { Emf, Thermometer, Radio, Uv, Camcorder, Book, Candle, Salt, Smoke, Ward, Photo, Lighter, Pills, Motion, Listener, Tripod, /* keepsakes, in CursedItem order: */ Plumb, Sifter, Spike, Bobbin, Gourd }
+    public enum Gear { Emf, Thermometer, Radio, Uv, Camcorder, Book, Candle, Salt, Smoke, Ward, Photo, Lighter, Pills, Motion, Listener, Tripod, /* keepsakes, in CursedItem order: */ Plumb, Sifter, Spike, Bobbin, Gourd, /* found in the house, against what comes up through the floor: */ Cross, Flask }
 
     /// <summary>What every piece of gear is called and how it is handled.</summary>
     public static class GearBook
     {
-        static readonly string[] Names = { "EMF reader", "Thermometer", "Spirit radio", "UV light", "Camcorder", "Ghost book", "Candle", "Salt", "Smoke bundle", "Ward", "Instant camera", "Lighter", "Nerve pills", "Motion sensor", "Listening post", "Watch camera", "Sinkhole plumb", "Ash sifter", "Supper spike", "Grave bobbin", "Hush gourd" };
-        static readonly string[] Verbs = { "switch", "switch", "switch", "switch", "switch", "open on the floor", "light", "pour", "burn", "set down", "take a picture", "strike", "swallow", "set down", "set down", "stand it up", "let it hang", "shake it out", "drive it in", "unwind it", "breathe into it" };
+        static readonly string[] Names = { "EMF reader", "Thermometer", "Spirit radio", "UV light", "Camcorder", "Ghost book", "Candle", "Salt", "Smoke bundle", "Ward", "Instant camera", "Lighter", "Nerve pills", "Motion sensor", "Listening post", "Watch camera", "Sinkhole plumb", "Ash sifter", "Supper spike", "Grave bobbin", "Hush gourd", "Iron cross", "Holy water" };
+        static readonly string[] Verbs = { "switch", "switch", "switch", "switch", "switch", "open on the floor", "light", "pour", "burn", "set down", "take a picture", "strike", "swallow", "set down", "set down", "stand it up", "let it hang", "shake it out", "drive it in", "unwind it", "breathe into it", "raise or lower", "throw" };
         public static string Name(Gear g) => Names[(int)g];
         public static string Verb(Gear g) => Verbs[(int)g];
         /// <summary>Using it puts it down where you aim, switched on.</summary>
@@ -17,11 +17,13 @@ namespace Phasmo.Core
         public static bool NeedsFloor(Gear g) => Placed(g) || g == Gear.Salt;
         public static bool NeedsFlame(Gear g) => g == Gear.Candle || g == Gear.Smoke;
         /// <summary>Picking it back up switches it off, so it never stays "open" in a pocket.</summary>
-        public static bool OffWhenTaken(Gear g) => Placed(g) || g == Gear.Candle || g == Gear.Lighter;
+        public static bool OffWhenTaken(Gear g) => Placed(g) || g == Gear.Cross || g == Gear.Candle || g == Gear.Lighter;
         /// <summary>Once used up it stays where it is.</summary>
-        public static bool StaysWhenSpent(Gear g) => IsKeepsake(g) || g == Gear.Book || g == Gear.Salt || g == Gear.Smoke || g == Gear.Ward || g == Gear.Pills;
+        public static bool StaysWhenSpent(Gear g) => IsKeepsake(g) || g == Gear.Flask || g == Gear.Book || g == Gear.Salt || g == Gear.Smoke || g == Gear.Ward || g == Gear.Pills;
         /// <summary>Found in the house, not carried in the van.</summary>
-        public static bool IsKeepsake(Gear g) => g >= Gear.Plumb;
+        public static bool IsKeepsake(Gear g) => g >= Gear.Plumb && g <= Gear.Gourd;
+        /// <summary>The iron cross and the holy water.</summary>
+        public static bool IsHoly(Gear g) => g == Gear.Cross || g == Gear.Flask;
         public const float PillsGive = 35;
 
         /// <summary>

@@ -85,7 +85,7 @@ namespace UnityEngine
         public static float Sin(float a) => (float)Math.Sin(a); public static float Cos(float a) => (float)Math.Cos(a); public static float Sqrt(float a) => (float)Math.Sqrt(a); public static float Floor(float a) => (float)Math.Floor(a); public static float Pow(float a, float b) => (float)Math.Pow(a, b); public static float Exp(float a) => (float)Math.Exp(a); public static float Atan2(float a, float b) => (float)Math.Atan2(a, b);
         public static float PerlinNoise(float x, float y) { double v = Math.Sin(x * 1.7 + y * 2.3) * .5 + Math.Sin(x * .53 - y * 1.11 + 2) * .5; return Clamp01((float)(.5 + v * .5)); }
         public static float Repeat(float t, float len) => Clamp(t - Floor(t / len) * len, 0, len);
-        public static float Round(float a) => (float)Math.Round(a); public static int RoundToInt(float a) => (int)Math.Round(a);
+        public static float Round(float a) => (float)Math.Round(a); public static int RoundToInt(float a) => (int)Math.Round(a); public static int CeilToInt(float a) => (int)Math.Ceiling(a);
         public static bool Approximately(float a, float b) => Abs(b - a) < Max(1e-6f * Max(Abs(a), Abs(b)), 1e-5f);
         public static float Sign(float a) => a >= 0 ? 1 : -1;
         public static float LerpAngle(float a, float b, float t) => a + DeltaAngle(a, b) * Clamp01(t);
