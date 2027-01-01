@@ -42,7 +42,7 @@ def cellar():
     for a,b in zip(cuts,cuts[1:]):
         for x,f in((x0,1),(x1,-1)):
             q=[(x,a,floor_at(a)-.25),(x,b,floor_at(b)-.25),(x,b,floor_at(b)+DEEP),(x,a,floor_at(a)+DEEP)]; p.quad("cellar_stone",*(q if f>0 else q[::-1]))
-        q=[(x0,a,floor_at(a)+DEEP),(x0,b,floor_at(b)+DEEP),(x1,b,floor_at(b)+DEEP),(x1,a,floor_at(a)+DEEP)]; p.quad("cellar_planks",*q[::-1])
+        q=[(x0,a,floor_at(a)+DEEP),(x0,b,floor_at(b)+DEEP),(x1,b,floor_at(b)+DEEP),(x1,a,floor_at(a)+DEEP)]; p.quad("cellar_planks",*q)
         y=a+.35
         while y<b: p.box("dark_wood",((x0+x1)/2,y,floor_at(y)+DEEP-.03),(x1-x0,.09,.1),bevel=.008); y+=.95
     q=[(x0,ST["z0"],0),(x1,ST["z0"],0),(x1,ST["ra"],0),(x0,ST["ra"],0)]; p.quad("cellar_planks",*q)
@@ -51,7 +51,7 @@ def cellar():
     wall(p,"x",ST["z1"],x0,x1,-1,LOW,TOP)
     # the top wall, seen from the stairs: stone each side of the hallway door
     d=next(d for d in H["doors"] if d["name"]=="Cellar Door"); y=ST["z0"]+h+.002
-    for a,b,z0,z1 in((x0,d["x"]-d["width"]/2,0,DEEP),(d["x"]+d["width"]/2,x1,0,DEEP),(d["x"]-d["width"]/2,d["x"]+d["width"]/2,DH,DEEP)): p.quad("cellar_stone",(a,y,z0),(b,y,z0),(b,y,z1),(a,y,z1))
+    for a,b,z0,z1 in((x0,d["x"]-d["width"]/2,0,DEEP),(d["x"]+d["width"]/2,x1,0,DEEP),(d["x"]-d["width"]/2,d["x"]+d["width"]/2,DH,DEEP),(x0,x1,-.5,0)): p.quad("cellar_stone",(b,y,z0),(a,y,z0),(a,y,z1),(b,y,z1))
     for x,s in((x0+.07,1),(x1-.07,-1)):                                                 # an iron rail on one side, its stubs on the other
         if s>0: p.tube("black_metal",[(x,ST["ra"],.92),(x,ST["rb"],LOW+.92),(x,ST["z1"]-.08,LOW+.92)],.022,7); [p.tube("black_metal",[(x,y,floor_at(y)+.92),(x0,y,floor_at(y)+.86)],.012,5) for y in(11.55,12.9,14.25,15.4)]
         else: [p.tube("black_metal",[(x1,y,floor_at(y)+.9),(x1-.05,y,floor_at(y)+.9),(x1-.06,y,floor_at(y)+.84)],.012,5) for y in(11.7,13.3,14.9)]
@@ -71,6 +71,7 @@ def cellar():
 def steps():
     """Treads the feet never quite touch: the game walks you down a smooth ramp through them."""
     p=Part("cellarsteps"); r=random.Random(72); x0,x1=ST["x0"]+h,ST["x1"]-h; n=16; run=(ST["rb"]-ST["ra"])/n; rise=(ST["y"]-ST["y1"])/n
+    p.box("old_wood",((x0+x1)/2,ST["ra"]-.011,ST["y"]-.07),(x1-x0-.01,.022,.138),bevel=.003)
     for i in range(n):
         y=ST["ra"]+i*run; z=ST["y"]-(i+.5)*rise
         p.box("cellar_planks",((x0+x1)/2,y+run/2+.012,z-.022),(x1-x0-.02,run+.035,.044),(r.uniform(-1.2,1.2),r.uniform(-.9,.9),r.uniform(-.6,.6)),bevel=.006,uv=None)
@@ -141,6 +142,11 @@ def dressing():
     p.sheet("sacking",lambda u,v:(11.55+u*.86,19.76+v*.62,LOW+.035+.03*math.sin(u*3.14)*math.sin(v*3.14)+.012*math.sin(u*11+v*7)),12,10,two=False)
     p.sheet("cellar_cloth",lambda u,v:(11.66+u*.62+.07*v,19.9+v*.5,LOW+.062+.045*math.sin(v*3.14)*(1-u*.6)+.014*math.sin(u*15)*math.sin(v*6)),14,10,two=False)
     p.lathe("rust",(12.55,20.05,LOW),[(0,.006),(.038,.002),(.045,.09),(.041,.09),(.035,.012),(0,.012)],14)
+    # a bare bulb on its flex wherever there is a lamp (the game hangs the light and the glass itself)
+    for l in H["lights"]:
+        if l["room"] not in ROOMS: continue
+        R=ROOMS[l["room"]]; z=(floor_at(l["z"]) if l["room"]=="Cellar Stairs" else R["y"])+DEEP
+        p.tube("black_plastic",[(l["x"],l["z"],z),(l["x"]+.008,l["z"],z-.09),(l["x"],l["z"],z-.17)],.006,6); p.cyl("black_metal",(l["x"],l["z"],z-.19),.028,.06,n=14)
     chair=A("painted_wooden_chair_01",tint=("cellar",(.17,.125,.09)),tris=5000); chair.data.transform(Matrix.Rotation(math.radians(-96),4,"X")); lo=min(v.co.z for v in chair.data.vertices); cy=sum(v.co.y for v in chair.data.vertices)/len(chair.data.vertices)
     chair.data.transform(Matrix.Translation((7.55,19.35,LOW-lo+.004))@Matrix.Rotation(math.radians(37),4,"Z")@Matrix.Translation((0,-cy,0)))
     mirror=A("ornate_mirror_01",scale=(1.5,1.1,1.5),tris=7000); mirror.data.transform(Matrix.Translation((3.6,19.55,LOW+.01))@Matrix.Rotation(math.radians(-90),4,"Z")@Matrix.Rotation(math.radians(7),4,"X"))

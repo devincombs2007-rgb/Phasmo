@@ -131,8 +131,9 @@ def shell():
         y=ln+f*(W/2+.013); c=(u,y,z) if ax=="x" else (y,u,z); rx=(t*(-f),0,0) if ax=="z" else (0,t*f,0)
         for s2 in(-1,1): p.box("dark_wood",Vector(c)+Vector((0,s2*(w/2+.018),0)) if ax=="z" else Vector(c)+Vector((s2*(w/2+.018),0,0)),(.028,.036,h2+.072) if ax=="z" else (.036,.028,h2+.072),bevel=.007); p.box("dark_wood",Vector(c)+Vector((0,0,s2*(h2/2+.018))),(.028,w+.072,.036) if ax=="z" else (w+.072,.028,.036),bevel=.007)
         stick(p,k,ax,ln,f,u,z,w,h2,0,.012)
-    for l in H["lights"]: p.lathe("brass",(l["x"],l["z"],C-.10),[(.02,0),(.02,.06),(.09,.085),(.09,.1)],16)
-    for l in H["lights"]: p.lathe("enamel",(l["x"],l["z"],C-.33),[(.02,.24),(.11,.17),(.145,.06),(.13,.01),(.12,.01),(.13,.06),(.10,.15)],24)
+    hung=[l for l in H["lights"] if l["room"] in[r["name"] for r in GROUND]]
+    for l in hung: p.lathe("brass",(l["x"],l["z"],C-.10),[(.02,0),(.02,.06),(.09,.085),(.09,.1)],16)
+    for l in hung: p.lathe("enamel",(l["x"],l["z"],C-.33),[(.02,.24),(.11,.17),(.145,.06),(.13,.01),(.12,.01),(.13,.06),(.10,.15)],24)
     return p
 def weather(p,X,Z):
     """Damp rising from the ground, run-off under every sill, rust weeping from old nails."""
