@@ -63,7 +63,7 @@ namespace Phasmo
         {
             var cam = Camera.main; if (!cam) return; var ear = cam.transform.position; float dt = Time.deltaTime; var m = Match.I; bool job = m != null && m.Running && !m.Over;
             if (m != heard) { if (heard) heard.OnGhost -= Heard; heard = m; if (heard) heard.OnGhost += Heard; stepped = false; flare = 0; for (int g = 0; g < Groups; g++) { dark[g] = gutter[g] = 0; lit[g] = 1; } }
-            bool under = w.Underground(ear), indoors = w.Here(ear) != null, hunt = job && m.Hunting;
+            bool under = w.Underground(ear), indoors = w.Here(ear) != null, hunt = job && m.Hunted;
 
             // A hunt takes every flame at once. Afterwards they come back one at a time, with nobody there to light them.
             if (hunt && !snuffed) { snuffed = true; if (under) Art.Play("blow", new Vector3(w.House.ritualX, -2.9f, w.House.ritualZ), .7f, 12, .65f); }
@@ -77,6 +77,8 @@ namespace Phasmo
                 lit[g] = Mathf.MoveTowards(lit[g], Mathf.Max(0, want), dt * (dark[g] > 0 ? 9 : 5));
             }
             flare = Mathf.MoveTowards(flare, 0, dt * .45f);
+            // Something is coming up: the flames stretch and shudder, higher the nearer it is.
+            if (job && m.Warned) { flare = Mathf.Max(flare, Rite.Heat(m.Calling, m.CallT)); for (int g = 0; g < Groups; g++) gutter[g] = Mathf.Max(gutter[g], m.Calling == RitePhase.Boiling ? .2f : 0); }
             int shade = under ? Nearest(ear) : -1;
             for (int g = 0; g < Groups; g++) { var l = glow[g]; bool on = indoors && lit[g] > .02f; l.enabled = on; if (!on) continue; Gfx.Power(l, Power * lit[g] * (1 + flare * 2.2f)); l.shadows = g == shade ? LightShadows.Soft : LightShadows.None; }
             for (int i = 0; i < tips.Length; i++)

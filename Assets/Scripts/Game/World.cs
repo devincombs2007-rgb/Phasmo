@@ -5,7 +5,7 @@ using UnityEngine;
 using Random = UnityEngine.Random;
 namespace Phasmo
 {
-    public enum Use { Door, Light, Fuse, Item, Hide, Leave, Note, Gadget }
+    public enum Use { Door, Light, Fuse, Item, Hide, Leave, Note, Gadget, Board }
     /// <summary>Anything the player can aim at and press.</summary>
     public class Usable : MonoBehaviour { public Use Kind; public int Index; }
 
@@ -139,7 +139,7 @@ namespace Phasmo
         void Update()
         {
             var m = Match.I; var p = Player.I; if (m == null || !m.Running || m.Over || p == null || p.Dead || m.Me == null) return; float dt = Time.deltaTime; wait -= dt; var head = transform.position + Vector3.up * 2; var d = head - p.Head;
-            bool seen = Vector3.Angle(p.Cam.transform.forward, d) < 58 && !Physics.Linecast(p.Head, head, 1 << World.SolidLayer, QueryTriggerInteraction.Ignore); unseen = seen ? 0 : unseen + dt; if (unseen < 2.5f || m.Hunting) return;
+            bool seen = Vector3.Angle(p.Cam.transform.forward, d) < 58 && !Physics.Linecast(p.Head, head, 1 << World.SolidLayer, QueryTriggerInteraction.Ignore); unseen = seen ? 0 : unseen + dt; if (unseen < 2.5f || m.Hunted) return;
             transform.rotation = Quaternion.Euler(0, Mathf.Atan2(-d.x, -d.z) * Mathf.Rad2Deg, 0);                         // it was facing the other way a second ago
             if (wait > 0 || at >= Spots.Length - 1 || m.Me.Sanity > 88 - at * 17) return; var next = Spots[at + 1]; if (Vector3.Distance(next, p.transform.position) < 5 || Vector3.Angle(p.Cam.transform.forward, next + Vector3.up * 2 - p.Head) < 62) return; at++; transform.position = next; wait = Random.Range(45, 90); if (m.Me.Inside) return; Art.Play("creak", next + Vector3.up, .35f, 9, .6f);
         }

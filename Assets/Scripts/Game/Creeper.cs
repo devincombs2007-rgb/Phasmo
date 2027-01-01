@@ -28,7 +28,7 @@ namespace Phasmo
 
         void Update()
         {
-            var m = Match.I; var p = Player.I; if (m == null || !m.Running || m.Over || m.Hunting || p == null || p.Dead || m.Me == null || !m.Me.Inside) return;
+            var m = Match.I; var p = Player.I; if (m == null || !m.Running || m.Over || m.Hunted || m.Rising || p == null || p.Dead || m.Me == null || !m.Me.Inside) return;
             float dt = Time.deltaTime; wait -= dt; unseen = Seen(p, transform.position) ? 0 : unseen + dt;
             if (unseen < 2.5f || wait > 0 || m.Me.Sanity > 90) return;
             // one step nearer along the corridor, or back to the far end once it has had its fun

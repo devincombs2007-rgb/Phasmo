@@ -11,7 +11,7 @@ namespace Phasmo
         class Model { public Dam Data; public Mesh Mesh; public Material[] Mats; }
         static readonly Dictionary<string, Model> models = new Dictionary<string, Model>(); static readonly Dictionary<string, Material> mats = new Dictionary<string, Material>(); static readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
         // Big scenery that nothing collides with or reads back, so only the graphics card needs a copy. Never add a model that gets a MeshCollider.
-        static readonly HashSet<string> drawnOnly = new HashSet<string> { "corn", "grass", "dressing", "cellardress", "cellarsteps", "yard", "barnstuff", "clutter", "ward_dressing", "ward_grass", "farm_horizon", "farm_fence", "ward_horizon", "ward_fence" };
+        static readonly HashSet<string> drawnOnly = new HashSet<string> { "corn", "grass", "dressing", "cellardress", "cellarsteps", "yard", "barnstuff", "clutter", "ward_dressing", "ward_grass", "farm_horizon", "farm_fence", "ward_horizon", "ward_fence", "ritualfloor0", "ritualfloor1", "ritualfloor2", "ritualfloor3", "ritualfloor4", "ritualfloor5", "ritualfloor6", "ritualfloor7" };
         /// <summary>Lets go of every model and material, so the next map doesn't carry the last one's in memory. Whatever is still on screen keeps its own.</summary>
         public static void Purge() { models.Clear(); mats.Clear(); }
         public static Material Mat(string n) { if (!mats.TryGetValue(n, out var m)) mats[n] = m = Resources.Load<Material>("Mat/" + n); if (m == null) Debug.LogError("Missing material " + n); return m; }
@@ -71,7 +71,7 @@ namespace Phasmo
         public static bool Stepping => rules.Stepping; public static bool Speaking => rules.Speaking; public static bool Clue => rules.Clue;
         /// <summary>Set round a Play whose sound stands for something else, such as the floor under one of the ghost's steps.</summary>
         public static Cue? As;
-        public static void Tick() { var m = Match.I; bool on = m != null && m.Running && !m.Over && Player.I; rules.Tick(Time.deltaTime, on && m.Hunting, on && Player.I.Hiding >= 0, on && m.Ghost && m.Ghost.Seen ? Vector3.Distance(m.Ghost.transform.position, Player.I.transform.position) : 99); }
+        public static void Tick() { var m = Match.I; bool on = m != null && m.Running && !m.Over && Player.I; rules.Tick(Time.deltaTime, on && m.Hunted, on && Player.I.Hiding >= 0, on && m.Dreadful && m.Hell && m.Hell.Shown ? Vector3.Distance(m.Hell.Stands, Player.I.transform.position) : on && m.Ghost && m.Ghost.Seen ? Vector3.Distance(m.Ghost.transform.position, Player.I.transform.position) : 99); }
         public static Cue CueOf(string clip)
         {
             if (Private) return Cue.PrivateScare; if (Warning) return Cue.HuntWarning; if (As.HasValue) return As.Value; if (clip.StartsWith("mus_")) return Cue.Music; if (clip.StartsWith("amb_")) return Cue.Ambience; if (clip.StartsWith("vo_")) return Cue.House; if (clip.StartsWith("say_") || clip == "beep5") return Cue.Evidence; if (clip.StartsWith("ghoststep") || clip == "demon_step") return Cue.GhostSteps; if (clip.StartsWith("hell_scream") || clip == "hell_open" || clip == "hell_shut" || clip == "demon_roar" || clip == "demon_burn" || clip == "board_slam") return Cue.HuntWarning; if (clip == "demon_breath") return Cue.GhostNear; if (clip.StartsWith("board_")) return Cue.Tool; if (clip.StartsWith("step")) return Cue.OwnSteps; if (clip.StartsWith("beep")) return Cue.Tool; if (clip.StartsWith("whisper")) return Cue.GhostNear;

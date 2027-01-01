@@ -48,5 +48,25 @@ namespace Phasmo
             else Ui.Para("Mark the clues you find. Names that can no longer be it are struck through. Press A on a name to circle your answer.", 1010, 480, 620, 28, Ui.Pencil, null, false);
             Ink(guess < 0 ? "No answer circled yet." : "Your answer: " + GhostBook.All[guess].Name, 1010, 920, 620, 26, guess < 0 ? Ui.Pencil : Ui.Red);
         }
+
+        /// <summary>What the diaries say about the circle in the cellar: how it gets called, and how it is sent back.</summary>
+        void DeepPage()
+        {
+            Ink("Under the floor", 310, 120, 620, 46, Ui.Ink, Hand); Ink("Written in the margins, in more than one hand.", 310, 182, 620, 26, Ui.Pencil);
+            float y = 236; void Left(string s, Color c) { y = Ui.Para(s, 310, y, 610, 28, c, null, false) + 18; }
+            Left("The circle in the cellar was drawn to hold something down. It is called " + Rite.Name + ".", Ui.Ink);
+            Left("Stand three lit candles on the chalk, stay beside them and say its name, and it will answer.", Ui.Ink);
+            Left("The spirit board opens the same door. Every question pulls it wider, and walking away without saying goodbye pulls it wider still.", Ui.Ink);
+            Left("It warns you first: the air by the circle runs hot, the flames stand up tall, and something screams a long way down.", Ui.Red);
+            Left("While the floor is still whole, holy water on the chalk will stop it.", Ui.Ink);
+
+            Ink("Once it is out", 1010, 120, 600, 34, Ui.Ink); y = 180; void Right(string s, Color c) { y = Ui.Para(s, 1010, y, 610, 28, c, null, false) + 18; }
+            Right("An iron cross and a flask of holy water are somewhere in this house. Find both.", Ui.Ink);
+            Right("It is slower than you running. A shut door costs it a moment. Hidden and silent, you may be passed over.", Ui.Ink);
+            Right("Throw the water in its face. While it reels, raise the cross at it and it cannot move.", Ui.Ink);
+            Right("Hold it near its circle while someone crouches in the break in the chalk, until the circle closes.", Ui.Ink);
+            Right("The iron grows hot. Lower it before it burns your hand, or pass it on.", Ui.Pencil);
+            Right("If nobody sends it back, it goes when it has fed, or when it tires.", Ui.Pencil);
+        }
     }
 }

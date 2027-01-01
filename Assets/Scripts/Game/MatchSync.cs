@@ -53,7 +53,7 @@ namespace Phasmo
             if (Brain.Mood == Mood.Hunting) Tell(Seen(Act.StartHunt, Brain.Pos)); else if (Brain.Mood == Mood.Warning) Tell(Seen(Act.WarnHunt, Brain.Pos));
             if (Brain.Turned > 0) Tell(Seen(Act.Turn, Brain.Pos, Brain.Turned.ToString())); if (Brain.Mood == Mood.Hunting && Brain.Stalking == Stalk.Creeping) Tell(Seen(Act.Prowl, Brain.Pos, "1"));
             if (Goals != null) Tell(new Fx { K = Msg.Goals, S = Goals.Pack() });
-            Tell(SkyFx()); CurioCatchUp(to); CatchUpGear(to);
+            Tell(SkyFx()); CurioCatchUp(to); CatchUpGear(to); DemonCatchUp(to);
             if (Contract != null) Tell(ContractFx());
             if (Mates.TryGetValue(to, out var them) && them.Guess >= 0) Tell(new Fx { K = Msg.Guess, A = them.Guess });   // someone coming back keeps the answer they circled
         }

@@ -27,7 +27,7 @@ namespace Phasmo
         public void InLair(int room) { var all = World.I.House.rooms; if (m.Brain == null && room < all.Length) Truth.MoveLair(all[room]); }
         public void Net(Vector3 at, float y, float mv, Mood md) { at = World.I.OnFloor(at.x, at.z); target = at; yaw = y; moving = mv; mood = md; }
         public int Emf(Vector3 p) { if (World.I.House.Above(p.x, p.y, p.z)) return 0; /* the yard over the cellar reads nothing of what is under it */ if (m.Brain != null) return m.Brain.Emf(new P(p.x, p.z)); if (surge > 0) { float d = Vector2.Distance(new Vector2(p.x, p.z), new Vector2(surgeAt.x, surgeAt.z)); float reach = m.Reach(CareerTool.Emf); if (d <= reach) return Gauges.Emf(surgeLevel, d, reach); } return Vector2.Distance(new Vector2(p.x, p.z), new Vector2(target.x, target.z)) < 1.3f ? 1 : 0; }
-        public float Temperature(Vector3 p) { if (World.I.House.Above(p.x, p.y, p.z)) return m.OutdoorC; if (m.Brain == null) Truth.Clock = Mathf.Max(Truth.Clock, m.Clock); if (m.Brain == null) Truth.Pos = new P(target.x, target.z); return Truth.Temperature(new P(p.x, p.z), World.I.Power); }
+        public float Temperature(Vector3 p) { if (World.I.House.Above(p.x, p.y, p.z)) return m.OutdoorC; if (m.Brain == null) Truth.Clock = Mathf.Max(Truth.Clock, m.Clock); if (m.Brain == null) Truth.Pos = new P(target.x, target.z); return Truth.Temperature(new P(p.x, p.z), World.I.Power) + m.HeatAt(p); }
 
         System.Collections.IEnumerator Steps(Vector3 a) { var d = Quaternion.Euler(0, Random.Range(0, 360), 0) * Vector3.forward * .6f; for (int i = 0; i < 6; i++) { Art.GhostStep(a + d * i * .7f, .45f, 11); yield return new WaitForSeconds(.62f); } }
         System.Collections.IEnumerator Fling(Vector3 a)

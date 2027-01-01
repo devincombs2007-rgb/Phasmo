@@ -18,12 +18,12 @@ namespace Phasmo
         void Go(Scare k, Match m, Player p) { Mix.Private = true; try { Do(k, m, p); } finally { Mix.Private = false; } }
         IEnumerator Hushed(Scare k, Match m, Player p)
         {
-            var w = World.I; float wait = Random.Range(2.4f, 4.2f); for (float t = 0; t < wait; t += Time.deltaTime) { if (World.I != w || !p || p.Dead || m.Hunting) yield break; w.Hush = 0; yield return null; }
+            var w = World.I; float wait = Random.Range(2.4f, 4.2f); for (float t = 0; t < wait; t += Time.deltaTime) { if (World.I != w || !p || p.Dead || m.Hunted) yield break; w.Hush = 0; yield return null; }
             Go(k, m, p);
         }
         void LateUpdate()
         {
-            var p = Player.I; var m = Match.I; if (torchOut <= 0 || p == null || m == null || !m.Running || m.Hunting) return;
+            var p = Player.I; var m = Match.I; if (torchOut <= 0 || p == null || m == null || !m.Running || m.Hunted) return;
             // Dying first, then dead: the light is the thing you were relying on.
             Gfx.Power(p.Torch, torchOut > 2 && Mathf.PerlinNoise(Time.time * 23, 9) > .5f ? 12 : 0);
         }

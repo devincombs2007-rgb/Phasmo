@@ -67,7 +67,7 @@ namespace Phasmo
         /// <summary>What the ghost just did, if it was close enough to notice.</summary>
         void Noticed(Happening e)
         {
-            var m = Match.I; var p = Player.I; if (m == null || p == null || p.Dead || m.Hunting || m.Me == null || !m.Me.Inside) return;
+            var m = Match.I; var p = Player.I; if (m == null || p == null || p.Dead || m.Hunted || m.Me == null || !m.Me.Inside) return;
             var d = new Vector2(e.At.x - p.Head.x, e.At.z - p.Head.z).magnitude; if (d > 9) return;
             float odds = UnityEngine.Random.value;
             switch (e.Act)
@@ -91,10 +91,10 @@ namespace Phasmo
         {
             var m = Match.I; var p = Player.I; var w = World.I;
             if (m == null || !m.Running || m.Over || p == null || p.Dead || w == null || m.Me == null) { if (job != null) Follow(null); return; }
-            if (m != job) { Follow(m); talk = new Chatter(new System.Random(Environment.TickCount), heard); Hush(); power = w.Power; hunting = m.Hunting; sanity = m.Me.Sanity; living = Living(m); idle = UnityEngine.Random.Range(60, 110); due = -1; apart = 0; return; }
+            if (m != job) { Follow(m); talk = new Chatter(new System.Random(Environment.TickCount), heard); Hush(); power = w.Power; hunting = m.Hunted; sanity = m.Me.Sanity; living = Living(m); idle = UnityEngine.Random.Range(60, 110); due = -1; apart = 0; return; }
 
             int now = Living(m); if (now < living) Remark(Moment.Lost); living = now;
-            if (m.Hunting != hunting) { hunting = m.Hunting; due = -1; if (m.Me.Inside) Remark(hunting ? Moment.Hunt : Moment.After); }
+            if (m.Hunted != hunting) { hunting = m.Hunted; due = -1; if (m.Me.Inside) Remark(hunting ? Moment.Hunt : Moment.After); }
             if (w.Power != power) { power = w.Power; if (m.Me.Inside) { if (power) Later(Moment.PowerBack, 1); else Remark(Moment.Power); } }
             float s = m.Me.Sanity; if (sanity >= 55 && s < 55) Remark(Moment.Uneasy); if (sanity >= 25 && s < 25) Remark(Moment.Breaking); sanity = s;
             if (hunting || !m.Me.Inside) return;   // in a hunt he holds his tongue

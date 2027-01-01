@@ -17,7 +17,7 @@ namespace Phasmo.Core
         public static bool NeedsFloor(Gear g) => Placed(g) || g == Gear.Salt;
         public static bool NeedsFlame(Gear g) => g == Gear.Candle || g == Gear.Smoke;
         /// <summary>Picking it back up switches it off, so it never stays "open" in a pocket.</summary>
-        public static bool OffWhenTaken(Gear g) => Placed(g) || g == Gear.Candle || g == Gear.Lighter;
+        public static bool OffWhenTaken(Gear g) => Placed(g) || g == Gear.Cross || g == Gear.Candle || g == Gear.Lighter;
         /// <summary>Once used up it stays where it is.</summary>
         public static bool StaysWhenSpent(Gear g) => IsKeepsake(g) || g == Gear.Flask || g == Gear.Book || g == Gear.Salt || g == Gear.Smoke || g == Gear.Ward || g == Gear.Pills;
         /// <summary>Found in the house, not carried in the van.</summary>

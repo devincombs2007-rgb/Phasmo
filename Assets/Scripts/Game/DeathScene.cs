@@ -50,7 +50,7 @@ namespace Phasmo
             if (Physics.Raycast(eye, toward, out var wall, far + .2f, 1 << World.SolidLayer)) far = Mathf.Max(.22f, wall.distance - .2f);   // never behind a wall
             var head = eye + toward * far;
             // Upright and reaching as it takes hold of you; down on all fours once you're on the floor.
-            if (t > Down * .8f && !swapped) { swapped = true; face.Play("crawl", .25f, true); }
+            if (t > Down * .8f && !swapped) { swapped = true; face.Play(face.Has("crawl") ? "crawl" : "roar", .25f, true); }
             face.Speed = t < Down ? 1.3f : t < Lunge ? .45f : 2.2f;
             float twist = (Mathf.PerlinNoise(t * 23, 5) - .5f) * (t > Lunge ? 18 : 6);
             face.transform.rotation = Quaternion.Euler(t < Down ? 30 * fall : Mathf.Lerp(30, 52, over), yaw + 180, twist);

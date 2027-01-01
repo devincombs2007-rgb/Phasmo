@@ -67,7 +67,7 @@ namespace Phasmo
                 if (PhraseRecognitionSystem.isSupported)
                 {
                     PhraseRecognitionSystem.OnError += error => { Listening = false; Debug.LogError("Word recognition stopped: " + error); };
-                    words = new KeywordRecognizer(Speech.Phrases.ToArray(), ConfidenceLevel.Low); words.OnPhraseRecognized += a => { if (Prefs.S.MicOn) Said(a.text); }; words.Start(); Listening = words.IsRunning;
+                    words = new KeywordRecognizer(Speech.Phrases.Concat(Ouija.Spoken).Append(Speech.Clean(Summoning.CallRow)).Distinct().ToArray(), ConfidenceLevel.Low); words.OnPhraseRecognized += a => { if (Prefs.S.MicOn) Said(a.text); }; words.Start(); Listening = words.IsRunning;
                 }
             }
             catch (Exception e) { Debug.LogWarning("Speech recognition is unavailable: " + e.Message); Listening = false; }

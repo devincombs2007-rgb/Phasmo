@@ -2,7 +2,7 @@
 using System; using System.Collections.Generic; using System.Linq;
 namespace UnityEngine
 {
-    public class Material : Object { public Material(Material m) { } public void SetColor(string n, Color c) { } public void SetTexture(string name, Texture value) { } }
+    public class Material : Object { public Material(Material m) { } public void SetColor(string n, Color c) { } public void SetTexture(string name, Texture value) { } public void SetTextureOffset(string name, Vector2 value) { } }
     public class Font : Object { public Material material; }
     public struct BoneWeight { public int boneIndex0 { get; set; } public int boneIndex1 { get; set; } public int boneIndex2 { get; set; } public int boneIndex3 { get; set; } public float weight0 { get; set; } public float weight1 { get; set; } public float weight2 { get; set; } public float weight3 { get; set; } }
     public class Mesh : Object
