@@ -49,6 +49,12 @@ namespace Phasmo
         /// <summary>I did something.</summary>
         public void Do(Fx f) { if (Hosting) Handle(f, MeId); else Net.Send(Pack(f), true); }
         /// <summary>Host: this happened, for everyone.</summary>
+        /// <summary>The ghost moves doors on every console at once, each timing it for itself. When the host's is done it
+        /// says where the door really ended up, so nobody is left looking at a different door.</summary>
+        public void SettleDoor(int door)
+        {
+            var w = World.I; if (Hosting && Running && w != null && door >= 0 && door < w.Doors.Count) Emit(new Fx { K = Msg.DoorSet, A = door, X = w.Doors[door].Open, W = 1 });
+        }
         void Emit(Fx f) { if (Net != null) Net.Send(Pack(f), true); Apply(f); }
 
         void ReadMates(BinaryReader r, int from)

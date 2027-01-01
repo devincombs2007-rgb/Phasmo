@@ -30,8 +30,8 @@ namespace Phasmo
                 case Act.Still: if (e.Target == GhostBrain.Everyone || Mine(e)) { stillT = float.TryParse(e.Word, NumberStyles.Float, CultureInfo.InvariantCulture, out var secs) ? secs : 4; Mix.Still(stillT); World.I.Hush = 0; } break;
                 case Act.Ear: AtYourEar(e, at); break;
                 case Act.Overhead: StartCoroutine(Above(at, e.Target)); break;
-                case Act.Latch: StartCoroutine(TryHandle(DoorNamed(e.Word))); break;
-                case Act.DoorEase: StartCoroutine(Ease(DoorNamed(e.Word), e.Target != 0)); break;
+                case Act.Latch: { int door = DoorNamed(e.Word); StartCoroutine(Settled(door, TryHandle(door))); break; }
+                case Act.DoorEase: { int door = DoorNamed(e.Word); StartCoroutine(Settled(door, Ease(door, e.Target != 0))); break; }
                 case Act.Prowl: prowl = e.Word == "1"; break;
                 case Act.Coax: StartCoroutine(Coax(at)); break;
                 case Act.Turn: TurnOn(at, int.TryParse(e.Word, out var stage) ? stage : 1, level < 0); break;

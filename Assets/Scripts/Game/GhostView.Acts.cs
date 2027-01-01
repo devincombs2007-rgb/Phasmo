@@ -52,11 +52,11 @@ namespace Phasmo
                     showFor = 0; w.Flicker(at, 6, .5f); if ((e.Word == "rush" || e.Word == "crawl") && Mine(e) && Vector3.Distance(Player.I.transform.position, at) < 2.2f) { Haunting.I.Jolt(1); Art.Play("sting", Player.I.Head, .9f, 9, 1.35f, true); }
                     apparition = null; break;
                 case Act.Approach: StartCoroutine(Approach(e.Target, at, e.Word == "close")); break;
-                case Act.DoorCreep: StartCoroutine(Creep(w.Doors.FindIndex(d => d.Def.name == e.Word))); break;
+                case Act.DoorCreep: { int door = w.Doors.FindIndex(d => d.Def.name == e.Word); StartCoroutine(Settled(door, Creep(door))); break; }
                 case Act.SlamAll: w.Hush = 0; w.Flicker(at, 40, 1.2f); if (Player.I && !Player.I.Dead) Haunting.I.Jolt(.45f); break;
                 case Act.BulbPop: Art.Play("crash", at + up * 2.2f, .7f, 16, 1.5f); w.Flicker(at, 9, 1.4f); break;
                 case Act.DoorShut: case Act.DoorOpen: if (Near(at, 4)) Haunting.I.Jolt(e.Act == Act.DoorOpen ? .6f : .4f); break;
-                case Act.DoorBang: StartCoroutine(Bang(w.Doors.FindIndex(d => d.Def.name == e.Word))); break;
+                case Act.DoorBang: { int door = w.Doors.FindIndex(d => d.Def.name == e.Word); StartCoroutine(Settled(door, Bang(door))); break; }
                 case Act.Scratch: Claw(at, e.Word == "high"); break;
                 case Act.WetStep: Wet(at, float.TryParse(e.Word, out var heading) ? heading : Random.Range(0, 360)); break;
                 case Act.Listen:
@@ -116,6 +116,11 @@ namespace Phasmo
                 yield return new WaitForSeconds(fast ? .27f : Mathf.Lerp(.72f, .46f, i / (float)n));
             }
             yield return new WaitForSeconds(.7f); var end = m.Mates.TryGetValue(who, out var v) ? v.Pos : fallback; Art.Play("breath", end + from * .5f + Vector3.up * 1.6f, .7f, 4, .85f); if (who == m.MeId && Player.I && !Player.I.Dead) Haunting.I.Jolt(.55f);
+        }
+        /// <summary>Runs one of the ghost's door moves, then has the host say where the door ended up.</summary>
+        IEnumerator Settled(int door, IEnumerator move)
+        {
+            var w = World.I; while (move.MoveNext()) yield return move.Current; if (World.I == w) m.SettleDoor(door);
         }
         /// <summary>A shut door eases open on its own.</summary>
         IEnumerator Creep(int door)
