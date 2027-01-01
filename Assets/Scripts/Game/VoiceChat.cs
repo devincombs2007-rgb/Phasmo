@@ -116,17 +116,19 @@ namespace Phasmo
         /// <summary>New crew, clean lines: nothing from the last job may play again.</summary>
         public void Forget() { foreach (var s in speakers.Values) if (s) s.Forget(); }
         public bool Talking(int who) => speakers.TryGetValue(who, out var s) && s && s.Active;
+        /// <summary>How that person's voice sounds on this console right now, for their mouth. Borrowed voices have ids of their own.</summary>
+        public void Heard(int who, out float loud, out float bright) { if (speakers.TryGetValue(who, out var s) && s) s.Heard(out loud, out bright); else loud = bright = 0; }
     }
 
     /// <summary>Plays one person's voice, both in the room and over the walkie.</summary>
     public class Speaker : MonoBehaviour
     {
         readonly JitterBuffer near = new JitterBuffer(), far = new JitterBuffer(); float[] thin = new float[VoiceCodec.Frame];
-        AudioSource room, radio; AudioLowPassFilter wall; float last, lp, hp, wallT; System.Random rng = new System.Random(); public bool Active => Time.time - last < .3f;
+        AudioSource room, radio; VoiceFeed feed; int beat; float beatAt = -9; AudioLowPassFilter wall; float last, lp, hp, wallT; System.Random rng = new System.Random(); public bool Active => Time.time - last < .3f;
         public static void Rebuild() { if (ones) Destroy(ones); ones = null; }
         public static Speaker Create(int id, bool mirror = false)
         {
-            var g = new GameObject("voice " + id); var s = g.AddComponent<Speaker>(); var a = new GameObject("room"); a.transform.SetParent(g.transform, false); s.room = Src(a, s.near, 1); s.room.rolloffMode = AudioRolloffMode.Linear; s.room.minDistance = 1; s.room.maxDistance = 15; s.wall = a.AddComponent<AudioLowPassFilter>(); var b = new GameObject("walkie"); b.transform.SetParent(g.transform, false); s.radio = Src(b, s.far, 0); s.radio.volume = .75f; s.room.ignoreListenerPause = mirror; return s;   // the mic test plays while a solo game is paused
+            var g = new GameObject("voice " + id); var s = g.AddComponent<Speaker>(); var a = new GameObject("room"); a.transform.SetParent(g.transform, false); s.room = Src(a, s.near, 1); s.room.rolloffMode = AudioRolloffMode.Linear; s.room.minDistance = 1; s.room.maxDistance = 15; s.feed = a.GetComponent<VoiceFeed>(); s.wall = a.AddComponent<AudioLowPassFilter>(); var b = new GameObject("walkie"); b.transform.SetParent(g.transform, false); s.radio = Src(b, s.far, 0); s.radio.volume = .75f; s.room.ignoreListenerPause = mirror; return s;   // the mic test plays while a solo game is paused
         }
         // A streamed clip makes Unity read half a second ahead. Instead each source loops a clip of ones, and VoiceFeed
         // multiplies the voice in at the last moment: the engine still does distance and direction, delay stays short.
@@ -138,6 +140,13 @@ namespace Phasmo
             g.AddComponent<VoiceFeed>().Set(p, rate); a.Play(); return a;          // the filter must be on before anything sounds, and before the wall's low-pass
         }
         public void Forget() { near.Reset(); far.Reset(); last = -9; }
+        /// <summary>Nothing if you've turned them off, or the sound card has stopped asking for this voice.</summary>
+        public void Heard(out float loud, out float bright)
+        {
+            loud = bright = 0; var tap = feed ? feed.Tap : null; if (tap == null) return;
+            if (tap.Beats != beat) { beat = tap.Beats; beatAt = Time.unscaledTime; }
+            if (Time.unscaledTime - beatAt > .15f || room.volume <= 0) return; loud = tap.Loudness; bright = tap.Brightness;
+        }
         public void Push(ushort seq, float[] pcm, Vector3 pos, bool stolen, bool walkie, bool everywhere, float level = 1)
         {
             last = Time.time; transform.position = pos; room.spatialBlend = everywhere ? 0 : 1; room.pitch = 1; near.Push(seq, pcm); room.volume = Prefs.S.Voices * level; if (!walkie) return; radio.volume = .75f * Prefs.S.Voices * level * (Player.I ? Mathf.Clamp01((Vector3.Distance(Player.I.Head, pos) - 3) / 6) : 1);
@@ -151,7 +160,7 @@ namespace Phasmo
     /// <summary>Audio-thread end of a Speaker.</summary>
     public class VoiceFeed : MonoBehaviour
     {
-        VoiceTap tap; int rate;
+        VoiceTap tap; int rate; public VoiceTap Tap => tap;
         public void Set(JitterBuffer from, int outRate) { rate = outRate; tap = new VoiceTap(from); }
         void OnAudioFilterRead(float[] data, int channels) { if (tap != null) tap.Apply(data, channels, rate); else Array.Clear(data, 0, data.Length); }
     }

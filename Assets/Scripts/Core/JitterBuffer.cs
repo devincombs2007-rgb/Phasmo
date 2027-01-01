@@ -212,6 +212,18 @@ namespace Phasmo.Core
         int at = 64;
         float a, b;
         double t;
+        // How the voice sounds as it goes to the card, for whoever draws the mouth it comes out of.
+        const int Window = 320;   // 20 ms of voice: longer than one beat of a deep voice, shorter than a syllable
+        double energy, detail;
+        int heard, beats;
+        float was, loud, bright;
+
+        /// <summary>Root mean square of the last 20 ms or so that was played.</summary>
+        public float Loudness => Volatile.Read(ref loud);
+        /// <summary>How much of that was hiss and edge: about .02 for "oo", .1 for "ah", over 1 for "sss".</summary>
+        public float Brightness => Volatile.Read(ref bright);
+        /// <summary>Goes up every time the sound card asks. If it stops, the two numbers above are old.</summary>
+        public int Beats => Volatile.Read(ref beats);
 
         public VoiceTap(JitterBuffer from, int sourceRate = VoiceCodec.Rate)
         {
@@ -241,6 +253,14 @@ namespace Phasmo.Core
                 for (int c = 0; c < channels; c++) data[i + c] *= v;
             }
             for (; i < data.Length; i++) data[i] = 0;
+            if (heard >= Window)
+            {
+                Volatile.Write(ref loud, (float)Math.Sqrt(energy / heard));
+                Volatile.Write(ref bright, energy > 1e-6 ? (float)(detail / energy) : 0);
+                energy = detail = 0;
+                heard = 0;
+            }
+            Volatile.Write(ref beats, beats + 1);
         }
 
         float Next()
@@ -250,7 +270,12 @@ namespace Phasmo.Core
                 from.Read(chunk);
                 at = 0;
             }
-            return chunk[at++];
+            float v = chunk[at++], step = v - was;
+            was = v;
+            energy += v * v;
+            detail += step * step;
+            heard++;
+            return v;
         }
     }
 }

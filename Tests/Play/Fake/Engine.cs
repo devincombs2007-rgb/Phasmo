@@ -31,7 +31,8 @@ namespace UnityEngine
             foreach (var b in live) if (!b.started && !b.dead) { b.started = true; Guard(() => b.Message("Start"), b); }
             foreach (var b in live) if (b.Runs) Guard(() => b.Message("Update"), b);
             foreach (var b in Behaviours.ToArray()) if (!b.dead && b.gameObject.activeInHierarchy) b.StepCoroutines(e => Guard(() => throw e, b));
-            foreach (var b in Behaviours.ToArray()) if (b.Runs && b.started) Guard(() => b.Message("LateUpdate"), b);
+            foreach (var b in Behaviours.ToArray().OrderBy(b => b.GetType().GetCustomAttribute<DefaultExecutionOrder>()?.order ?? 0)) if (b.Runs && b.started) Guard(() => b.Message("LateUpdate"), b);
+            if (dt > 0) foreach (var b in Behaviours.ToArray()) if (b.Runs) Guard(() => b.Sound(dt), b);
             foreach (var b in Behaviours.ToArray()) if (b.Runs && b.started) Guard(() => b.Message("OnGUI"), b);
             for (int i = Later.Count - 1; i >= 0; i--) if (time >= Later[i].at) { var o = Later[i].what; Later.RemoveAt(i); Object.Kill(o); }
             Flush();
@@ -43,6 +44,7 @@ namespace UnityEngine
         }
     }
 
+    public class DefaultExecutionOrder : Attribute { public int order { get; } public DefaultExecutionOrder(int order) { this.order = order; } }
     public class MissingReferenceException : Exception { public MissingReferenceException(string what) : base(what) { } }
 
     public class Object
@@ -100,6 +102,14 @@ namespace UnityEngine
         public bool useGUILayout;
         internal bool awake, started; readonly List<Coroutine> running = new List<Coroutine>();
         static readonly Dictionary<(Type, string), MethodInfo> methods = new Dictionary<(Type, string), MethodInfo>();
+        /// <summary>The sound card asking a playing source's filter for the next stretch: a clip of ones, as the game's carrier is.</summary>
+        internal void Sound(float dt)
+        {
+            var type = GetType(); if (!filters.TryGetValue(type, out var f)) filters[type] = f = type.GetMethod("OnAudioFilterRead", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            if (f == null) return; var source = GetComponent<AudioSource>(); if (source == null || !source.enabled || !source.isPlaying || Sim.Cur.ListenerPaused && !source.ignoreListenerPause) return;
+            var data = new float[(int)Math.Round(AudioSettings.outputSampleRate * dt) * 2]; Array.Fill(data, 1f); f.Invoke(this, new object[] { data, 2 });
+        }
+        static readonly Dictionary<Type, MethodInfo> filters = new Dictionary<Type, MethodInfo>();
         internal void Message(string name)
         {
             var key = (GetType(), name);

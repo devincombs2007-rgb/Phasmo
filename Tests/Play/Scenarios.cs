@@ -4,7 +4,7 @@ namespace Harness
 {
     public static partial class Rig
     {
-        public static readonly List<(string, Action)> All = new List<(string, Action)> { ("lobby", Lobby), ("hideout", HideoutPlay), ("tools", Tools), ("bestkit", BestKit), ("house", House), ("hunt", Hunt), ("leaving", Leaving), ("comings", Comings), ("hostgone", HostGone), ("solo", Solo), ("nights", Nights), ("interrupted", Interrupted), ("fuzz", Fuzz), ("trouble", Trouble) , ("drivein", DriveIn), ("caught", Caught), ("comingsmidscene", MidScene), ("endings", Endings) , ("signs", Signs), ("remains", Remains), ("aboard", Aboard), ("walls", Walls), ("fresh", Fresh), ("lost", Lost), ("keepsakes", Keeps) };
+        public static readonly List<(string, Action)> All = new List<(string, Action)> { ("lobby", Lobby), ("hideout", HideoutPlay), ("tools", Tools), ("bestkit", BestKit), ("house", House), ("hunt", Hunt), ("leaving", Leaving), ("comings", Comings), ("hostgone", HostGone), ("solo", Solo), ("nights", Nights), ("interrupted", Interrupted), ("fuzz", Fuzz), ("trouble", Trouble) , ("drivein", DriveIn), ("caught", Caught), ("comingsmidscene", MidScene), ("endings", Endings) , ("signs", Signs), ("remains", Remains), ("aboard", Aboard), ("walls", Walls), ("fresh", Fresh), ("lost", Lost), ("keepsakes", Keeps), ("mouths", Mouths) };
 
         static void Full(bool mic = false) { MakeHost("Ana", mic); Join("Ben", mic); Join("Cat", byMenu: true); Join("Dee", welcomed: false); }
 
