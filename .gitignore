@@ -29,3 +29,5 @@ Tools/anim/__pycache__/
 !Assets/Resources/Textures/dc_chalk*.png
 !Assets/Resources/Textures/dc_sigil*.png
 __pycache__/
+# the true bodies of the dead, painted by Tools/blender/forms.py
+!Assets/Resources/Textures/true_*.png
