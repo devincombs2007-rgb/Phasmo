@@ -78,6 +78,8 @@ namespace Phasmo.Core
         }
         int Idx(P p) { int i = Math.Min(W - 1, Math.Max(0, (int)(p.x / Cell))), j = Math.Min(H - 1, Math.Max(0, (int)(p.z / Cell))); return j * W + i; }
         P Pos(int k) => new P((k % W + .5f) * Cell, (k / W + .5f) * Cell);
+        /// <summary>Takes a round patch out of the floor, such as a hole that has opened in it.</summary>
+        public void Block(P at, float r) { for (int k = 0; k < solid.Length; k++) if (P.Dist(Pos(k), at) < r + Body) solid[k] = true; }
         public bool Walkable(P p) => p.x >= 0 && p.z >= 0 && p.x < W * Cell && p.z < H * Cell && !solid[Idx(p)];
         int Free(int k)
         {

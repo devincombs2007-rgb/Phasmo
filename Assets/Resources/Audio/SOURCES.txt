@@ -38,3 +38,8 @@ hunt_close.wav: AI-generated music, ElevenLabs Music (eleven_music_v2_5) on the 
 
 Levels: Tools/audio/loudness.py brings each group of sounds to the level in Tools/audio/levels.json (gain, and a smooth peak
 limit where needed). Run it after adding or replacing a sound. It never touches vo_*.
+
+Demon and spirit board sounds, AI-generated with ElevenLabs (model eleven_text_to_sound_v3) on the owner's paid
+account, not CC0; one take each, imported by Tools/audio/import_demon.py: hell_open, hell_loop, hell_shut,
+hell_scream0, hell_scream1, hell_scream2, hell_scream3, demon_roar, demon_breath, demon_step, demon_burn,
+board_scrape, board_slam.
