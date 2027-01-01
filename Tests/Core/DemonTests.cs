@@ -163,6 +163,19 @@ static class DemonTests
             s.Souls[1].At = gap; Run_(night, s, 6, raised, new HashSet<int> { 1 });
             ok(night.Rite.Phase == RitePhase.Bound, "too far from its circle to be pulled back");
         }
+        // ---------- calling it ----------
+        ok(Summoning.HasCircle(h) && !Summoning.HasCircle(null), "the farmhouse has a circle");
+        ok(Summoning.Calls("Ashmaw") && Summoning.Calls("come up, ashmaw!") && Summoning.Calls(Summoning.CallRow) && !Summoning.Calls("is anyone here") && !Summoning.Calls("what is below") && !Summoning.Calls(null), "only its name, or the row that says so, calls it");
+        ok(Summoning.CanCall(h, gap, true) && !Summoning.CanCall(h, gap, false) && !Summoning.CanCall(h, new P(circle.x + 4, circle.z), true), "it has to be said down there, by the circle");
+        ok(Summoning.CandleCounts(h, new P(circle.x + 1.6f, circle.z), true, true, true) && !Summoning.CandleCounts(h, circle, true, false, true) && !Summoning.CandleCounts(h, circle, true, true, false) && !Summoning.CandleCounts(h, circle, false, true, true) && !Summoning.CandleCounts(h, new P(circle.x + 2.5f, circle.z), true, true, true), "candles count lit, standing and on the chalk");
+        ok(Summoning.Kneels(h, gap, true, true) && !Summoning.Kneels(h, gap, true, false) && !Summoning.Kneels(h, circle, true, true), "kneeling is crouching in the gap");
+        foreach (var at in new[] { circle, new P(circle.x + .5f, circle.z - .3f), gap }) ok(P.Dist(Summoning.Rim(h, at), circle) >= Rite.HoleRadius + .19f, "nothing is left over the hole");
+        ok(P.Dist(Summoning.Rim(h, gap), gap) < .001f, "what is clear of the hole stays put");
+        var sight = new DemonSight { X = 1.5f, Z = -2, Yaw = 90, Moving = 2.85f, T = 12.5f, Closed = 3, Phase = RitePhase.Bound, State = DemonState.Held, Holder = 2, Chasing = -1 };
+        var wire = sight.Write();
+        ok(DemonSight.Read(wire, out var back) && back.Equals(sight), "what it is doing survives the wire");
+        ok(!DemonSight.Read(wire.Take(20).ToArray(), out _) && !DemonSight.Read(null, out _), "half a packet is ignored");
+        var bad = (byte[])wire.Clone(); bad[25] = 200; ok(!DemonSight.Read(bad, out _), "so is nonsense");
     }
     static float Linger() => DemonBrain.Linger + .5f;
 }
