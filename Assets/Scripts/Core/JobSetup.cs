@@ -73,6 +73,29 @@ namespace Phasmo.Core
             return all;
         }
 
+        // ---------- what waits against the demon ----------
+        /// <summary>The iron cross and the holy water sit on two more of the keepsake shelves (X,Y,Z), never a taken one.</summary>
+        public static (Keepsake cross, Keepsake water) Wards(int seed, House map)
+        {
+            var all = map?.keeps != null && map.keeps.Length > 0 ? map.keeps.Select(k => (x: k.x, y: k.y, z: k.z)).ToArray() : spots;
+            var taken = Keepsakes(seed, map); var rng = new Random(unchecked(seed * 19 + 0x1407));
+            var free = all.Where(s => !taken.Any(t => t.X == s.x && t.Z == s.z)).OrderBy(_ => rng.Next()).ToArray();
+            Keepsake At(int i) { var s = free[i % free.Length]; return new Keepsake { X = s.x, Y = s.y, Z = s.z }; }
+            return (At(0), At(1));
+        }
+        /// <summary>The spirit board lies on the floor of a room picked by the job.</summary>
+        public static P BoardSpot(int seed, House map, NavGrid nav)
+        {
+            var rng = new Random(unchecked(seed * 23 + 0xB0A2)); var rooms = map.rooms.Where(r => !r.passage && r.name != "Hallway" && !map.Passage(r)).ToArray();
+            for (int tries = 0; tries < 200; tries++)
+            {
+                var r = rooms[rng.Next(rooms.Length)]; var p = new P(r.x0 + .6f + (float)rng.NextDouble() * Math.Max(0, r.x1 - r.x0 - 1.2f), r.z0 + .6f + (float)rng.NextDouble() * Math.Max(0, r.z1 - r.z0 - 1.2f));
+                bool clear = true; for (float dx = -.35f; dx <= .35f; dx += .35f) for (float dz = -.35f; dz <= .35f; dz += .35f) clear &= nav.Walkable(new P(p.x + dx, p.z + dz));
+                if (clear && P.Dist(p, new P(map.ritualX, map.ritualZ)) > 2.6f) return p;
+            }
+            return nav.Nearest(new P(rooms[0].CX, rooms[0].CZ));
+        }
+
         // ---------- the van's gear ----------
         public static int[] Kit(Career career)
         {
