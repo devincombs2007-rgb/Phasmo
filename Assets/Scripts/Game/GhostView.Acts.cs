@@ -19,6 +19,7 @@ namespace Phasmo
         {
             var at = new Vector3(e.At.x, 0, e.At.z); var w = World.I; if (m.Brain == null && level > 0) { surge = 18; surgeAt = at; surgeLevel = level; }
             var up = Vector3.up;
+            Heed(e.Act);
             switch (e.Act)
             {
                 case Act.Knock: Art.Play("knock", at + up * 1.4f, .9f, 16); break;
@@ -61,6 +62,7 @@ namespace Phasmo
                 case Act.Lure:
                     if (e.Word == "trap" && e.Target == m.MeId) { Haunting.I.Jolt(1); Art.Play("sting", Vector3.zero, .9f, 9, 1.15f, true); showFor = 1.3f; transform.position = target = at; pup.Play("stand", 0, true); }
                     else if (e.Target == m.MeId) w.Hush = .2f; break;
+                default: Omened(e, level, at); break;
             }
         }
         /// <summary>A sound you have to hear to stay alive: it is never turned down.</summary>
@@ -166,7 +168,7 @@ namespace Phasmo
         // ---------- every frame ----------
         void Update()
         {
-            float dt = Time.deltaTime; showFor -= dt; surge -= dt; killT -= dt; listenT -= dt; checkT -= dt; bool hunt = mood == Mood.Hunting; if (!m.Running) return;
+            float dt = Time.deltaTime; showFor -= dt; surge -= dt; killT -= dt; listenT -= dt; checkT -= dt; bool hunt = mood == Mood.Hunting; if (!m.Running) return; Unease(dt, hunt);
             transform.position = Vector3.Lerp(transform.position, target, 1 - Mathf.Exp(-dt * 13)); if (Vector3.Distance(transform.position, target) > 4) transform.position = target;
             bool shown = showFor > 0, moves = shown && (apparition == "cross" || apparition == "rush" || apparition == "crawl");
             var cam = Player.I ? Player.I.Head : Vector3.zero; if (shown && !moves) { var d = cam - transform.position; yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg; }
@@ -178,7 +180,7 @@ namespace Phasmo
             bool vis = killT > 0 || shown && (showFor > .35f || Mathf.Repeat(Time.time * 14, 1) > .5f) || hunt && (far < 1.6f || checkT > 0 || listenT > 0 || blink > .16f);
             pup.Skin.enabled = vis; rim.enabled = vis; if (Player.I && Player.I.Dead) pup.Skin.enabled = true; if (DeathScene.Playing) { pup.Skin.enabled = rim.enabled = false; }
             Pace(dt, hunt, far);
-            float dv = hunt && Player.I && !Player.I.Dead && m.Me != null && m.Me.Inside ? Mathf.Clamp01(1.25f - far / 13) * (listenT > 0 || checkT > 0 ? .08f : .42f) * Prefs.S.Effects : 0;   // under its footsteps, never over them
+            float dv = hunt && !prowl && Player.I && !Player.I.Dead && m.Me != null && m.Me.Inside ? Mathf.Clamp01(1.25f - far / 13) * (listenT > 0 || checkT > 0 ? .08f : .42f) * Prefs.S.Effects : 0;   // under its footsteps, never over them
             drone.volume = Mathf.MoveTowards(drone.volume, dv, dt * (dv < drone.volume ? 2.2f : .7f)); if (!hunt && drone.volume <= 0 && drone.isPlaying) drone.Stop();
             Orbs(); Uv();
         }
@@ -197,9 +199,11 @@ namespace Phasmo
         void Pace(float dt, bool hunt, float far)
         {
             if (!hunt) { if (breath.isPlaying) breath.Stop(); if (tell && tell.isPlaying) tell.Stop(); return; }
-            // While it listens it holds its breath. The silence is the warning.
-            if (listenT > 0) { if (breath.isPlaying) breath.Stop(); } else if (!breath.isPlaying) breath.Play(); breath.volume = .9f * Prefs.S.Effects;
-            if (tell) { if (listenT > 0) { if (tell.isPlaying) tell.Stop(); } else if (!tell.isPlaying) tell.Play(); tell.volume = tellVol * Prefs.S.Effects; }
+            // While it listens, or creeps back, it holds its breath. The silence is the warning.
+            bool silent = listenT > 0 || prowl;
+            if (silent) { if (breath.isPlaying) breath.Stop(); } else if (!breath.isPlaying) breath.Play(); breath.volume = .9f * Prefs.S.Effects;
+            if (tell) { if (silent) { if (tell.isPlaying) tell.Stop(); } else if (!tell.isPlaying) tell.Play(); tell.volume = tellVol * Prefs.S.Effects; }
+            if (prowl) return;
             float stride = Kind == "Hollow Child" ? .5f : Kind == "Crooked Man" ? 1.15f : .82f, pitch = Kind == "Hollow Child" ? 1.4f : Kind == "Crooked Man" ? .72f : Kind == "Coal Man" ? .84f : 1;
             gait += moving * dt; if (gait > stride)
             {

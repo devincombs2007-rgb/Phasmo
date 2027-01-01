@@ -66,17 +66,17 @@ namespace Phasmo
     /// <summary>The Dread system's stage: scares that only this player sees and hears.</summary>
     public partial class Haunting : MonoBehaviour
     {
-        public static Haunting I; Dread dread; public float TorchSick; public float Pulse; Puppet figure; float life, heart; string plan; Coroutine running; float jolt; public static void Create() { I = new GameObject("Haunting").AddComponent<Haunting>(); } public void Begin(int seed) { dread = new Dread(seed); Clear(); }
+        public static Haunting I; Dread dread; public float TorchSick; public float Pulse; Puppet figure; float life, heart; string plan; Coroutine running; float jolt; public static void Create() { I = new GameObject("Haunting").AddComponent<Haunting>(); } public void Begin(int seed) { dread = new Dread(seed); glimpse = new Glimpse(seed ^ 0x51A7); Clear(); Unglass(); }
         public void Jolt(float power) { jolt = Mathf.Max(jolt, power); if (Player.I) Player.I.Shake = Mathf.Max(Player.I.Shake, power * .7f); Pad.Rumble(power, power * .6f, .3f * power); }
         public float Fear => jolt; void Clear() { if (figure) Destroy(figure.gameObject); figure = null; life = 0; plan = null; torchOut = 0; }
         void Update()
         {
-            float dt = Time.deltaTime; jolt = Mathf.MoveTowards(jolt, 0, dt * .8f); TorchSick -= dt; torchOut -= dt; var m = Match.I; var p = Player.I; if (m == null || !m.Running || m.Over || dread == null || p == null || p.Dead || m.Me == null) { Clear(); StopAllCoroutines(); return; } var me = m.Me;
+            float dt = Time.deltaTime; jolt = Mathf.MoveTowards(jolt, 0, dt * .8f); TorchSick -= dt; torchOut -= dt; var m = Match.I; var p = Player.I; if (m == null || !m.Running || m.Over || dread == null || p == null || p.Dead || m.Me == null) { Clear(); Unglass(); StopAllCoroutines(); return; } var me = m.Me;
             float hunt = m.Hunting && m.Ghost ? Mathf.Clamp01(1.2f - Vector3.Distance(m.Ghost.transform.position, p.transform.position) / 12) : 0; float fear = Mathf.Max(hunt, (1 - me.Sanity / 100) * .55f, jolt); heart -= dt; Pulse = Mathf.MoveTowards(Pulse, 0, dt * 2.5f);
             // Hidden with it just the other side of the door: your heart is the loudest thing you own.
             bool atDoor = m.Hunting && m.Ghost && p.Hiding >= 0 && Vector3.Distance(m.Ghost.transform.position, p.transform.position) < 2.2f; if (atDoor) { fear = 1; heart = Mathf.Min(heart, .42f); }
             if (me.Inside && fear > .3f && heart <= 0) { heart = Mathf.Lerp(1.25f, .42f, fear); Pulse = fear; Mix.Warning = atDoor; Art.Play("heart", p.Head, atDoor ? .4f : fear * .75f, 4, 1, true); Mix.Warning = false; }
-            Act2(dt, m, p); if (m.Hunting) { if (figure) Clear(); StopAllCoroutines(); }
+            Act2(dt, m, p); Glimpses(dt, m, p); if (m.Hunting) { if (figure) Clear(); StopAllCoroutines(); }
             float alone = m.Mates.Count > 1 ? 99 : 9; int living = 0; foreach (var q in m.Mates.Values) { if (!q.Alive) continue; living++; if (q != me) alone = Mathf.Min(alone, Vector3.Distance(q.Pos, me.Pos)); } if (alone > 98) alone = 12;
             var k = dread.Tick(dt, me.Sanity, alone, me.Inside, m.Hunting || !m.Ghost || m.Ghost.Seen, World.I.Lit(World.I.House.RoomAt(me.Pos.x, me.Pos.z)), living > 1); if (k != Scare.None && Mix.Allow(Cue.PrivateScare)) { Play(k, m, p); Mix.Heard(Cue.PrivateScare, k == Scare.BehindYou || k == Scare.FakeHunt ? 1 : .4f); }
         }

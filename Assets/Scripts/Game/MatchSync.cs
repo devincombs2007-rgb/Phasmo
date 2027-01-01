@@ -50,6 +50,7 @@ namespace Phasmo
             foreach (var p in Prints) if (p.Key >= 0 && p.Value > Time.time) { var d = w.Doors[p.Key].Def; Tell(Seen(Act.Handprint, new P(d.x, d.z), d.name)); }
             foreach (var at in saltMarks) Tell(Seen(Act.SaltStep, at));
             if (Brain.Mood == Mood.Hunting) Tell(Seen(Act.StartHunt, Brain.Pos)); else if (Brain.Mood == Mood.Warning) Tell(Seen(Act.WarnHunt, Brain.Pos));
+            if (Brain.Turned > 0) Tell(Seen(Act.Turn, Brain.Pos, Brain.Turned.ToString())); if (Brain.Mood == Mood.Hunting && Brain.Stalking == Stalk.Creeping) Tell(Seen(Act.Prowl, Brain.Pos, "1"));
             if (Goals != null) Tell(new Fx { K = Msg.Goals, S = Goals.Pack() });
             Tell(SkyFx()); CurioCatchUp(to); CatchUpGear(to);
             if (Contract != null) Tell(ContractFx());

@@ -57,7 +57,7 @@ namespace Phasmo
     /// <summary>Decides what you get to hear. Ghost steps, hunt warnings, voices and evidence always come through; everything else makes room.</summary>
     public static class Mix
     {
-        static SoundRules rules = new SoundRules(); public static bool Private, Warning; /* set round a Play whose sound tells you how to live */ public static void Reset() => rules = new SoundRules(); public static float Gain(Cue c) => rules.Gain(c) * Prefs.Volume(c); public static bool Allow(Cue c) => rules.Allow(c); public static void Heard(Cue c, float loud) => rules.Heard(c, loud);
+        static SoundRules rules = new SoundRules(); public static bool Private, Warning; /* set round a Play whose sound tells you how to live */ public static void Reset() => rules = new SoundRules(); public static float Gain(Cue c) => rules.Gain(c) * Prefs.Volume(c); public static bool Allow(Cue c) => rules.Allow(c); public static void Heard(Cue c, float loud) => rules.Heard(c, loud); public static void Still(float seconds) => rules.Still(seconds); public static void Break() => rules.Break();
         public static void Tick() { var m = Match.I; bool on = m != null && m.Running && !m.Over && Player.I; rules.Tick(Time.deltaTime, on && m.Hunting, on && Player.I.Hiding >= 0, on && m.Ghost && m.Ghost.Seen ? Vector3.Distance(m.Ghost.transform.position, Player.I.transform.position) : 99); }
         public static Cue CueOf(string clip)
         {
