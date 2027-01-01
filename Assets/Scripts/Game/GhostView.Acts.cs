@@ -23,7 +23,7 @@ namespace Phasmo
         float listenT, checkT, twitchT = 2, twitch, gait, pace; string apparition; int shownTo = -1, hunts, sniffs; bool wetLeft, running; Vector3 was; readonly Queue<GameObject> marks = new Queue<GameObject>(); Vector2 look;
         string Kind => Truth.Type.Name;
         /// <summary>Some kinds are the wrong size, if you get a good look.</summary>
-        float Build => Kind == "Hollow Child" ? .72f : Kind == "Crooked Man" ? 1.13f : 1;
+        // While the case is open every kind of ghost wears the same sort of body at the same size: what it really is shows only once the guess is in.
         bool Mine(Happening e) => e.Target == m.MeId && Player.I && !Player.I.Dead;
         /// <summary>Dice that fall the same way on every console, so everybody sees it do the same thing.</summary>
         static System.Random Dice(Vector3 at, int salt = 0) => new System.Random(Seed ^ Mathf.RoundToInt(at.x * 100) * 7349 ^ Mathf.RoundToInt(at.z * 100) * 911 ^ salt * 104729);
@@ -70,7 +70,7 @@ namespace Phasmo
                 case Act.EndHunt: showFor = 0; listenT = checkT = 0; w.Hush = 0; w.Flicker(at, 40, .7f); break;   // then nothing at all
                 case Act.Snarl: Loud("scream", at + up * 1.6f, .7f, 26, .55f); if (e.Target == m.MeId && Player.I && !Player.I.Dead) Haunting.I.Jolt(.6f); break;
                 case Act.Kill:
-                    killT = 2.6f; pup.Play("kill", .05f, true); w.Flicker(at, 12, 2); if (e.Target == m.MeId && m.Terms.DeathCam) DeathScene.Play(at, Model, Build); else Art.Play("scream", at + up * 1.5f, .8f, 30, 1.15f); break;
+                    killT = 2.6f; pup.Play("kill", .05f, true); w.Flicker(at, 12, 2); if (e.Target == m.MeId && m.Terms.DeathCam) DeathScene.Play(at, Model, 1); else Art.Play("scream", at + up * 1.5f, .8f, 30, 1.15f); break;
                 case Act.Repelled: Art.Play(e.Word == "ward" ? "crash" : "blow", at + up, .8f, 14, .8f); w.Flicker(at, 9, 1.5f); break;
                 case Act.Lure:
                     if (e.Word == "trap" && e.Target == m.MeId) { Haunting.I.Jolt(1); Art.Play("sting", Vector3.zero, .9f, 9, 1.15f, true); showFor = 1.3f; transform.position = target = at; pup.Play("stand", 0, true); }
@@ -185,7 +185,7 @@ namespace Phasmo
             transform.position = Vector3.Lerp(transform.position, target, 1 - Mathf.Exp(-dt * 13)); if (Vector3.Distance(transform.position, target) > 4) transform.position = target;
             bool shown = showFor > 0, moves = shown && (apparition == "cross" || apparition == "rush" || apparition == "crawl");
             var cam = Player.I ? Player.I.Head : Vector3.zero; if (shown && !moves) { var d = cam - transform.position; yaw = Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg; }
-            transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.Euler(0, yaw, 0), 1 - Mathf.Exp(-dt * 9)); transform.localScale = Vector3.one * Build;
+            transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.Euler(0, yaw, 0), 1 - Mathf.Exp(-dt * 9));
             Gait(dt, hunt, shown, moves);
             float far = Vector3.Distance(cam, transform.position); Head(dt, cam, far, hunt);
             blink -= dt; if (blink <= 0) blink = Random.Range(.3f, .75f);
@@ -205,10 +205,10 @@ namespace Phasmo
             var step = transform.position - was; was = transform.position; step.y = 0;
             if (dt > 0 && step.sqrMagnitude < 1) pace = Mathf.Lerp(pace, step.magnitude / dt, 1 - Mathf.Exp(-dt * 10)); else pace = 0;   // a blink isn't a step
             if (killT > 0) { pup.Speed = 1; return; }
-            running = Gaits.Running(running, pace / Build, 1.7f);
+            running = Gaits.Running(running, pace, 1.7f);
             if (!shown) pup.Play(hunt && pace > .12f ? style == "crawl" && moving > 1.2f ? "crawl" : running ? "run" : "walk" : hunt && checkT > 0 && listenT <= 0 ? "peer" : "stand", .25f);
             else if (moves && pup.Playing != "crawl" && pace > .12f) pup.Play(running ? "run" : "walk", .25f);
-            float stride = pup.Stride(pup.Playing) * Build;
+            float stride = pup.Stride(pup.Playing);
             pup.Speed = stride > 0 ? Mathf.Clamp(pace / stride, .25f, 2.8f) : 1;
         }
         /// <summary>The head turns to you, sweeps while it listens, and now and then jerks in a way a neck shouldn't.</summary>
