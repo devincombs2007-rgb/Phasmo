@@ -29,9 +29,11 @@ namespace Phasmo
         Transform barnDoor, rotor, mobile, rat; AudioSource draught; AudioLowPassFilter draughtLow; float draughtVol, spin, doorYaw = -50;
         float rockWait = 70, rockAmp, rockTime; Quaternion chairRest; Vector3[] run; float runT, ratWait = 45;
 
+        /// <summary>The footfall for whatever is under this spot tonight: boards, rug, stone, snow, mud and the rest.</summary>
         public static string Step(Vector3 at)
         {
-            var s = World.I != null ? Footing.At(World.I.House, at.x, at.z, at.y) : Surface.Wood;
+            var w = World.I; var m = Match.I; bool out_ = m != null && m.Running; if (w == null) return Footing.Clip(Surface.Wood, 0);
+            var s = Skies.InVan(w, at) ? Surface.Metal : Footing.Underfoot(w.House, at.x, at.z, at.y, out_ && Footing.Snowing(m.OutdoorC), out_ ? m.Rain : 0);
             return Footing.Clip(s, Random.Range(0, Footing.Variants));
         }
 
@@ -182,7 +184,7 @@ namespace Phasmo
                 // Unity stops fading past the maximum distance, so fade to nothing here and stop the source.
                 float reach = d.Def.Range * 2, fade = Mathf.Clamp01((reach - Vector3.Distance(d.At, ear)) / d.Def.Range);
                 d.Vol = Level(d.Vol, d.Def.Mains && !w.Power ? 0 : d.Def.Volume * fade * duck, dt); Set(d.Src, d.Vol);
-                if (check && d.Vol > .002f) d.Low.cutoffFrequency = Mathf.Lerp(d.Low.cutoffFrequency, Art.Muffle(d.At), .6f);
+                if (check && d.Vol > .002f) { d.Low.cutoffFrequency = Mathf.Lerp(d.Low.cutoffFrequency, Art.Muffle(d.At, d.Def.Range), .6f); d.Src.reverbZoneMix = Soundscape.Send(d.At); }
             }
             // The wind whistles in through whichever window is closest.
             var house = w.House; float best = 1e9f; var at = Vector3.zero;

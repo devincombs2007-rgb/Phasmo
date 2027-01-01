@@ -15,7 +15,7 @@ namespace Phasmo.Core
         const int Count = (int)Cue.PrivateScare + 1;
         const float Duck = .24f;
         readonly float[] gains = new float[Count];
-        float speech, clue, scare, quiet, still;
+        float speech, clue, scare, quiet, still, stride;
         bool hunt;
 
         public SoundRules()
@@ -32,6 +32,7 @@ namespace Phasmo.Core
             if (!(loudness > 0) || float.IsInfinity(loudness)) return;
             switch (cue)
             {
+                case Cue.GhostSteps: stride = .55f; break;
                 case Cue.Evidence: clue = 1.25f; break;
                 case Cue.Voice:
                 case Cue.Radio: speech = .4f; break;
@@ -59,6 +60,11 @@ namespace Phasmo.Core
             return quiet <= 0 && (clue <= 0 || cue == Cue.Tool);
         }
 
+        /// <summary>For what isn't turned down by category, such as the hunt music: what it should be getting under.</summary>
+        public bool Stepping => stride > 0;
+        public bool Speaking => speech > 0;
+        public bool Clue => clue > 0;
+
         public float Gain(Cue cue) => (uint)cue < Count ? gains[(int)cue] : 0;
 
         public void Tick(float dt, bool hunting, bool hiding, float ghostDistance)
@@ -70,6 +76,7 @@ namespace Phasmo.Core
             scare = Math.Max(0, scare - dt);
             quiet = Math.Max(0, quiet - dt);
             still = Math.Max(0, still - dt);
+            stride = Math.Max(0, stride - dt);
             bool close = ghostDistance >= 0 && ghostDistance < 4;
             float down = (float)(1 - Math.Exp(-dt / .025));
             float up = (float)(1 - Math.Exp(-dt / .32));

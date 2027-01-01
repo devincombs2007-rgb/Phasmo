@@ -125,6 +125,24 @@ def events(x, rate, gap, floor_db=-30):
     return out
 
 
+def peaks(x, rate, count, frames, spacing=.45):
+    """The `count` strongest hits in a take whose hits run into each other: each from just before it lands."""
+    e = envelope(x, rate, 25)
+    picked = []
+    for i in np.argsort(e)[::-1]:
+        if e[i] < e.max() * .08 or len(picked) == count:
+            break
+        if all(abs(int(i) - j) > spacing * rate for j in picked):
+            picked.append(int(i))
+    out = []
+    for p in sorted(picked):
+        a = p
+        while a > 0 and p - a < .15 * rate and e[a] > e[p] * .15:
+            a -= 1
+        out.append(x[max(0, a - rate // 200):a + frames])
+    return out
+
+
 def fit(x, frames, rate, notes, lead=0.0):
     """Exactly `frames` long: padded with silence, or faded out where it has to be cut."""
     x = np.concatenate((np.zeros(int(lead * rate)), x))
@@ -263,6 +281,12 @@ def shape(gen, info, take, own, notes, reuse):
                 notes.append("only %d hits: the rest are the same ones played faster or slower" % len(parts))
                 parts += [speed(parts[i % len(parts)], (.94, 1.06, .9, 1.1)[i % 4]) for i in range(wanted - len(parts))]
             cut = dict(zip([n for n in names if n not in own], parts))
+        elif how == "peaks":
+            wanted = [n for n in names if n not in own]
+            parts = peaks(take, rate, len(wanted), max(info[n]["frames"] for n in wanted))
+            if len(parts) < len(wanted):
+                raise Unusable("found %d separate hits, need %d (regenerate)" % (len(parts), len(wanted)))
+            cut = dict(zip(wanted, parts))
         elif how in ("event", "arrange", "pitch"):
             found = events(take, rate, gen.get("gap_seconds", .35), gen.get("floor_db", -30))
             a, b = max(found, key=lambda s: np.sum(take[s[0]:s[1]] ** 2))

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Phasmo.Core
 {
-    public enum Surface { Wood, Tile, Concrete, Porch, Gravel, Grass, Dirt }
+    public enum Surface { Wood, Tile, Concrete, Porch, Gravel, Grass, Dirt, /* later additions */ Snow, Rug, Straw, Mud, Metal, Water }
 
     /// <summary>What your boots are on, so you can hear where someone is walking.</summary>
     public static class Footing
@@ -22,6 +22,44 @@ namespace Phasmo.Core
             float v = (-3.1f - z) / 22;
             if (v >= 0 && v <= 1 && Math.Abs(x - (7 + (float)Math.Sin(v * 4) * .4f)) <= 1 + v * 2) return Surface.Gravel;
             return Surface.Grass;
+        }
+
+        /// <summary>
+        /// What your boots are really on tonight: <see cref="At"/> with the things that lie over it. Rugs and runners indoors, a
+        /// flooded hydrotherapy room, straw in the barn, and outdoors under the open sky snow or soaked ground.
+        /// </summary>
+        public static Surface Underfoot(House h, float x, float z, float y = -99, bool snow = false, float rain = 0)
+        {
+            var under = At(h, x, z, y);
+            var r = y < -90 ? h.RoomAt(x, z) : h.RoomAt(x, y, z);
+            if (r != null)
+            {
+                if (r.name == "Hydrotherapy") return Surface.Water;
+                if (r.floor == "cellar_planks") return Surface.Porch;       // open stairs: hollow boards
+                return Rug(h, x, z) ? Surface.Rug : under;
+            }
+            if (under == Surface.Porch) return under;
+            if (h.Farm && Acoustics.Barn(x, z)) return Surface.Straw;
+            if (JobSetup.Roofed(h, x, z)) return under;
+            if (snow) return Surface.Snow;
+            if (rain > Soaked && (under == Surface.Grass || under == Surface.Dirt)) return Surface.Mud;
+            return under;
+        }
+        /// <summary>Rain heavier than this turns earth and grass to mud underfoot.</summary>
+        public const float Soaked = .5f;
+        /// <summary>Snow lies once it is cold enough to be falling.</summary>
+        public static bool Snowing(float outdoorC) => outdoorC < 1;
+
+        static bool Rug(House h, float x, float z)
+        {
+            foreach (var f in h.furniture)
+            {
+                bool runner = f.kind == "runner"; if (!runner && f.kind != "rug") continue;
+                // The shapes Blender draws (Tools/blender/props.py), turned the way the layout turns them.
+                double a = f.rot * Math.PI / 180; float dx = x - f.x, dz = z - f.z, lx = (float)(dx * Math.Cos(a) - dz * Math.Sin(a)), lz = (float)(dx * Math.Sin(a) + dz * Math.Cos(a));
+                if (Math.Abs(lx) <= (runner ? .42f : 1.25f) && Math.Abs(lz) <= (runner ? 4 : .9f)) return true;
+            }
+            return false;
         }
 
         /// <summary>Indoor boards are step0 to step4; the rest are named after the surface.</summary>

@@ -16,7 +16,7 @@ namespace Phasmo
         {
             now = this;
             menu = Loop(Art.Has("mus_menu") ? "mus_menu" : "house"); hideout = Loop("mus_hideout");
-            cue = gameObject.AddComponent<AudioSource>(); cue.spatialBlend = 0; cue.playOnAwake = false; cue.ignoreListenerPause = true;
+            cue = gameObject.AddComponent<AudioSource>(); cue.spatialBlend = 0; cue.bypassReverbZones = true; cue.playOnAwake = false; cue.ignoreListenerPause = true;
         }
         AudioSource Loop(string clip) { var s = Art.Loop(gameObject, clip, 0, true); s.ignoreListenerPause = true; s.Play(); return s; }
 
