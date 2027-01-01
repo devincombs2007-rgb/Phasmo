@@ -11,7 +11,7 @@
     { "name": "equipment beeps", "target": -17, "tolerance": 2, "match": ["beep*"] },
     { "name": "warnings", "target": -11, "tolerance": 2, "match": ["scream", "riser", "kill", "hum"] },
     { "name": "a door slammed", "target": -14, "tolerance": 3, "match": ["slam"] },
-    { "name": "close to you", "target": -15, "tolerance": 2.5, "match": ["cry", "whisper*"] },
+    { "name": "close to you", "target": -15, "tolerance": 2.5, "match": ["cry", "whisper*", "ghost_*"] },
     { "name": "its breathing", "target": -21, "tolerance": 2, "match": ["breath"] },
     { "name": "heartbeat", "target": -16.5, "tolerance": 2, "match": ["heart", "heart_deep"] },
     { "name": "a player's breath in the cold", "target": -32, "tolerance": 3, "match": ["exhale*"] },
