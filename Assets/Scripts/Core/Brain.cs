@@ -6,7 +6,7 @@ namespace Phasmo.Core
     public enum Mood { Haunting, Showing, Warning, Hunting, Resting }
     // Sent over the network by number: only ever add to the end.
     public enum Act { Knock, Whisper, DoorMove, LightFlip, TapOn, Throw, Footsteps, Handprint, Writing, PowerCut, CandleOut, Cry, Hum, Show, WarnHunt, StartHunt, EndHunt, Kill, Repelled, SaltStep, Speak, Lure,
-        Vanish, Rap, Approach, DoorCreep, DoorShut, SlamAll, LightOut, BulbPop, Scratch, WetStep, DoorBang, DoorOpen, Listen, Check, Rip, Shriek, Blink, Snarl }
+        Vanish, Rap, Approach, DoorCreep, DoorShut, SlamAll, LightOut, BulbPop, Scratch, WetStep, DoorBang, DoorOpen, Listen, Check, Rip, Shriek, Blink, Snarl, Still, Ear, Overhead, Latch, DoorEase, Prowl, Coax, Turn }
     public struct Happening { public Act Act; public P At; public string Word; public bool Clue; public int Target, Voice; }
 
     /// <summary>One living (or dead) player as the ghost knows them.</summary>
@@ -40,7 +40,7 @@ namespace Phasmo.Core
         public GhostBrain(House h, NavGrid nav, Rules rules, int seed, GhostType type = null)
         {
             // Players' machines rebuild the ghost from the seed, so these three draws stay in this order.
-            house = h; Nav = nav; Rules = rules; rng = new Random(seed); Type = type ?? GhostBook.All[rng.Next(GhostBook.All.Length)]; Who = new GhostIdentity(rng); Lair = PickRoom(null); Pos = InRoom(Lair); spots = HideSpots(h); StartPacing();
+            house = h; Nav = nav; Rules = rules; rng = new Random(seed); Type = type ?? GhostBook.All[rng.Next(GhostBook.All.Length)]; Who = new GhostIdentity(rng); Lair = PickRoom(null); Pos = InRoom(Lair); spots = HideSpots(h); omens = new Random(seed ^ 0x2E11); StartPacing();
         }
         bool Is(string n) => Type.Name == n;
         public bool Has(Evidence e) => Type.Clues.Contains(e) && !withheld.Contains(e);
@@ -67,7 +67,7 @@ namespace Phasmo.Core
         void Wet() { Disturb(Pos); var r = house.RoomAt(Pos.x, Pos.z); if (r != null) wet.Add(r.name); }
         void Disturb(P at) { surge = 18; surgeAt = at; surgeLevel = Has(Evidence.Surge) && Chance(45) ? 5 : 2 + rng.Next(3); }
 
-        public string Hear(string said, int speaker, Senses s) => Hear(Speech.Understand(said, Who), speaker, s);
+        public string Hear(string said, int speaker, Senses s) { var h = Speech.Understand(said, Who); var reply = Hear(h, speaker, s); if (h.Intent != Intent.None) Obliged(said, s.Souls.FirstOrDefault(q => q.Id == speaker), s); return reply; }
         /// <summary>A player spoke. Returns the radio's answer, or null.</summary>
         public string Hear(Heard h, int speaker, Senses s)
         {
@@ -94,7 +94,7 @@ namespace Phasmo.Core
         void TouchDoor()
         {
             var best = house.doors.Where(d => !d.arch && d.b != "Outside").OrderBy(d => P.Dist(Pos, new P(d.x, d.z))).First(); var at = new P(best.x, best.z);
-            Disturb(at); Emit(Act.DoorMove, at, best.name); if (Has(Evidence.Handprints) && Chance(70)) Emit(Act.Handprint, at, best.name, true);
+            Disturb(at); Emit(Act.DoorMove, at, best.name); if (Has(Evidence.Handprints) && Chance(Is("Drowned") ? 92 : 70)) Emit(Act.Handprint, at, best.name, true);   // wet hands mark easily
         }
         void Interact(Senses s)
         {
@@ -155,12 +155,13 @@ namespace Phasmo.Core
             }
         }
         Soul Closest(Senses s, P to) => s.Living.Where(q => q.Inside).OrderBy(q => P.Dist(q.At, to)).FirstOrDefault();
-        void Warn(float time, Senses s) { humAt = -1; later.Clear(); Mood = Mood.Warning; modeTime = time; if (Is("Wailer")) { Emit(Act.Cry, Pos, "long"); Cried(s); } Emit(Act.WarnHunt, Pos); }
+        void Warn(float time, Senses s) { humAt = -1; held = null; later.Clear(); Mood = Mood.Warning; modeTime = time; if (Is("Wailer")) { Emit(Act.Cry, Pos, "long"); Cried(s); } Emit(Act.WarnHunt, Pos); }
 
         void Haunt(float dt, Senses s)
         {
             nextWander -= dt; var team = TeamSanity(s); bool anyIn = s.Living.Any(q => q.Inside);
             if (Bidden(dt, s)) return;
+            if (Omens(s, team)) return;
             if (Is("Borrower") && Lure(dt, s)) return;
             if (nextWander <= 0)
             {

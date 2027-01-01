@@ -98,7 +98,7 @@ static class GhostAITests
                 for (float t = 0; t < 45 && b.Mood == Mood.Hunting; t += Dt)
                 {
                     saw.Clear(); b.Tick(Dt, s); clock += Dt; saw.AddRange(b.Events); b.Events.Clear();
-                    foreach (var e in saw) { if (e.Act == Act.DoorBang) { bangs++; banged[e.Word] = clock; } if (e.Act == Act.DoorOpen) { opened++; open.Add(e.Word); early |= !banged.ContainsKey(e.Word) || clock - banged[e.Word] < g.DoorTime - .2f; } }
+                    foreach (var e in saw) { if (e.Act == Act.DoorBang || e.Act == Act.Latch) { bangs++; banged[e.Word] = clock; } if (e.Act == Act.DoorOpen || e.Act == Act.DoorEase) { opened++; open.Add(e.Word); early |= !banged.ContainsKey(e.Word) || clock - banged[e.Word] < g.DoorTime - .2f; } }
                     if (b.Mood == Mood.Hunting && P.Dist(was, b.Pos) < .5f) foreach (var d in h.doors) if (!d.arch && d.b != "Outside" && !open.Contains(d.name)) { bool x = d.axis == "x"; float a = x ? was.z - d.z : was.x - d.x, c = x ? b.Pos.z - d.z : b.Pos.x - d.x, along = x ? b.Pos.x - d.x : b.Pos.z - d.z; if (a * c < 0 && Math.Abs(along) < d.width / 2 && g.Name != "Visitor") through++; }
                     was = b.Pos;
                 }
