@@ -154,7 +154,7 @@ def drowned():
     o, J, src = load("Sports_Female_01", {"Neck": (.9, 1.28), "Spine": (1, 1.28), "Spine1": (1, 1.22), "Spine2": (1, 1.15), "hips": (1, 1.14), **both("UpperArm", (1, 1.2)), **both("Forearm", (1, 1.2)), "handL": (1.04, 1.24), "handR": (1.04, 1.24), **both("Thigh", (1, 1.08)), **both("Calf", (1, 1.14)), **both("Foot", (1, 1.18))})
     for x in (-1, 1): dent(o, J, (x * .042, .09, .048), (.03, .04, .032), swell=.0085); dent(o, J, (x * .031, .100, .100), (.018, .02, .009), swell=.003); dent(o, J, (x * .031, .100, .076), (.018, .02, .008), swell=.003)
     dent(o, J, (0, .07, .0), (.05, .05, .03), swell=.011); push(o, ("MUpperLip", "LUpperlip", "RUpperlip"), (0, .005, .001)); push(o, ("MBottomLip", "LMouthBottom", "RMouthBottom"), (0, .006, -.003)); push(o, "jaw", (0, 0, -.011))
-    H = Paint(o, J, src, "head", ["head"]); photo = H.c.copy(); H.dead((.98, 1.03, 1.0), 501, warm=.05, vein=.8, mottle=.55, contrast=.95)
+    H = Paint(o, J, src, "head", ["head"]); photo = H.c.copy(); H.dead((.98, 1.03, 1.0), 501, warm=.05, vein=.4, mottle=.55, contrast=.95)
     H.c = np.clip(H.c * 1.12 + .03, 0, 1)                                             # the water has taken the colour out of her
     H.mul((.66, .74, .72), smooth(.56, .74, H.noise(18, 502)) * .6)
     H.sockets(.6, (.10, .05, .11)); H.lips((.22, .12, .28), .95); H.eyes("milk", (.40, .44, .46))
@@ -171,30 +171,31 @@ def drowned():
     hip = at(J, "hips")[2]; neck = at(J, "Neck")[2]; elbow_ = lambda P, W: (W(*TORSO, "L UpperArm", "R UpperArm", "L Forearm", "R Forearm") > .55) & (P[:, 2] > hip - .04) & (P[:, 2] < neck - .035 - .05 * np.exp(-(P[:, 0] / .05) ** 2) * (P[:, 1] > 0))
     bodice = shell(o, J, elbow_, "true_drowned_dress", gap=.006, wrinkle=.005, tear=.05, seed=53, name="bodice", ragged=.16)
     calf = at(J, "L Calf")[2]
-    upper = skirt(J, o, "true_drowned_dress", hip + .07, calf * .82, (.158, .122), (.175, .150), 54, depth=.022, folds=13, ragged=.04)
-    hem = skirt(J, o, "true_drowned_hem", calf * .90, .13, (.173, .148), (.185, .158), 55, depth=.022, folds=13, ragged=.35, tear=.22)
+    upper = skirt(J, o, "true_drowned_dress", hip + .07, calf * .82, (.176, .140), (.196, .172), 54, depth=.022, folds=13, ragged=.04)
+    hem = skirt(J, o, "true_drowned_hem", calf * .90, .13, (.194, .170), (.202, .178), 55, depth=.022, folds=13, ragged=.35, tear=.14)
     drape_weights([upper, hem], o, J)
     wet = hair(o, J, "true_drowned_hair", (.15, .135, .085), 511, n=120, length=.42, curtain=0, wet=.5, width=.8)
     # pond weed in ropes and rags over her shoulders, and water still running off her
     flat("true_weed", (.14, .20, .055), .62, two=True); flat("true_water", (.42, .50, .52), .96)
     r = random.Random(512); p = Part("weed"); sf = surface(o); c = at(J, "Spine2"); h = at(J, "head")
     def frond(q, out, L, w, i):
-        side = V(-out[1], out[0], 0); side /= max(np.linalg.norm(side), 1e-6); prev = q; pw = w
-        for k in range(1, 9):
-            nxt = q + V(out[0] * .022 * min(k, 3) / 3 + .011 * math.sin(k * 1.9 + i), out[1] * .022 * min(k, 3) / 3 + .008 * math.cos(k * 1.3 + i), -L * k / 8); ww = w * (1 - .6 * k / 8) * (1.25 if k % 2 else .7)
-            p.quad("true_weed", prev - side * pw, prev + side * pw, nxt + side * ww, nxt - side * ww); prev = nxt; pw = ww
+        """A slick ribbon of weed: lies out over what it caught on, then hangs, twisting as it goes."""
+        side = V(-out[1], out[0], 0); side /= max(np.linalg.norm(side), 1e-6); flat_ = V(out[0], out[1], 0); flat_ /= max(np.linalg.norm(flat_), 1e-6); prev = q; ps = side * w
+        for k in range(1, 17):
+            t = k / 16; nxt = q + flat_ * (.020 * min(t * 5, 1)) + side * (.012 * math.sin(t * 9 + i) + .006 * math.sin(t * 23 + i * 2)) + V(0, 0, -L * t)
+            ns = (side * math.cos(t * 5 + i) + flat_ * math.sin(t * 5 + i) * .8) * w * (1 - .75 * t)
+            p.quad("true_weed", prev - ps, prev + ps, nxt + ns, nxt - ns); prev, ps = nxt, ns
     for i in range(34):
         a = r.uniform(0, 2 * math.pi); d = V(math.cos(a), math.sin(a), r.uniform(.15, .6)); q = hit(sf, (c[0], c[1], c[2] + r.uniform(-.02, .10)), d, .016, far=.24)
-        frond(q, d, r.uniform(.14, .50) * (.6 if d[1] > .5 else 1), r.uniform(.007, .019), i)
+        frond(q, d, r.uniform(.16, .55) * (.6 if d[1] > .5 else 1), r.uniform(.004, .010), i)
     for i in range(6):
-        a = r.uniform(-.2, 1.0) * (1 if i % 2 else -1) + math.pi / 2 + (1.4 if i % 2 else -1.4); d = V(math.cos(a), math.sin(a), .8); q = hit(sf, tuple(h + V(0, .04, .11)), d, .012, far=.16); frond(q, d, r.uniform(.16, .30), r.uniform(.005, .010), i + 40)
+        a = r.uniform(-.2, 1.0) * (1 if i % 2 else -1) + math.pi / 2 + (1.4 if i % 2 else -1.4); d = V(math.cos(a), math.sin(a), .8); q = hit(sf, tuple(h + V(0, .04, .11)), d, .012, far=.16); frond(q, d, r.uniform(.18, .34), r.uniform(.003, .006), i + 40)
     weed = p.obj(); drape_weights([weed], o, J, upper=True)
     drops = []
-    def drop(q, bone, k=1.0):
-        p_ = Part("drop"); q = np.array(q); p_.tube("true_water", [tuple(q), tuple(q + V(0, 0, -.014 * k)), tuple(q + V(0, 0, -.022 * k))], .0006, 6, .0026 * k); p_.ball("true_water", tuple(q + V(0, 0, -.0235 * k)), .0027 * k, n=8); drops.append(rigid(p_.obj(), bone))
-    for x, y, z in ((-.006, .115, -.022), (.018, .105, -.014), (.001, .132, .062)): drop(h + V(x, y, z), "head")
+    def drop(q, bone, k=1.0):   # a bead about to fall; round, so it reads right however the part it hangs from is turned
+        p_ = Part("drop"); p_.ball("true_water", tuple(q), .0026 * k, n=8); drops.append(rigid(p_.obj(), bone))
     for s_, q_ in (("L", "handL"), ("R", "handR")):
-        for f in "123": drop(at(J, f"{s_} Finger{f}2") + V(0, 0, -.012), f"{s_} Finger{f}2", r.uniform(.8, 1.4))
+        for f in "123": drop(at(J, f"{s_} Finger{f}2") + V(0, 0, -.014), f"{s_} Finger{f}2", r.uniform(.8, 1.3))
     hair_weights(wet, J)
     finish("true_drowned", o, J, [bodice, upper, hem, wet, weed, *drops])
 
@@ -409,7 +410,7 @@ def magpie():
     nose = head(J, "MNose")
     dent(o, J, tuple(nose + V(0, -.004, .004)), (.018, .022, .026), (0, .030, -.012)); dent(o, J, tuple(nose + V(0, .002, -.012)), (.010, .02, .012), (0, .016, -.018))
     push(o, "jaw", (0, .004, -.004))
-    H = Paint(o, J, src, "head", ["head"]); H.dead((.86, .86, .88), 1001, warm=.1, vein=.9, contrast=1.45); H.sockets(1.0, (.02, .012, .02), 1.2); H.hollow(1.2); H.creases(.7, 75, 1002)
+    H = Paint(o, J, src, "head", ["head"]); H.dead((.98, .97, .97), 1001, warm=.1, vein=.6, contrast=1.35); H.sockets(1.0, (.02, .012, .02), 1.2); H.hollow(1.2); H.creases(.7, 75, 1002)
     H.lips((.06, .04, .06), .9); H.eyes("black"); e = np.hypot(H.X - .263 - .010, H.Y - .931 + .009); H.mix((.95, .95, .90), smooth(.0085, .006, e))   # one hard point of light in each
     H.mix((.02, .018, .022), H.scalp() * .93); H.save("true_magpie_head", up=2, mask=True)
     B = Paint(o, J, src, "body", ["body"], hands=HANDS); B.dead((.84, .84, .86), 1003, warm=.1, vein=1.1); B.mix((.035, .03, .035), B.w["hands"] * smooth(.40, .68, B.noise(22, 1004)) * .9); B.save("true_magpie_body", smooth_=.4)
@@ -422,7 +423,7 @@ def magpie():
     back = skirt(J, o, "true_magpie_coat", hip + .08, knee * .55, (.15, .12), (.24, .22), 84, depth=.03, folds=10, ragged=.3, tear=.25, trail=.12, arc_=(math.pi / 2 + .75, math.pi * 2.5 - .75))
     under = skirt(J, o, "true_magpie_skirt", hip + .06, knee * .70, (.138, .108), (.18, .15), 85, depth=.028, folds=12, ragged=.28, tear=.2)
     drape_weights([back, under], o, J)
-    locks = hair(o, J, "true_magpie_hair", (.03, .028, .034), 86, n=110, length=.30, curtain=5, wet=.4, width=.8); hair_weights(locks, J)
+    locks = hair(o, J, "true_magpie_hair", (.03, .028, .034), 86, n=110, length=.30, curtain=0, wet=.4, width=.8); hair_weights(locks, J)
     r = random.Random(1005); sf = surface(o); feathers = []
     def feather(p, q, along, out, L, w, col):
         along = np.array(along) / np.linalg.norm(along); out = np.array(out) / np.linalg.norm(out); side = np.cross(along, out); side /= max(np.linalg.norm(side), 1e-6)

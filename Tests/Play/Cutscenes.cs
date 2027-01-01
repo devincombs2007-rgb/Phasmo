@@ -23,7 +23,7 @@ namespace Harness
             return Vector3.Distance(P.transform.position, at) > .1f;
         }
 
-        static bool TrueBodyOut() => UnityEngine.Object.FindObjectsByType<Puppet>().Any(p => p.name.StartsWith("true_"));
+        static bool TrueBodyOut() => UnityEngine.Object.FindObjectsByType<Puppet>().Any(p => p.name.StartsWith("true_") && p.gameObject.activeInHierarchy);   // waiting unseen in the wings is not out
 
         static void DriveIn()
         {
