@@ -157,8 +157,15 @@ namespace Phasmo
     /// <summary>A piece of ghost-hunting gear, in the world or in someone's hand.</summary>
     public class ItemView : MonoBehaviour
     {
-        Item it; Renderer rend; Light glow; AudioSource loop; TextMesh text; Transform needle; float beepT, puff, swing; Cloud smoke; GameObject flame, led, idle; Transform head, legs; float askT, tripT, blipT, falling = 1; Vector3 fallFrom, fallTo; static readonly string[] Models = { "emf", "thermometer", "radio", "uvlight", "camcorder", "book", "candle", "salt", "smoke", "ward" }; public int EmfNow; public float TempNow = 15; /// <summary>Carried but not in the hand: it gives off no light.</summary>
+        Item it; Renderer rend; Light glow; AudioSource loop, hiss; TextMesh text; Transform needle; float beepT, puff, swing; Cloud smoke; GameObject flame, led, idle; Transform head, legs; float askT, tripT, blipT, falling = 1; Vector3 fallFrom, fallTo; static readonly string[] Models = { "emf", "thermometer", "radio", "uvlight", "camcorder", "book", "candle", "salt", "smoke", "ward" }; public int EmfNow; public float TempNow = 15; /// <summary>Carried but not in the hand: it gives off no light.</summary>
         public bool Stowed; string answer = ""; float answerT; /// <summary>The word it just said, on the spirit radio's own screen.</summary>
+        static readonly float[] HissAt = { 0, 0, .1f, .17f, .26f, .34f };
+        /// <summary>The static under the beeps, thicker the higher it reads.</summary>
+        void Hiss(int level, float dt)
+        {
+            if (!hiss) return; float want = HissAt[Mathf.Clamp(level, 0, 5)] * Mix.Gain(Cue.Tool);
+            hiss.volume = Mathf.MoveTowards(hiss.volume, want, dt * 1.6f); if (hiss.volume > .002f) { if (!hiss.isPlaying) hiss.Play(); } else if (hiss.isPlaying) hiss.Stop();
+        }
         public void Answer(string w) { answer = w.ToUpperInvariant(); textKey = int.MinValue; answerT = Match.I ? Match.I.Reach(CareerTool.Radio) : 5; askT = 0; }
         /// <summary>A question was asked within earshot of this spirit radio.</summary>
         public void Listen(string question = null) { askT = 2.8f; answerT = 0; textKey = int.MinValue; asked = string.IsNullOrEmpty(question) || question.Length > 30 ? null : question.ToUpperInvariant(); }
@@ -174,7 +181,7 @@ namespace Phasmo
             if (i.Kind == Gear.Emf) for (int k = 0; k < 5; k++) { var q = GameObject.CreatePrimitive(PrimitiveType.Sphere); Destroy(q.GetComponent<Collider>()); q.transform.SetParent(g.transform, false); q.transform.localPosition = new Vector3(-.022f + .011f * k, .0285f, .035f); q.transform.localScale = Vector3.one * .008f; q.GetComponent<Renderer>().sharedMaterial = Art.Mat(k < 2 ? "led_green" : k < 4 ? "bulb" : "led_red"); q.SetActive(false); v.leds[k] = q; }
             if (i.Kind == Gear.Emf) { var pin = new GameObject("needle").transform; pin.SetParent(g.transform, false); pin.localPosition = new Vector3(0, .0262f, .044f); var bar = GameObject.CreatePrimitive(PrimitiveType.Cube); Destroy(bar.GetComponent<Collider>()); bar.transform.SetParent(pin, false); bar.transform.localPosition = new Vector3(0, 0, .013f); bar.transform.localScale = new Vector3(.0009f, .0006f, .026f); bar.GetComponent<Renderer>().sharedMaterial = Art.Mat("led_red"); v.needle = pin; } if (i.Kind == Gear.Thermometer) v.Label(new Vector3(0, .031f, -.0605f), Quaternion.identity, .0042f); if (i.Kind == Gear.Radio) v.Label(new Vector3(0, .0262f, .022f), Quaternion.Euler(90, 0, 0), .0036f);
             if (i.Kind == Gear.Uv) { v.glow = v.Lamp(LightType.Spot, new Color(.42f, .16f, 1), 11, 7); v.glow.spotAngle = 66; v.glow.transform.localPosition = Vector3.forward * .125f; } if (i.Kind == Gear.Candle) { v.glow = v.Lamp(LightType.Point, new Color(1, .56f, .22f), 1.6f, 5); v.glow.transform.localPosition = Vector3.up * .27f; v.flame = GameObject.CreatePrimitive(PrimitiveType.Sphere); Destroy(v.flame.GetComponent<Collider>()); v.flame.transform.SetParent(g.transform, false); v.flame.transform.localPosition = Vector3.up * .232f; v.flame.transform.localScale = new Vector3(.009f, .030f, .009f); v.flame.GetComponent<Renderer>().sharedMaterial = Art.Mat("bulb"); }
-            if (i.Kind == Gear.Radio) v.loop = Art.Loop(g, "static", .32f, false, 7); if (i.Kind == Gear.Smoke) v.smoke = Gfx.Smoke(g.transform);
+            if (i.Kind == Gear.Radio) { v.loop = Art.Loop(g, "static", .32f, false, 7); Spatial.On(v.loop, 7); } if (i.Kind == Gear.Emf && Art.Has("emf_static")) { v.hiss = Art.Loop(g, "emf_static", 0, false, 6); Spatial.On(v.hiss, 6); } if (i.Kind == Gear.Smoke) v.smoke = Gfx.Smoke(g.transform);
             if (i.Kind == Gear.Lighter) { v.glow = v.Lamp(LightType.Point, new Color(1, .6f, .26f), .4f, 2.8f); v.glow.transform.localPosition = Vector3.up * .085f; v.flame = Props.Ball(g.transform, "bulb", Vector3.up * .062f, new Vector3(.008f, .02f, .008f)); }
             if (i.Kind == Gear.Motion) { v.led = Props.Ball(g.transform, "led_red", new Vector3(0, .044f, .004f), Vector3.one * .012f); v.idle = Props.Ball(g.transform, "led_green", new Vector3(.02f, .044f, .004f), Vector3.one * .006f); }
             if (i.Kind == Gear.Listener) v.led = Props.Ball(g.transform, "led_green", new Vector3(-.012f, .128f, 0), Vector3.one * .012f);
@@ -239,7 +246,7 @@ p = new Vector3(.16f, -.14f, .42f); r = Quaternion.identity; switch (it.Kind) { 
         }
         void Update()
         {
-            var m = Match.I; if (m == null || !m.Running || m.Ghost == null) return; float dt = Time.deltaTime; if (m.Over) { if (loop && loop.isPlaying) loop.Stop(); return; }   // the job is done: no static or beeping over the results
+            var m = Match.I; if (m == null || !m.Running || m.Ghost == null) return; float dt = Time.deltaTime; if (m.Over) { if (loop && loop.isPlaying) loop.Stop(); if (hiss && hiss.isPlaying) hiss.Stop(); return; }   // the job is done: no static or beeping over the results
             if (it.Holder >= 0 && it.Holder != m.MeId && m.Mates.TryGetValue(it.Holder, out var o) && o.View) { bool show = o.Held == it.Id && o.Alive; Show(show); var h = o.View.Hand; transform.position = h.position + h.up * .05f; transform.rotation = o.View.transform.rotation; }
             if (falling < 1) { falling = Mathf.Min(1, falling + dt * 3.2f); var at = Vector3.Lerp(fallFrom, fallTo, falling); at.y = Mathf.Lerp(fallFrom.y, fallTo.y, falling * falling); transform.position = at; if (falling >= 1) Art.Play("thud", fallTo, .12f, 6, 1.8f); }
             var here = transform.position; var g = m.Ghost; bool wild = m.Hunting && Vector3.Distance(g.transform.position, here) < 9;
@@ -247,7 +254,7 @@ p = new Vector3(.16f, -.14f, .42f); r = Quaternion.identity; switch (it.Kind) { 
             if (flame) flame.SetActive(it.On && !Stowed); if (glow) glow.enabled = it.On && !Stowed;
             switch (it.Kind)
             {
-                case Gear.Emf: int e = it.On ? wild ? 1 + Mathf.Clamp((int)(Mathf.PerlinNoise(Time.time * 7, it.Id + .5f) * 4), 0, 3) : g.Emf(here) : 0; EmfNow = e; Readout = it.On ? EmfText[Mathf.Clamp(e, 0, 5)] : null; Alarm = e == 5; for (int k = 0; k < 5; k++) leds[k].SetActive(k < e); swing = Mathf.Lerp(swing, it.On ? e * 18 - 45 + Mathf.PerlinNoise(Time.time * 9, it.Id) * 5 : -52, dt * 9); needle.localRotation = Quaternion.Euler(0, swing, 0); beepT -= dt; if (e > 1 && beepT <= 0) { beepT = .62f - e * .1f; Art.Play("beep" + e, here, .45f, 7); } break;
+                case Gear.Emf: int e = it.On ? wild ? 1 + Mathf.Clamp((int)(Mathf.PerlinNoise(Time.time * 7, it.Id + .5f) * 4), 0, 3) : g.Emf(here) : 0; EmfNow = e; Readout = it.On ? EmfText[Mathf.Clamp(e, 0, 5)] : null; Alarm = e == 5; for (int k = 0; k < 5; k++) leds[k].SetActive(k < e); swing = Mathf.Lerp(swing, it.On ? e * 18 - 45 + Mathf.PerlinNoise(Time.time * 9, it.Id) * 5 : -52, dt * 9); needle.localRotation = Quaternion.Euler(0, swing, 0); beepT -= dt; if (e > 1 && beepT <= 0) { beepT = .62f - e * .1f; Art.Play("beep" + e, here, .45f, 7); } Hiss(e, dt); break;
                 case Gear.Thermometer: if (it.On) TempNow = Mathf.Lerp(TempNow, Sensed(g.Temperature(here), m.OutdoorC), dt * m.Reach(CareerTool.Thermometer)); Degrees(wild); break;
                 case Gear.Radio: answerT -= dt; askT -= dt; RadioScreen(wild); if (loop) loop.volume = (wild ? .55f : answerT > 0 ? .12f : askT > 1.1f ? .5f : .3f) * Mix.Gain(Cue.Tool); break;
                 case Gear.Candle: if (it.On) { float f = Mathf.PerlinNoise(Time.time * 6, it.Id); Gfx.Power(glow, 1.25f + f * .8f - (wild ? .8f : 0)); flame.transform.localScale = new Vector3(.009f, .026f + f * .012f, .009f); } break;

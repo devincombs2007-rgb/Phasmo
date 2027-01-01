@@ -36,7 +36,7 @@ namespace Phasmo
             rain = Mathf.MoveTowards(rain, m.Rain, dt * .2f); wind = Mathf.MoveTowards(wind, m.Gale, dt * .2f); fog = Mathf.MoveTowards(fog, m.Fog, dt * .1f); chill = Mathf.MoveTowards(chill, Chill(m.OutdoorC), dt * .1f);
             var here = w.Here(eye); bool inside = here != null, under = inside && here.below, roofed = inside || JobSetup.Roofed(w.House, eye.x, eye.z) || InVan(w, eye);
 
-            w.Gale = wind; w.Chirp = Mathf.Clamp01(1 - rain * 1.6f - fog * .4f - chill * 2);
+            w.Gale = wind; w.Chirp = NightChorus.Chirp(rain, fog, m.OutdoorC);
             float gain = Mix.Gain(Cue.Ambience); open.volume = rain * (under ? .02f : inside ? .12f : roofed ? .32f : .62f) * gain; roof.volume = rain * (under ? .08f : roofed ? .5f : 0) * gain;   // earth overhead swallows it
             Gfx.Murk = Mathf.Max(fog, rain * .35f) * (inside ? .2f : 1); Gfx.Frost = chill * (inside ? .35f : 1);
 

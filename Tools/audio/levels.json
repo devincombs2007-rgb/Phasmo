@@ -1,0 +1,25 @@
+{
+  "what": "How loud every sound in Assets/Resources/Audio should be, before the game's own volumes. Level is the loudest 0.4 s, K-weighted (LUFS-like). Tools/audio/loudness.py measures and fixes; Tests/Core/LoudnessTests.cs checks. First matching group wins; a trailing * matches any ending. A new sound that matches no group is only checked for being neither silent nor blaring.",
+  "ceiling_db": -1.0,
+  "leave_alone": ["vo_*"],
+  "groups": [
+    { "name": "footsteps in snow", "target": -22, "tolerance": 1.5, "match": ["step_snow*"] },
+    { "name": "footsteps on a rug", "target": -26, "tolerance": 1.5, "match": ["step_rug*"] },
+    { "name": "footsteps", "target": -23, "tolerance": 1.5, "match": ["step*"] },
+    { "name": "the ghost's footsteps", "target": -17, "tolerance": 1.5, "match": ["ghoststep*"] },
+    { "name": "evidence: ghost box words", "target": -13, "tolerance": 1.5, "match": ["say_*"] },
+    { "name": "equipment beeps", "target": -17, "tolerance": 2, "match": ["beep*"] },
+    { "name": "warnings", "target": -11, "tolerance": 2, "match": ["scream", "riser", "kill", "hum"] },
+    { "name": "a door slammed", "target": -14, "tolerance": 3, "match": ["slam"] },
+    { "name": "close to you", "target": -15, "tolerance": 2.5, "match": ["cry", "whisper*"] },
+    { "name": "its breathing", "target": -21, "tolerance": 2, "match": ["breath"] },
+    { "name": "heartbeat", "target": -16.5, "tolerance": 2, "match": ["heart", "heart_deep"] },
+    { "name": "a player's breath in the cold", "target": -32, "tolerance": 3, "match": ["exhale*"] },
+    { "name": "hunt music", "target": -13, "tolerance": 3, "match": ["hunt", "hunt_*"] },
+    { "name": "stinger", "target": -12, "tolerance": 3, "match": ["sting"] },
+    { "name": "music", "target": -14, "tolerance": 4, "loop": true, "match": ["mus_*"] },
+    { "name": "sparse drip", "target": -27, "tolerance": 4, "loop": true, "match": ["amb_drip"] },
+    { "name": "beds and loops", "target": -21, "tolerance": 4, "loop": true, "match": ["wind", "house", "crickets", "static", "emf_static", "insect_*", "amb_rain", "amb_rainroof", "amb_draught", "amb_fridge", "amb_buzz", "amb_embers"] },
+    { "name": "one-off noises", "target": -20, "tolerance": 6, "match": ["amb_*", "court_*", "blow", "breaker", "crash", "creak", "engine", "gong", "knock", "latch", "match", "page", "pickup", "salt", "scribble", "switch", "tap", "thud", "tick"] }
+  ]
+}

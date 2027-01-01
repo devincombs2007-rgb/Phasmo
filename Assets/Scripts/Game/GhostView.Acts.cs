@@ -24,6 +24,8 @@ namespace Phasmo
         string Kind => Truth.Type.Name;
         /// <summary>Some kinds are the wrong size, if you get a good look.</summary>
         float Build => Kind == "Hollow Child" ? .72f : Kind == "Crooked Man" ? 1.13f : 1;
+        /// <summary>Stopped to listen or to look into a hiding place, or creeping back: the music holds its breath with it.</summary>
+        public bool Quiet => listenT > 0 || checkT > 0 || prowl;
         bool Mine(Happening e) => e.Target == m.MeId && Player.I && !Player.I.Dead;
         /// <summary>Dice that fall the same way on every console, so everybody sees it do the same thing.</summary>
         static System.Random Dice(Vector3 at, int salt = 0) => new System.Random(Seed ^ Mathf.RoundToInt(at.x * 100) * 7349 ^ Mathf.RoundToInt(at.z * 100) * 911 ^ salt * 104729);
@@ -44,7 +46,7 @@ namespace Phasmo
                 case Act.TapOn: Art.Play("tap", at + up, .5f, 9); break;
                 case Act.Throw: StartCoroutine(Fling(at)); break;
                 case Act.Handprint: Print(w.Doors.FindIndex(d => d.Def.name == e.Word)); break;
-                case Act.SaltStep: if (level >= 0) Art.Play("ghoststep" + Random.Range(0, 4), at, .8f, 12); if (e.Clue) PrintAt(at + up * .012f, Quaternion.Euler(90, Random.Range(0, 360), 0)); break;
+                case Act.SaltStep: if (level >= 0) Art.GhostStep(at, .8f, 12); if (e.Clue) PrintAt(at + up * .012f, Quaternion.Euler(90, Random.Range(0, 360), 0)); break;
                 case Act.Speak:
                     var said = GhostVoices.Read(e.Word, GhostVoices.Of(m.Who)); var c = GhostVoices.Clip(said.voice, said.word); var src = m.Items.Where(i => i.Kind == Gear.Radio && i.On).OrderBy(i => (i.View.transform.position - at).sqrMagnitude).FirstOrDefault(); Art.Play(c, src != null ? src.View.transform.position : at, 1, 9); if (src != null) src.View.Answer(GhostVoices.IsSound(said.word) ? "..." : said.word.Replace('_', ' ')); if (e.Target == m.MeId) Haunting.I.Jolt(.25f); break;
                 case Act.Giggle: Art.Play(GhostVoices.Giggle(GhostVoices.Of(m.Who)), at + up * 1.5f, 1, 22); w.Hush = .1f; if (e.Target == m.MeId && Player.I && !Player.I.Dead) Haunting.I.Jolt(.35f); break;
@@ -53,11 +55,11 @@ namespace Phasmo
                     showFor = 0; w.Flicker(at, 6, .5f); if ((e.Word == "rush" || e.Word == "crawl") && Mine(e) && Vector3.Distance(Player.I.transform.position, at) < 2.2f) { Haunting.I.Jolt(1); Art.Play("sting", Player.I.Head, .9f, 9, 1.35f, true); }
                     apparition = null; break;
                 case Act.Approach: StartCoroutine(Approach(e.Target, at, e.Word == "close")); break;
-                case Act.DoorCreep: StartCoroutine(Creep(w.Doors.FindIndex(d => d.Def.name == e.Word))); break;
+                case Act.DoorCreep: { int door = w.Doors.FindIndex(d => d.Def.name == e.Word); StartCoroutine(Settled(door, Creep(door))); break; }
                 case Act.SlamAll: w.Hush = 0; w.Flicker(at, 40, 1.2f); if (Player.I && !Player.I.Dead) Haunting.I.Jolt(.45f); break;
                 case Act.BulbPop: Art.Play("crash", at + up * 2.2f, .7f, 16, 1.5f); w.Flicker(at, 9, 1.4f); break;
                 case Act.DoorShut: case Act.DoorOpen: if (Near(at, 4)) Haunting.I.Jolt(e.Act == Act.DoorOpen ? .6f : .4f); break;
-                case Act.DoorBang: StartCoroutine(Bang(w.Doors.FindIndex(d => d.Def.name == e.Word))); break;
+                case Act.DoorBang: { int door = w.Doors.FindIndex(d => d.Def.name == e.Word); StartCoroutine(Settled(door, Bang(door))); break; }
                 case Act.Scratch: Claw(at, e.Word == "high"); break;
                 case Act.WetStep: Wet(at, float.TryParse(e.Word, out var heading) ? heading : Random.Range(0, 360)); break;
                 case Act.Listen:
@@ -67,7 +69,7 @@ namespace Phasmo
                 case Act.Shriek: Loud("cry", at + up * 1.6f, 1, 34, 1.3f); Art.Play("scream", at + up * 1.6f, .55f, 28, 1.25f); if (Near(at, 7)) Haunting.I.Jolt(.45f); break;
                 case Act.Blink: transform.position = target = at; Art.Play("blow", at + up, .7f, 14, .65f); w.Flicker(at, 7, .8f); break;
                 case Act.WarnHunt: w.Flicker(at, 40, 5); w.Hush = 0; Art.Play("riser", Vector3.zero, .6f, 10, .75f, true); Pad.Rumble(.25f, .05f, .6f); break;
-                case Act.StartHunt: transform.position = target = at; showFor = 0; listenT = checkT = 0; apparition = null; style = Kind == "Crooked Man" || Kind == "Hollow Child" ? "run" : Dice(Vector3.zero, ++hunts).NextDouble() < .3 ? "crawl" : "run"; Art.Play("scream", at + up * 1.7f, 1, 34, Kind == "Hollow Child" ? 1.3f : Kind == "Crooked Man" ? .8f : 1); drone.Play(); break;
+                case Act.StartHunt: transform.position = target = at; showFor = 0; listenT = checkT = 0; apparition = null; style = Kind == "Crooked Man" || Kind == "Hollow Child" ? "run" : Dice(Vector3.zero, ++hunts).NextDouble() < .3 ? "crawl" : "run"; Art.Play("scream", at + up * 1.7f, 1, 34, Kind == "Hollow Child" ? 1.3f : Kind == "Crooked Man" ? .8f : 1); break;
                 case Act.EndHunt: showFor = 0; listenT = checkT = 0; w.Hush = 0; w.Flicker(at, 40, .7f); break;   // then nothing at all
                 case Act.Snarl: Loud("scream", at + up * 1.6f, .7f, 26, .55f); if (e.Target == m.MeId && Player.I && !Player.I.Dead) Haunting.I.Jolt(.6f); break;
                 case Act.Kill:
@@ -88,7 +90,7 @@ namespace Phasmo
             var w = World.I; apparition = e.Word ?? "stand"; shownTo = e.Target; transform.position = target = at; listenT = 0; var head = at + Vector3.up * 1.6f;
             switch (apparition)
             {
-                case "cross": showFor = 2.3f; pup.Play(Dice(at).NextDouble() < .5 ? "walk" : "run", 0, true); Art.Play("ghoststep" + Random.Range(0, 4), at, .7f, 14); w.Flicker(at, 6, 1.5f); break;
+                case "cross": showFor = 2.3f; pup.Play(Dice(at).NextDouble() < .5 ? "walk" : "run", 0, true); Art.GhostStep(at, .7f, 14); w.Flicker(at, 6, 1.5f); break;
                 case "rush": showFor = 2.6f; pup.Play("run", 0, true); Art.Play("scream", head, .8f, 20, 1.2f); w.Flicker(at, 9, 2.5f); w.Hush = 0; break;
                 case "crawl": showFor = 3.6f; pup.Play("crawl", 0, true); Art.Play("creak", at + Vector3.up * .2f, .8f, 12, .55f); Art.Play("whisper1", at + Vector3.up * .3f, .6f, 9, .8f); w.Flicker(at, 7, 3); w.Hush = .05f; break;
                 case "behind": showFor = 9.2f; pup.Play("stand", 0, true); Art.Play("breath", head, .5f, 5, .85f); w.Hush = .05f; break;
@@ -106,17 +108,22 @@ namespace Phasmo
             for (int i = 0; i < 6; i++) { var p = from + way * Mathf.Min(i * .65f, Mathf.Max(0, far - 2)); p.y = World.I.House.FloorAt(p.x, p.z); Art.Play(Homestead.Step(p), p, .5f, 9, Random.Range(.92f, 1.03f)); yield return new WaitForSeconds(.55f); }
         }
         /// <summary>Small quick feet.</summary>
-        IEnumerator Skip(Vector3 a) { var d = Quaternion.Euler(0, Random.Range(0, 360), 0) * Vector3.forward * .35f; for (int i = 0; i < 9; i++) { Art.Play("ghoststep" + Random.Range(0, 4), a + d * i, .3f, 10, 1.5f); yield return new WaitForSeconds(.21f); } }
+        IEnumerator Skip(Vector3 a) { var d = Quaternion.Euler(0, Random.Range(0, 360), 0) * Vector3.forward * .35f; for (int i = 0; i < 9; i++) { Art.GhostStep(a + d * i, .3f, 10, 1.5f); yield return new WaitForSeconds(.21f); } }
         /// <summary>Footsteps that start across the room and finish right behind somebody.</summary>
         IEnumerator Approach(int who, Vector3 fallback, bool fast)
         {
             var from = Quaternion.Euler(0, (m.Mates.TryGetValue(who, out var q) ? q.Yaw : 0) + 180 + Random.Range(-35, 35), 0) * Vector3.forward; int n = fast ? 7 : 9;
             for (int i = 0; i < n; i++)
             {
-                var goal = m.Mates.TryGetValue(who, out var t) ? t.Pos : fallback; float left = Mathf.Lerp(5.5f, .8f, i / (float)(n - 1)); Art.Play("ghoststep" + Random.Range(0, 4), goal + from * left, .35f + i * .06f, 11, Random.Range(.88f, .96f));
+                var goal = m.Mates.TryGetValue(who, out var t) ? t.Pos : fallback; float left = Mathf.Lerp(5.5f, .8f, i / (float)(n - 1)); Art.GhostStep(goal + from * left, .35f + i * .06f, 11, Random.Range(.88f, .96f));
                 yield return new WaitForSeconds(fast ? .27f : Mathf.Lerp(.72f, .46f, i / (float)n));
             }
             yield return new WaitForSeconds(.7f); var end = m.Mates.TryGetValue(who, out var v) ? v.Pos : fallback; Art.Play("breath", end + from * .5f + Vector3.up * 1.6f, .7f, 4, .85f); if (who == m.MeId && Player.I && !Player.I.Dead) Haunting.I.Jolt(.55f);
+        }
+        /// <summary>Runs one of the ghost's door moves, then has the host say where the door ended up.</summary>
+        IEnumerator Settled(int door, IEnumerator move)
+        {
+            var w = World.I; while (move.MoveNext()) yield return move.Current; if (World.I == w) m.SettleDoor(door);
         }
         /// <summary>A shut door eases open on its own.</summary>
         IEnumerator Creep(int door)
@@ -173,10 +180,10 @@ namespace Phasmo
         }
 
         /// <summary>A sound some kinds carry with them through a hunt. It stops when they stop to listen.</summary>
-        void Voice(GameObject on)
+        void Voice()
         {
-            if (Kind == "Burned") { tell = Art.Loop(on, "amb_embers", 0, false, 11); tellVol = 1; }
-            else if (Kind == "Mourner") { tell = Art.Loop(on, "cry", 0, false, 9); tellVol = .35f; }
+            if (Kind == "Burned") { tell = Mouth("tell", "amb_embers", 0, 11); tellVol = 1; }
+            else if (Kind == "Mourner") { tell = Mouth("tell", "cry", 0, 9); tellVol = .35f; }
         }
 
         // ---------- every frame ----------
@@ -193,8 +200,6 @@ namespace Phasmo
             bool vis = killT > 0 || shown && (showFor > .35f || Mathf.Repeat(Time.time * 14, 1) > .5f) || hunt && (far < 1.6f || checkT > 0 || listenT > 0 || blink > .16f);
             pup.Skin.enabled = vis; rim.enabled = vis; if (Player.I && Player.I.Dead) pup.Skin.enabled = true; if (DeathScene.Playing) { pup.Skin.enabled = rim.enabled = false; }
             Pace(dt, hunt, far);
-            float dv = hunt && !prowl && Player.I && !Player.I.Dead && m.Me != null && m.Me.Inside ? Mathf.Clamp01(1.25f - far / 13) * (listenT > 0 || checkT > 0 ? .08f : .42f) * Prefs.S.Effects : 0;   // under its footsteps, never over them
-            drone.volume = Mathf.MoveTowards(drone.volume, dv, dt * (dv < drone.volume ? 2.2f : .7f)); if (!hunt && drone.volume <= 0 && drone.isPlaying) drone.Stop();
             Orbs(); Uv();
         }
         /// <summary>
@@ -235,7 +240,7 @@ namespace Phasmo
             float stride = Kind == "Hollow Child" ? .5f : Kind == "Crooked Man" ? 1.15f : .82f, pitch = Kind == "Hollow Child" ? 1.4f : Kind == "Crooked Man" ? .72f : Kind == "Coal Man" ? .84f : 1;
             gait += moving * dt; if (gait > stride)
             {
-                gait = 0; Art.Play("ghoststep" + Random.Range(0, 4), transform.position, 1, 17, pitch * Random.Range(.92f, 1.05f));
+                gait = 0; Art.GhostStep(transform.position, 1, 17, pitch * Random.Range(.92f, 1.05f));
                 if (Kind == "Crooked Man" && Random.value < .4f) Art.Play("creak", transform.position + Vector3.up * 2.2f, .7f, 12, 1.7f);
                 if (Kind == "Drowned") Art.Play("tap", transform.position, .5f, 10, .8f);
                 if (Kind == "Coal Man" && ++stride3 % 3 == 0) Loud("amb_chain" + Random.Range(0, 2), transform.position + Vector3.up, .9f, 16, .9f);
