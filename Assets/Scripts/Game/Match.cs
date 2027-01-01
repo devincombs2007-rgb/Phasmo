@@ -87,7 +87,7 @@ namespace Phasmo
                 case Msg.Say: Sense(); { var h = Speech.Understand(f.S, Brain.Who); if (h.Intent != Intent.None && m.Inside) Goals?.Did("question", from); if (h.Intent != Intent.None) Emit(new Fx { K = Msg.Gadget, A = 0, B = from, S = f.S }); } Brain.Hear(f.S, from, senses); break;
                 case Msg.Did: Goals?.Did(f.S, from); Chronicle(f.S, from); break;
                 case Msg.Shot: HandleShot(f, m, from); break;
-                case Msg.Leave: if (Hunting) { Emit(new Fx { K = Msg.Toast, A = from, S = "Not while it's hunting." }); break; } var far = Mates.Values.FirstOrDefault(q => q.Alive && Vector3.Distance(q.Pos, w.VanSpot) > 7); if (far != null) Emit(new Fx { K = Msg.Toast, A = -1, S = "Waiting for " + far.Name + " to get to the van." }); else Finish(); break;
+                case Msg.Leave: if (Hunting) { Emit(new Fx { K = Msg.Toast, A = from, S = "Not while it's hunting." }); break; } var far = Mates.Values.FirstOrDefault(q => q.Alive && !Aboard(q)); if (far != null) Emit(new Fx { K = Msg.Toast, A = -1, S = "Waiting for " + far.Name + " to get to the van." }); else Finish(); break;
             }
         }
         void UseItem(Item it, Mate m, Fx f)
@@ -147,7 +147,7 @@ namespace Phasmo
                 case Act.CandleOut: var c = Items.Where(i => i.Kind == Gear.Candle && i.On).OrderBy(i => ((i.Holder >= 0 && Mates.TryGetValue(i.Holder, out var hm) ? hm.Pos : i.Pos) - at).sqrMagnitude).FirstOrDefault(); if (c != null) { c.On = false; SendItem(c); } break;
                 case Act.SaltStep: Trodden(at); break;
                 case Act.Writing: var b = Items.FirstOrDefault(i => i.Kind == Gear.Book && i.On && i.Holder < 0); if (b != null) { b.Spent = true; SendItem(b); } break;
-                case Act.Kill: if (Mates.TryGetValue(e.Target, out var m)) { foreach (var i in Items.Where(i => i.Holder == m.Id).ToList()) { i.Holder = -1; i.Pos = m.Pos + new Vector3(UnityEngine.Random.Range(-.4f, .4f), .03f, UnityEngine.Random.Range(-.4f, .4f)); i.On = false; SendItem(i); } Emit(new Fx { K = Msg.Dead, A = m.Id }); } break;
+                case Act.Kill: if (Mates.TryGetValue(e.Target, out var m)) { Spill(m); Emit(new Fx { K = Msg.Dead, A = m.Id }); } break;
                 case Act.StartHunt: int fd = w.Doors.FindIndex(v => v.Def.b == "Outside"); Emit(new Fx { K = Msg.DoorSet, A = fd, X = 0, B = 2 }); break;
                 case Act.Lure: if (e.Voice >= 0) { echo = Stolen.Steal(e.Voice); echoFlags = (byte)(e.Word == "radio" ? 5 : 4); echoAt = 0; echoT = 1.5f; echoPos = at + Vector3.up * 1.6f; echoWho = VoiceMix.Borrowed + e.Voice; } break;
                 case Act.Repelled: if (e.Word == "ward") { var wd = Items.Where(i => i.Kind == Gear.Ward && i.On && i.Holder < 0).OrderBy(i => (i.Pos - at).sqrMagnitude).FirstOrDefault(); if (wd != null) { wd.On = false; wd.Spent = true; SendItem(wd); } } break;
@@ -177,7 +177,7 @@ namespace Phasmo
                 case Msg.Power: w.Power = f.A != 0; if (f.W == 0) Art.Play("breaker", new Vector3(w.House.fuseX, 1.5f, w.House.fuseZ), 1, 30); break;
                 case Msg.Hide: if (f.A >= 0 && f.A < w.Hides.Count) { w.Hides[f.A].Open = 1; Art.Play("creak", w.Hides[f.A].Inside + Vector3.up, .35f, 8, 1.3f); } break;
                 case Msg.Ghost: { var e = new Happening { Act = (Act)f.A, Target = f.B, At = new P(f.X, f.Z), Word = f.S, Clue = f.W > 0, Voice = -1 }; if (e.Act == Act.WarnHunt || e.Act == Act.StartHunt) Hunting = true; if (e.Act == Act.EndHunt) { Hunting = false; CallBack(); } if (e.Act == Act.Handprint) Prints[w.Doors.FindIndex(d => d.Def.name == e.Word)] = Time.time + 120; Ghost.React(e, Mathf.RoundToInt(f.Y)); if (f.Y >= 0) OnGhost?.Invoke(e); break; }
-                case Msg.Dead: if (Mates.TryGetValue(f.A, out var v)) { v.Alive = false; if (f.A == MeId) Player.I.Die(); else if (f.W > 0) { if (v.View) Destroy(v.View.gameObject); v.View = null; } else { Art.Play("kill", v.Pos + Vector3.up, 1, 30); Toast(v.Name + " stopped answering."); } } break;
+                case Msg.Dead: Casualty = true; if (Mates.TryGetValue(f.A, out var v)) { v.Alive = false; if (f.A == MeId) Player.I.Die(); else if (f.W > 0) { if (v.View) Destroy(v.View.gameObject); v.View = null; } else { if (v.View) v.View.Fall(FallsAt(v)); Art.Play("kill", v.Pos + Vector3.up, 1, 30); Toast(v.Name + " stopped answering."); } } break;
                 case Msg.Results: { Over = true; OverAt = Time.time; Hunting = false; Stolen.Wipe(); var q = f.S.Split('\t'); Truth = q[0]; foreach (var g in q[1].Split(',')) { var a = g.Split(':'); if (Mates.TryGetValue(int.Parse(a[0]), out var m)) m.Guess = int.Parse(a[1]); } App.I.ShowResults(f.A); break; }
                 case Msg.Toast: if (f.A == -2) { if (!Hosting) { App.I.FollowToLobby(); } break; } if (f.A < 0 || f.A == MeId) Toast(f.S); break;
             }

@@ -334,7 +334,7 @@ namespace Phasmo
             {
                 case 0:
                     Say("Something is haunting an empty farmhouse in eastern Kentucky. Work out what kind of thing it is, then get everyone back to the van.");
-                    Say("Take gear from behind the van, find the room it likes, and gather clues. Circle your answer in the journal before you leave.");
+                    Say("Take gear off the shelves in the van, find the room it likes, and gather clues. Circle your answer in the journal before you leave.");
                     Say("A right answer pays more, and more again on harder jobs. Each job also has three side jobs listed in your journal."); break;
                 case 1:
                     for (int i = 0; i < Buttons.GetLength(0); i++) { float bx = i < 6 ? 260 : 960, by = 270 + i % 6 * 92; Ui.Glyph(Buttons[i, 0], bx, by + 18); Ui.Text(Buttons[i, 1], bx + 190, by, 500, 28, Ui.Bone); }
