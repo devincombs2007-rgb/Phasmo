@@ -72,6 +72,460 @@ def wailer():
     rig_extras([(H_, 1), (G, 0)], o, J)
     finish("true_wailer", o, J, [H_, sleeves, G])
 
-FORMS = dict(haint=haint, wailer=wailer)
+# ------------------------------------------------------------------ Coal Man: came up out of the pit
+def coal_man():
+    o, J, src = load("Male_Adult_18", {"Neck": (.9, 1.14), **both("Clavicle", (1.1, 1)), "Spine1": (1, 1.1), "Spine2": (1.02, 1.14), **both("UpperArm", (1.03, 1.12)), **both("Forearm", (1.1, 1.14)), "handL": (1.16, 1.14), "handR": (1.16, 1.14)})
+    trim(o, J, "body", lambda q: q[2] > .015 or q[2] > -.075 and (abs(q[0]) > .062 or q[1] < -.02))   # the hood of the coverall
+    push(o, "jaw", (0, -.002, -.007)); push(o, ("REyeBlinkTop", "LEyeBlinkTop"), (0, 0, .0035)); push(o, ("REyeBlinkBottom", "LEyeBlinkBottom"), (0, 0, -.0015))
+    for x in (-1, 1): dent(o, J, (x * .044, .095, .048), (.018, .03, .022), (-x * .004, -.006, 0)); dent(o, J, (x * .030, .112, .122), (.026, .02, .010), (0, .006, -.001))
+    H = Paint(o, J, src, "head", ["head"]); photo = H.c.copy(); H.bald(301); H.dead((.86, .80, .74), 302, warm=.12, vein=.3, mottle=.3, contrast=1.2)
+    # death has bleached him: whatever the photograph's own tone, the skin under the dirt is the grey-white of a body long without air
+    face = (np.abs(H.Q[..., 0]) < .055) & (H.Q[..., 1] > .075) & (H.Q[..., 2] > .03) & (H.Q[..., 2] < .15)
+    l = H.lum(); lift = np.clip((l - np.median(l[face])) * 1.25 + .58, 0, 1)[..., None] * np.array((1.0, .95, .90)); keep = np.clip(H.eyeball() + smooth(.15, .13, H.X) * smooth(.72, .74, H.Y) * smooth(.92, .90, H.Y), 0, 1)[..., None]; H.c = lift * (1 - keep) + H.c * keep
+    l = H.lum(); skin = H.c.copy()
+    # a grey dead man under the dirt: coal ground into him in patches, thick on the brow and in the creases, wiped by tears and sleeves elsewhere
+    smear = smooth(.50, .66, H.noise(19, 303)) * .62 + smooth(.56, .74, H.noise(60, 304)) * .38 + smooth(.142, .168, H.Q[..., 2]) * .55 + smooth(.045, .005, H.Q[..., 2]) * .3
+    for x in (-1, 1): smear = smear + H.blob((x * .032, .102, .120), (.022, .03, .014)) * .45 - H.blob((x * .046, .095, .062), (.022, .04, .026)) * .45
+    smear = smear - H.blob((0, .135, .085), (.012, .03, .035)) * .3
+    smear = np.clip(smear, 0, .86) * (.72 + .28 * H.noise(300, 313, 2)); H.mix((.085, .074, .064), smear); H.mix((.03, .025, .022), H.veins(46, 305) * smooth(.25, .5, smear) * .6)
+    H.tears((.66, .62, .57), 2, .085, 306, .65); H.sockets(.45, (.03, .016, .012)); H.lips((.19, .15, .14), .85); H.creases(.7, 95, 314)
+    teeth = smooth(.15, .13, H.X) * smooth(.735, .75, H.Y) * smooth(.905, .89, H.Y) * smooth(.4, .6, photo @ LUM); H.mix((.56, .48, .33), teeth * .9)
+    H.eyes("pale"); H.mix((.93, .91, .84), H.eyeball() * smooth(.010, .016, np.hypot(H.X - .263, H.Y - .931)) * .75)
+    H.r = np.where(H.eyeball() > .5, .06, .80 - .16 * teeth); H.save("true_coal_head", up=2, mask=True)
+    B = Paint(o, J, src, "body", ["body"], hands=HANDS); l = B.lum(); c = np.clip(l * .30 + .016, 0, 1)[..., None] * np.array((1.0, .95, .90))
+    dust = np.clip(smooth(.46, .72, B.noise(9, 308)) * .7 + smooth(.25, .9, B.N[..., 2]) * .6, 0, 1); c = c + (np.array((.20, .17, .135)) - c) * (dust * B.noise(160, 309, 2))[..., None]
+    hands = smooth(.4, .6, B.w["hands"])[..., None]; B.dead((.62, .56, .52), 310, warm=.12, vein=.4); hl = B.lum(); B.c = np.clip((hl - np.median(hl[B.w["hands"] > .6])) * 1.2 + .52, 0, 1)[..., None] * np.array((1.0, .95, .90)); B.mix((.05, .042, .038), smooth(.36, .62, B.noise(22, 311)) * .85); B.c = c * (1 - hands) + B.c * hands; B.save("true_coal_body", smooth_=.24)
+    dress(o, {"head": "true_coal_head", "body": "true_coal_body"})
+    grain("true_coal_cap", (.17, .115, .062), 21, kind="cloth", meters=.2, two=False, var=.22); grain("true_coal_belt", (.085, .052, .03), 22, kind="cloth", meters=.15)
+    flat("true_brass", (.52, .38, .13), .55, .9); flat("true_iron", (.20, .17, .15), .45, .85); flat("true_dull", (.16, .17, .17), .88, .1)
+    h = at(J, "head")
+    # the helmet: boiled leather, a rolled brim and a ridge over the top
+    p = Part("helmet"); c0 = h + V(0, .031, .136)
+    p.lathe("true_coal_cap", tuple(c0), [(.097, .000), (.126, -.007), (.136, -.006), (.137, -.001), (.130, .004), (.110, .008), (.104, .018), (.102, .040), (.097, .064), (.086, .084), (.068, .100), (.044, .110), (.020, .115), (.002, .116)], n=56)
+    helmet = p.obj(); P = verts(helmet); q = P - c0; P[:, 1] = c0[1] + q[:, 1] * 1.14; P[:, 2] += np.clip(q[:, 1] / .14, -1, 1) * .012; put(helmet, P)
+    p = Part("ridge"); p.tube("true_coal_cap", [tuple(c0 + V(0, 1.14 * .103 * math.cos(a), .012 + .108 * math.sin(a))) for a in np.linspace(.12, math.pi - .12, 28)], .0062, 10)
+    p.tube("true_coal_belt", [tuple(c0 + V(.1045 * math.cos(a), 1.14 * .1045 * math.sin(a), .020 + math.sin(a) * .012)) for a in np.linspace(0, 2 * math.pi, 57)], .0055, 8)
+    ridge = p.obj(); rigid(helmet, "head"); rigid(ridge, "head")
+    at_ = c0 + V(0, .137, .045); p = Part("lamp")
+    p.cyl("true_brass", tuple(at_ + V(0, -.004, 0)), .019, .030, rot=(90, 0, 0), n=40, bevel=.003); p.lathe("true_brass", tuple(at_ + V(0, .010, 0)), [(.019, 0), (.029, .010), (.031, .013), (.028, .015), (.024, .012)], n=48, rot=(-90, 0, 0))
+    p.ball("true_dull", tuple(at_ + V(0, .0215, 0)), .0232, (1, .28, 1), n=40); p.cyl("true_brass", tuple(at_ + V(0, -.004, .028)), .0085, .020, n=32, bevel=.002); p.ball("true_brass", tuple(at_ + V(0, -.004, .040)), .0085, n=24)
+    p.box("true_iron", tuple(at_ + V(0, -.020, -.004)), (.030, .012, .040), bevel=.004)
+    lamp = rigid(p.obj(), "head")
+    # a chain wound round the right forearm, its end swinging below the knuckles
+    e = at(J, "R Forearm"); w = at(J, "handR"); d = (w - e) / np.linalg.norm(w - e); u = np.cross(d, (0, 1, 0)); u /= np.linalg.norm(u); v = np.cross(d, u)
+    coil = [e + d * ((.38 + .6 * t / 3.4) * np.linalg.norm(w - e)) + (u * math.cos(t * 2 * math.pi) + v * math.sin(t * 2 * math.pi)) * (.062 - .012 * t / 3.4) for t in np.linspace(0, 3.4, 60)]
+    wrap = rigid(chain("coil", "true_iron", coil), "R Forearm")
+    end = coil[-1]; dangle = rigid(chain("dangle", "true_iron", [end, w + v * .05 + d * .03, w + v * .06 + d * .36, w + v * .075 + d * .50], link=.06, r=.006), "handR")
+    waist = at(J, "hips")[2] + .05
+    belt = shell(o, J, lambda P, W: (np.abs(P[:, 2] - waist) < .032) & (W("hips", "Spine", "Spine1", "L Thigh", "R Thigh") > .6), "true_coal_belt", gap=.012, wrinkle=.001, seed=23, name="belt")
+    finish("true_coal_man", o, J, [belt, helmet, ridge, lamp, wrap, dangle])
+
+# ------------------------------------------------------------------ Listener: the eyes went first
+def listener():
+    o, J, src = load("Sports_Male_01", {**THIN, "Neck": (1.5, .66), "handL": (1.22, .82), "handR": (1.22, .82), **{f"{q} Finger{f}{e}": (1.6, .7) for q in "LR" for f in "1234" for e in ("", "1", "2")}}, cut=("opacity",))
+    sculpt(o, J, gaunt(.8, 1.4))
+    # the lids are sealed and the sockets have filled in
+    push(o, ("REyeBlinkTop", "LEyeBlinkTop"), (0, 0, -.009)); push(o, ("REyeBlinkBottom", "LEyeBlinkBottom"), (0, 0, .003))
+    for x in (-1, 1): relax(o, J, (x * .033, .10, .098), (.026, .05, .020), 60)
+    for x in (-1, 1):
+        P = verts(o); Q = P - at(J, "head"); g = np.exp(-(((Q - V(x * .088, .008, .083)) / V(.022, .034, .038)) ** 4).sum(1)) * smooth(.064, .074, Q[:, 0] * x); root = at(J, "head") + V(x * .072, .022, .078)
+        put(o, root + (P - root) * (1 + g[:, None] * V(1.1, .65, .85)))
+    push(o, "jaw", (0, 0, -.006))
+    trim(o, J, "body", lambda q: q[2] > -.02)   # the collar of the top he no longer wears
+    H = Paint(o, J, src, "head", ["head"]); H.dead((.93, .90, .88), 402, warm=.12, vein=.35, mottle=.22, contrast=1.15); H.bald(401)
+    face_ = H.blob((0, .11, .15), (.045, .04, .025)); tone_ = (H.c * face_[..., None]).sum((0, 1)) / face_.sum()
+    stubble = smooth(.075, .05, H.Q[..., 2]) * smooth(.01, .04, H.Q[..., 1]) * (1 - np.clip(H.blob((head(J, "MUpperLip") + head(J, "MBottomLip")) / 2, (.026, .03, .009)) * 1.4, 0, 1)) * (1 - H.eyeball()) * (H.X > .16)
+    grainy = tone_ * (1 + (H.noise(430, 405, 2) - .5)[..., None] * .14); H.c = H.c * (1 - stubble[..., None] * .85) + grainy * (stubble[..., None] * .85); H.mix((.22, .27, .42), H.veins(34, 406) * .28)
+    skin = (H.c * H.blob((0, .11, .15), (.04, .03, .02))[..., None]).sum((0, 1)) / H.blob((0, .11, .15), (.04, .03, .02)).sum()
+    for x in (-1, 1):   # no seam, no lashes: only a shallow shadow where an eye should be, and a puckered line
+        e = (x * .032, .096, .098); H.mix(skin, H.blob(e, (.021, .05, .015)) * 1.5); H.mul((.70, .52, .55), H.blob((x * .033, .10, .094), (.019, .05, .010)) * .75)
+        line = np.exp(-((H.Q[..., 2] - .096 - .004 * np.cos((H.Q[..., 0] - x * .032) * 120)) / .0012) ** 2) * H.blob(e, (.017, .05, .03)); H.mix((.22, .09, .10), line * .8); H.h -= line * .0009
+        H.mul((.62, .40, .42), H.blob((x * .085, .02, .085), (.016, .02, .024)) * .7)
+    H.mix(skin, H.eyeball() * .97); H.lips((.22, .09, .10), .7); H.hollow(1.2); H.save("true_listener_head", up=2, mask=True)
+    B = Paint(o, J, src, "body", ["body"], hands=HANDS); B.dead((.93, .90, .88), 403, warm=.12, vein=1.2, mottle=.6); B.mix((.10, .06, .055), B.w["hands"] * smooth(.45, .65, B.noise(26, 404)) * .8); B.save("true_listener_body", smooth_=.38)
+    dress(o, {"head": "true_listener_head", "body": "true_listener_body"})
+    grain("true_listener_rag", (.16, .14, .12), 31, kind="linen")
+    hip = at(J, "hips")[2]
+    trousers = shell(o, J, lambda P, W: (W("hips", *LEGS, "Spine") > .6) & (P[:, 2] < hip + .07) & (P[:, 2] > at(J, "L Foot")[2] + .11), "true_listener_rag", gap=.007, wrinkle=.011, tear=.14, seed=32, name="trousers", ragged=.3)
+    finish("true_listener", o, J, [trousers])
+
+# ------------------------------------------------------------------ Drowned: three weeks in the millpond
+def drowned():
+    o, J, src = load("Sports_Female_01", {"Neck": (.9, 1.28), "Spine": (1, 1.28), "Spine1": (1, 1.22), "Spine2": (1, 1.15), "hips": (1, 1.14), **both("UpperArm", (1, 1.2)), **both("Forearm", (1, 1.2)), "handL": (1.04, 1.24), "handR": (1.04, 1.24), **both("Thigh", (1, 1.08)), **both("Calf", (1, 1.14)), **both("Foot", (1, 1.18))})
+    for x in (-1, 1): dent(o, J, (x * .042, .09, .048), (.03, .04, .032), swell=.0085); dent(o, J, (x * .031, .100, .100), (.018, .02, .009), swell=.003); dent(o, J, (x * .031, .100, .076), (.018, .02, .008), swell=.003)
+    dent(o, J, (0, .07, .0), (.05, .05, .03), swell=.011); push(o, ("MUpperLip", "LUpperlip", "RUpperlip"), (0, .005, .001)); push(o, ("MBottomLip", "LMouthBottom", "RMouthBottom"), (0, .006, -.003)); push(o, "jaw", (0, 0, -.011))
+    H = Paint(o, J, src, "head", ["head"]); photo = H.c.copy(); H.dead((.98, 1.03, 1.0), 501, warm=.05, vein=.8, mottle=.55, contrast=.95)
+    H.c = np.clip(H.c * 1.12 + .03, 0, 1)                                             # the water has taken the colour out of her
+    H.mul((.66, .74, .72), smooth(.56, .74, H.noise(18, 502)) * .6)
+    H.sockets(.6, (.10, .05, .11)); H.lips((.22, .12, .28), .95); H.eyes("milk", (.40, .44, .46))
+    H.mix((.07, .10, .03), smooth(.72, .8, H.noise(150, 504, 3)) * smooth(.52, .66, H.noise(20, 505)) * .8)
+    t = teeth_of(H, photo); H.mix((.55, .52, .40), t * .8)
+    for x0, z0, L in ((-.046, .13, .11), (.052, .15, .14), (.016, .03, .05), (-.012, .028, .04)): H.run(x0, z0, L, .0021, (.06, .085, .04), .55, int(abs(x0) * 900))
+    H.mix((.05, .045, .035), H.scalp() * .88)
+    beads = smooth(.80, .86, H.noise(260, 507, 2)); H.h += beads * .0007; H.r = np.where(H.eyeball() > .5, .06, np.where(beads > .4, .08, .34 + .18 * smooth(.45, .75, H.noise(50, 506)))); H.save("true_drowned_head", up=2, mask=True)
+    B = Paint(o, J, src, "body", ["body"]); B.dead((.98, 1.03, 1.0), 508, warm=.05, vein=1.1, mottle=.8, contrast=.95); B.c = np.clip(B.c * 1.1 + .02, 0, 1)
+    low = smooth(.55, .05, B.P[..., 2]); B.mix((.085, .08, .045), np.clip(low * .8 + smooth(.62, .76, B.noise(11, 509)) * .5, 0, 1) * B.noise(70, 510, 2) * 1.2); B.save("true_drowned_body", smooth_=.45)
+    # what she went in wearing: a plain long-sleeved dress, heavy with pond water, darkest and muddy toward the hem
+    grain("true_drowned_dress", (.20, .235, .215), 51, kind="linen", var=.55, meters=.3, smooth_=.3); grain("true_drowned_hem", (.105, .10, .065), 52, kind="linen", var=.6, meters=.3, smooth_=.35)
+    dress(o, {"head": "true_drowned_head", "body": "true_drowned_body"}); opacity(o, J, src, "true_drowned_lash_hair", (.06, .055, .04)); dress(o, {"opacity": "true_drowned_lash_hair"})
+    hip = at(J, "hips")[2]; neck = at(J, "Neck")[2]; elbow_ = lambda P, W: (W(*TORSO, "L UpperArm", "R UpperArm", "L Forearm", "R Forearm") > .55) & (P[:, 2] > hip - .04) & (P[:, 2] < neck - .035 - .05 * np.exp(-(P[:, 0] / .05) ** 2) * (P[:, 1] > 0))
+    bodice = shell(o, J, elbow_, "true_drowned_dress", gap=.006, wrinkle=.005, tear=.05, seed=53, name="bodice", ragged=.16)
+    calf = at(J, "L Calf")[2]
+    upper = skirt(J, o, "true_drowned_dress", hip + .07, calf * .82, (.158, .122), (.175, .150), 54, depth=.022, folds=13, ragged=.04)
+    hem = skirt(J, o, "true_drowned_hem", calf * .90, .13, (.173, .148), (.185, .158), 55, depth=.022, folds=13, ragged=.35, tear=.22)
+    drape_weights([upper, hem], o, J)
+    wet = hair(o, J, "true_drowned_hair", (.15, .135, .085), 511, n=120, length=.42, curtain=0, wet=.5, width=.8)
+    # pond weed in ropes and rags over her shoulders, and water still running off her
+    flat("true_weed", (.14, .20, .055), .62, two=True); flat("true_water", (.42, .50, .52), .96)
+    r = random.Random(512); p = Part("weed"); sf = surface(o); c = at(J, "Spine2"); h = at(J, "head")
+    def frond(q, out, L, w, i):
+        side = V(-out[1], out[0], 0); side /= max(np.linalg.norm(side), 1e-6); prev = q; pw = w
+        for k in range(1, 9):
+            nxt = q + V(out[0] * .022 * min(k, 3) / 3 + .011 * math.sin(k * 1.9 + i), out[1] * .022 * min(k, 3) / 3 + .008 * math.cos(k * 1.3 + i), -L * k / 8); ww = w * (1 - .6 * k / 8) * (1.25 if k % 2 else .7)
+            p.quad("true_weed", prev - side * pw, prev + side * pw, nxt + side * ww, nxt - side * ww); prev = nxt; pw = ww
+    for i in range(34):
+        a = r.uniform(0, 2 * math.pi); d = V(math.cos(a), math.sin(a), r.uniform(.15, .6)); q = hit(sf, (c[0], c[1], c[2] + r.uniform(-.02, .10)), d, .016, far=.24)
+        frond(q, d, r.uniform(.14, .50) * (.6 if d[1] > .5 else 1), r.uniform(.007, .019), i)
+    for i in range(6):
+        a = r.uniform(-.2, 1.0) * (1 if i % 2 else -1) + math.pi / 2 + (1.4 if i % 2 else -1.4); d = V(math.cos(a), math.sin(a), .8); q = hit(sf, tuple(h + V(0, .04, .11)), d, .012, far=.16); frond(q, d, r.uniform(.16, .30), r.uniform(.005, .010), i + 40)
+    weed = p.obj(); drape_weights([weed], o, J, upper=True)
+    drops = []
+    def drop(q, bone, k=1.0):
+        p_ = Part("drop"); q = np.array(q); p_.tube("true_water", [tuple(q), tuple(q + V(0, 0, -.014 * k)), tuple(q + V(0, 0, -.022 * k))], .0006, 6, .0026 * k); p_.ball("true_water", tuple(q + V(0, 0, -.0235 * k)), .0027 * k, n=8); drops.append(rigid(p_.obj(), bone))
+    for x, y, z in ((-.006, .115, -.022), (.018, .105, -.014), (.001, .132, .062)): drop(h + V(x, y, z), "head")
+    for s_, q_ in (("L", "handL"), ("R", "handR")):
+        for f in "123": drop(at(J, f"{s_} Finger{f}2") + V(0, 0, -.012), f"{s_} Finger{f}2", r.uniform(.8, 1.4))
+    hair_weights(wet, J)
+    finish("true_drowned", o, J, [bodice, upper, hem, wet, weed, *drops])
+
+def teeth_of(H, photo):
+    """The mouth's inside in the atlas: where the teeth are."""
+    return smooth(.15, .13, H.X) * smooth(.735, .75, H.Y) * smooth(.905, .89, H.Y) * smooth(.4, .6, photo @ LUM)
+
+# ------------------------------------------------------------------ Mourner: the black she never put off
+def lace(name, seed):
+    n = 1024; Y, X = np.mgrid[0:n, 0:n]; rng = np.random.default_rng(seed)
+    wob = lambda s: np.asarray(Image.fromarray((rng.random((s, s)) * 255).astype('uint8')).resize((n, n), Image.BICUBIC), float) / 255
+    x = X + (wob(32) - .5) * 9; y = Y + (wob(32) - .5) * 9; net = (np.abs(((x + y) % 14) - 7) > 5.4) | (np.abs(((x - y) % 14) - 7) > 5.4)
+    cx, cy = (x % 128) - 64, (y % 128) - 64; cx2, cy2 = ((x + 64) % 128) - 64, ((y + 64) % 128) - 64
+    flower = np.zeros((n, n), bool)
+    for ax, ay in ((cx, cy), (cx2, cy2)):
+        r = np.hypot(ax, ay); a = np.arctan2(ay, ax); flower |= (r < 20 * (.65 + .35 * np.abs(np.cos(3 * a)))) & (r > 5) | (np.abs(r - 27) < 2.2)
+    rgba = np.zeros((n, n, 4)); rgba[..., :3] = (.028, .022, .026); rgba[..., 3] = np.where(net | flower, 1.0, 0.0)
+    return leafmat(name, rgba, .25)
+
+def mourner():
+    o, J, src = load("Sports_Female_01", {**THIN, "Neck": (1.2, .74)})
+    sculpt(o, J, gaunt(1.0, .9))
+    push(o, "LMouthCorner", (0, -.001, -.009)); push(o, "RMouthCorner", (0, -.001, -.009)); push(o, ("LInnerEyebrow", "RInnerEyebrow"), (0, 0, .006))
+    H = Paint(o, J, src, "head", ["head"]); H.dead((.98, .93, .90), 601, warm=.1, vein=.6, mottle=.45)
+    H.sockets(.8, (.06, .012, .016)); H.mul((.86, .55, .55), sum(H.blob((x * .032, .10, .088), (.026, .04, .018)) for x in (-1, 1)) * .7); H.lips((.10, .02, .03), .9)
+    H.tears((.008, .006, .008), 5, .16, 602); H.eyes("milk", (.25, .22, .22)); H.mix((.012, .01, .012), H.scalp() * .92); H.save("true_mourner_head", up=2, mask=True)
+    B = Paint(o, J, src, "body", ["body"], hands=HANDS); B.dead((.96, .92, .90), 603, warm=.1, vein=1.0, mottle=.6)
+    tips = B.w["hands"] * smooth(.55, .68, B.noise(60, 604)); B.mix((.05, .02, .03), tips * .8); B.save("true_mourner_body", smooth_=.35)
+    grain("true_mourner_dress", (.052, .046, .052), 41, kind="linen", var=.45, meters=0, two=False); grain("true_mourner_crepe", (.040, .036, .042), 42, kind="cloth", meters=.25)
+    lace("true_mourner_lace_hair", 43)
+    dress(o, {"head": "true_mourner_head", "body": "true_mourner_body"}); opacity(o, J, src, "true_mourner_lash_hair", (.04, .035, .04)); dress(o, {"opacity": "true_mourner_lash_hair"})
+    bodice = shell(o, J, lambda P, W: (W(*TORSO, *ARMS) + W("Neck") * (P[:, 2] < at(J, "Neck")[2] + .03) > .55) & (P[:, 2] > at(J, "hips")[2] - .03), "true_mourner_crepe", gap=.007, wrinkle=.006, seed=44, name="bodice")
+    G = shroud(o, J, 45, .012, cols=96, rows=72, flare=.25, mat="true_mourner_dress", tear=.22)
+    rig_extras([(G, 0)], o, J)
+    # the veil: from the crown to her breast, longer down her back
+    top = crown(o, J)[2]; h = at(J, "head"); r = random.Random(46)
+    def veil(u, v):
+        a = u * 2 * math.pi; front = math.sin(a); k = min(1.0, v * 3.2); k = math.sqrt(max(0, 1 - (1 - k) ** 2))
+        fold = 1 + .09 * math.sin(a * 11 + 1.3) * v + .06 * math.sin(a * 23) * v
+        x = math.cos(a) * (.006 + (.112 + .10 * v * v) * k) * fold; y = .022 + front * (.006 + (.128 + (.015 if front > 0 else .10) * v * v) * k) * fold
+        low = (.245 if front > 0 else .40) + .02 * math.sin(a * 5)
+        return (h[0] + x, h[1] + y, top + .012 - (top + .012 - (h[2] - low + .10)) * v ** 1.25)
+    p = Part("veil"); p.sheet("true_mourner_lace_hair", veil, 64, 22, two=False); V_ = p.obj()
+    blend_weights(V_, lambda q: (lambda t: {"head": 1 - t, "Neck": .35 * t, "Spine2": .65 * t})(float(np.clip((h[2] + .03 - q[2]) / .2, 0, 1))))
+    finish("true_mourner", o, J, [bodice, G, V_])
+
+# ------------------------------------------------------------------ Crooked Man: too tall for the doorways
+def crooked_man():
+    fingers = {f"{q} Finger{f}{e}": (1.75 if f != "0" else 1.35, .72) for q in "LR" for f in "01234" for e in ("", "1", "2")}
+    o, J, src = load("Male_Adult_05", {**both("UpperArm", (1.30, .72)), **both("Forearm", (1.48, .66)), "Neck": (1.9, .68), **both("Thigh", (1.20, .74)), **both("Calf", (1.24, .70)), "Spine": (1.08, .78), "Spine1": (1.1, .76), "Spine2": (1.05, .84), "handL": (1.28, .86), "handR": (1.28, .86), **fingers})
+    sculpt(o, J, gaunt(1.25, 1.35))
+    # a grin that goes back nearly to the ears, and does not move
+    for side, x in (("L", -1), ("R", 1)):
+        push(o, side + "MouthCorner", (x * .017, -.012, .013)); push(o, side + "Caninus", (x * .004, 0, .007)); push(o, side + "Upperlip", (x * .003, 0, .004))
+        push(o, side + "Masseter", (x * .004, 0, .004)); push(o, side + "MouthBottom", (x * .005, -.002, -.002)); push(o, side + "Cheek", (x * .004, .002, .006))
+        push(o, (side + "EyeBlinkTop",), (0, 0, .004)); push(o, side + "EyeBlinkBottom", (0, 0, -.002))
+    push(o, "jaw", (0, .008, -.008)); dent(o, J, (0, .112, -.002), (.022, .02, .014), (0, .012, -.012))
+    H = Paint(o, J, src, "head", ["head"]); photo = H.c.copy(); H.bald(701); H.dead((.93, .89, .74), 702, warm=.08, vein=1.0, mottle=.9, contrast=1.45)
+    H.sockets(1.0, (.05, .012, .008), 1.15); H.hollow(1.3)
+    m = (head(J, "LMouthCorner") + head(J, "RMouthCorner")) / 2
+    grin = np.exp(-((H.Q[..., 2] - m[2] - 6.5 * (H.Q[..., 0]) ** 2) / .0075) ** 4) * smooth(.056, .040, np.abs(H.Q[..., 0])) * smooth(.06, .08, H.Q[..., 1]) * (1 - H.eyeball())
+    rows = np.clip(grin, 0, 1); gaps = smooth(.55, .9, np.abs(np.sin(H.Q[..., 0] * math.pi / .0062))); bite = np.exp(-((H.Q[..., 2] - m[2] - 6.5 * H.Q[..., 0] ** 2) / .0011) ** 2)
+    H.mix((.62, .54, .30), rows * .96); H.mix((.07, .02, .012), rows * (1 - gaps) * .9); H.mix((.05, .008, .006), rows * bite * .95)
+    edge = np.clip(np.exp(-((np.abs(H.Q[..., 2] - m[2] - 6.5 * H.Q[..., 0] ** 2) - .0085) / .0026) ** 2) * smooth(.058, .044, np.abs(H.Q[..., 0])) * smooth(.06, .08, H.Q[..., 1]), 0, 1); H.mix((.13, .025, .022), edge * .9)
+    H.h += rows * (gaps - .5) * .0008
+    t = teeth_of(H, photo); H.mix((.62, .53, .30), t * .9); H.r = H.r * (1 - rows) + .25 * rows
+    H.eyes("pale"); H.save("true_crooked_head", up=2, mask=True)
+    B = Paint(o, J, src, "body", ["body"], skin=HANDS + NECK); cloth = (B.c @ LUM)[..., None] * .26 * np.array((1.1, .95, .8)); B.dead((.92, .88, .74), 703, warm=.08, vein=1.2); k = smooth(.4, .6, B.w["skin"])[..., None]
+    B.c = cloth * (1 - k) + B.c * k; B.mix((.06, .035, .02), B.w["skin"] * smooth(.5, .7, B.noise(30, 704)) * .6); B.save("true_crooked_body", smooth_=.3)
+    grain("true_crooked_coat", (.090, .066, .042), 51, kind="wool"); grain("true_crooked_felt", (.062, .048, .036), 52, kind="wool", meters=.2)
+    dress(o, {"head": "true_crooked_head", "body": "true_crooked_body"}); opacity(o, J, src, "true_crooked_hair", (.26, .22, .17), 1.2); dress(o, {"opacity": "true_crooked_hair"})
+    hip = at(J, "hips")[2]; knee = at(J, "L Calf")[2]
+    coat = shell(o, J, lambda P, W: (W(*TORSO, "L UpperArm", "R UpperArm") + .9 * W("L Forearm", "R Forearm") > .55) & (P[:, 2] > hip - .06), "true_crooked_coat", gap=.014, wrinkle=.01, tear=.12, seed=53, name="coat", ragged=.24)
+    tails = skirt(J, o, "true_crooked_coat", hip + .08, knee * .45, (.15, .12), (.25, .21), 54, depth=.03, folds=11, ragged=.28, tear=.30, trail=.10, arc_=(math.pi / 2 + .42, math.pi * 2.5 - .42))
+    drape_weights([tails], o, J)
+    # a hat that has been sat on
+    brow = at(J, "head") + V(0, .04, .178); p = Part("hat"); tilt = (-9, 8, 0)
+    p.lathe("true_crooked_felt", tuple(brow + V(.006, 0, .004)), [(.150, -.012), (.148, -.004), (.100, .004), (.094, .012), (.090, .075), (.097, .14), (.090, .19), (.070, .197), (.002, .185)], n=28, rot=tilt)
+    hat = p.obj(); P = verts(hat); q = P - brow; hi = smooth(.02, .19, q[:, 2]); P[:, 0] += hi ** 2 * .06 + np.sin(hi * 9) * .012; P[:, 1] -= hi * .025; P[:, 2] -= smooth(.07, .16, np.hypot(q[:, 0], q[:, 1])) * (.02 + .02 * np.sin(np.arctan2(q[:, 1], q[:, 0]) * 3)); put(hat, P); rigid(hat, "head")
+    finish("true_crooked_man", o, J, [coat, tails, hat])
+
+# ------------------------------------------------------------------ Hollow Child: ready or not
+def hollow_child():
+    o, J, d = body("Sports_Female_01"); src = d + "/Textures/f021"; subdivide(o, 1)
+    face = set(); 
+    for b in J:
+        q = b
+        while q and q != "head": q = J[q][0]
+        if q: face.add(b)
+    J = reshape(o, J, {b: ((.86, .86) if b in face else (.66, .68) if any(k in b for k in ("Thigh", "Calf", "Arm", "arm")) else (.70, .72)) for b in J})
+    sculpt(o, J, gaunt(.7, .35))
+    push(o, "jaw", (0, 0, -.010)); push(o, "LMouthCorner", (.006, -.002, -.002)); push(o, "RMouthCorner", (-.006, -.002, -.002))
+    for x in (-1, 1): dent(o, J, (x * .027, .095, .078), (.015, .03, .012), (0, -.012, 0))
+    def scale(v): return np.array(v) * .86
+    H = Paint(o, J, src, "head", ["head"]); H.dead((.96, .95, .97), 801, warm=.08, vein=.5, mottle=.35)
+    for x in (-1, 1):   # where the eyes were there is only a hole
+        e = head(J, "REye" if x > 0 else "LEye") + V(0, .01, -.001); H.mix((.004, .002, .003), np.clip(H.blob(e, (.0135, .03, .0095)) * 1.9, 0, 1)); H.mul((.42, .30, .38), H.blob(e, (.022, .035, .018)) * .8)
+    H.eyes("black"); m = (head(J, "MUpperLip") + head(J, "MBottomLip")) / 2; H.mix((.006, .002, .002), np.clip(H.blob(m, (.012, .03, .008)) * 2.2, 0, 1)); H.mul((.55, .40, .45), H.blob(m, (.022, .035, .016)) * .8)
+    H.mix((.03, .022, .018), H.scalp() * .9); H.save("true_child_head", up=2, mask=True)
+    B = Paint(o, J, src, "body", ["body"], hands=HANDS, feet=FEET); B.dead((.94, .93, .95), 802, warm=.1, vein=.9, mottle=.7)
+    B.mix((.07, .052, .036), np.clip(B.w["feet"] + B.w["hands"], 0, 1) * smooth(.42, .68, B.noise(25, 803)) * .85); B.save("true_child_body", smooth_=.3)
+    grain("true_child_sack", (.46, .42, .33), 61, kind="burlap", meters=0, two=False); grain("true_child_doll", (.34, .27, .20), 62, kind="linen", meters=.15); flat("true_black", (.012, .01, .01), .2)
+    dress(o, {"head": "true_child_head", "body": "true_child_body"}); opacity(o, J, src, "true_child_lash_hair", (.06, .045, .035)); dress(o, {"opacity": "true_child_lash_hair"})
+    top = crown(o, J, centre=(0, .035, .08))[2] - at(J, "head")[2]
+    locks = hair(o, J, "true_child_hair", (.075, .052, .034), 804, n=130, length=.25, curtain=12, rad=(.072, .090, .100), crown=top + .006, y=.012, wet=.3, width=.9)
+    sack = shroud(o, J, 805, at(J, "L Calf")[2] + .02, cols=80, rows=48, flare=.055, mat="true_child_sack", tear=.35, settle=36)
+    rig_extras([(locks, 1), (sack, 0)], o, J)
+    # the rag doll, held by one arm
+    g = at(J, "handL") + (at(J, "L Finger2") - at(J, "handL")) * .9; p = Part("doll")
+    p.tube("true_child_doll", [tuple(g), tuple(g + V(0, 0, -.05))], .011, 7); p.ball("true_child_doll", tuple(g + V(0, .004, -.15)), .040, (1, .9, 1.05), n=14)
+    p.tube("true_child_doll", [tuple(g + V(0, 0, -.05)), tuple(g + V(.008, 0, -.115))], .017, 8); p.tube("true_child_doll", [tuple(g + V(.006, 0, -.08)), tuple(g + V(.065, .005, -.14))], .010, 7, .007)
+    neck = g + V(0, .004, -.185); p.tube("true_child_doll", [tuple(neck), tuple(neck + V(-.004, 0, -.10))], .030, 10, .036)
+    for x in (-1, 1): p.tube("true_child_doll", [tuple(neck + V(x * .018, 0, -.09)), tuple(neck + V(x * .035, .005, -.19))], .013, 7, .009)
+    for x in (-1, 1): p.ball("true_black", tuple(g + V(x * .015, .040, -.145)), .0065, n=8)
+    doll = rigid(p.obj(), "handL")
+    finish("true_hollow_child", o, J, [locks, sack, doll])
+
+# ------------------------------------------------------------------ Hurler (poltergeist): a sack, and everything that was ever thrown at it
+def shard(p, mat, q, out, size, seed):
+    """A broken piece of a plate standing out of something."""
+    r = random.Random(seed); out = np.array(out) / np.linalg.norm(out); u = np.cross(out, (0, 0, 1) if abs(out[2]) < .9 else (1, 0, 0)); u /= np.linalg.norm(u); v = np.cross(out, u); a = r.uniform(0, 6.3); u, v = u * math.cos(a) + v * math.sin(a), v * math.cos(a) - u * math.sin(a)
+    b = q - out * size * .25; pts = [b - u * size * .45, b + u * size * .5, q + out * size * r.uniform(.5, 1.0) + u * size * r.uniform(-.25, .25), q + out * size * .35 - u * size * r.uniform(.2, .5)]
+    for off in (v * .0018, -v * .0018): p.quad(mat, *[x + off for x in (pts if off @ v > 0 else pts[::-1])])
+    for i in range(4): p.quad(mat, pts[i] + v * .0018, pts[i] - v * .0018, pts[(i + 1) % 4] - v * .0018, pts[(i + 1) % 4] + v * .0018)
+def cutlery(p, mat, q, out, kind, L=.11):
+    out = np.array(out) / np.linalg.norm(out); u = np.cross(out, (0, 0, 1) if abs(out[2]) < .9 else (1, 0, 0)); u /= np.linalg.norm(u)
+    a = q - out * .01; b = q + out * L; p.tube(mat, [tuple(a), tuple((a + b) / 2), tuple(b)], .0042, 7, .0030)
+    if kind == "fork":
+        p.tube(mat, [tuple(b - u * .011), tuple(b + u * .011)], .0030, 6)
+        for k in (-.011, -.0037, .0037, .011): p.tube(mat, [tuple(b + u * k), tuple(b + u * k + out * .032)], .0017, 5, .0006)
+    else:   # a spoon's bowl: a shallow dish, long and thin, not a bead
+        v = np.cross(out, u); ring = [b + out * (.019 - .019 * math.cos(a)) + u * (.0115 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 17)]
+        mid = b + out * .019 - v * .0045
+        for i in range(16):
+            p.quad(mat, mid, ring[i], ring[i + 1], mid); p.quad(mat, mid - v * .0012, ring[i + 1] - v * .0012, ring[i] - v * .0012, mid - v * .0012)
+        p.tube(mat, [tuple(x) for x in ring], .0013, 5)
+
+def hurler():
+    fingers = {f"{q} Finger{f}{e}": (1.35 if f != "0" else 1.15, 1.0) for q in "LR" for f in "01234" for e in ("", "1", "2")}
+    o, J, src = load("Sports_Male_01", {**THIN, "Neck": (1.05, .95), **both("Clavicle", (1.12, 1)), **both("UpperArm", (1.28, .9)), **both("Forearm", (1.40, .95)), "handL": (1.30, 1.15), "handR": (1.30, 1.15), "Spine1": (1.02, .86), "Spine2": (1.04, .98), **fingers}, cut=("opacity",))
+    sculpt(o, J, gaunt(.8, .8))
+    H = Paint(o, J, src, "head", ["head"]); H.dead((.80, .78, .74), 901, warm=.1, vein=.5)
+    for side in ("REye", "LEye"): H.mix((.006, .004, .004), np.clip(H.blob(head(J, side), (.030, .05, .024)) * 2, 0, 1) * (1 - H.eyeball()))
+    H.mix((.008, .004, .004), np.clip(H.blob((head(J, "MUpperLip") + head(J, "MBottomLip")) / 2, (.036, .05, .022)) * 2, 0, 1) * (1 - H.eyeball())); H.eyes("pale"); H.save("true_hurler_head", mask=True)
+    B = Paint(o, J, src, "body", ["body"], hands=HANDS); B.dead((.76, .74, .70), 902, warm=.12, vein=1.1)
+    B.mul((.55, .40, .55), smooth(.6, .72, B.noise(12, 903)) * .8); B.mix((.09, .07, .05), np.clip(smooth(.5, .75, B.noise(20, 904)) * .6 + B.w["hands"] * .35, 0, 1)); B.save("true_hurler_body", smooth_=.3)
+    grain("true_hurler_sack", (.40, .31, .19), 71, kind="burlap", meters=.22, var=.6); grain("true_hurler_rag", (.10, .085, .07), 72, kind="cloth")
+    flat("true_rope", (.30, .24, .14), .15); flat("true_china", (.78, .77, .70), .86); flat("true_tin", (.42, .41, .38), .66, .92); flat("true_blue", (.07, .11, .30), .85)
+    dress(o, {"head": "true_hurler_head", "body": "true_hurler_body"})
+    h = at(J, "head"); eyes = [head(J, "REye"), head(J, "LEye")]; mouth = (head(J, "MUpperLip") + head(J, "MBottomLip")) / 2
+    def sack_keep(P, W):
+        Q = P - h; k = (W(*FACE) > .45) | ((W("Neck") > .3) & (Q[:, 2] > -.075))
+        for i, e in enumerate(eyes):   # two holes torn with fingers, not cut
+            d = ((Q[:, 0] - e[0]) / (.021 + .004 * i)) ** 2 + ((Q[:, 2] - e[2] + .004 * i) / (.017 - .002 * i)) ** 2; k &= ~((d < 1 + .6 * (noise3(Q, 160, 905 + i) - .5)) & (Q[:, 1] > .05))
+        slit = np.abs(Q[:, 2] - mouth[2] - 3.5 * Q[:, 0] ** 2 - .006 * (noise3(Q, 120, 907) - .5)) < .0075 + .008 * (noise3(Q, 90, 908) > .6); k &= ~(slit & (np.abs(Q[:, 0]) < .043) & (Q[:, 1] > .06))
+        return k
+    sack = shell(o, J, sack_keep, "true_hurler_sack", gap=.011, wrinkle=.0055, seed=73, name="sack")
+    P = verts(sack); Q = P - h
+    for x in (-1, 1):   # the corners of the sack stand up
+        g = np.exp(-(((Q - V(x * .070, .025, .205)) / V(.04, .05, .04)) ** 2).sum(1)); P = P + g[:, None] * V(x * .035, -.004, .045)
+    # a sack hangs loose: over the face it is drawn part of the way out to its own shape, and creases where it falls
+    c = h + V(0, .028, .085); d = P - c; rad = np.maximum(np.linalg.norm(d, axis=1), 1e-6); n_ = d / rad[:, None]; full = 1 / np.sqrt(((n_ / V(.100, .122, .140)) ** 2).sum(1))
+    loose = np.maximum(rad, rad + (full - rad) * .8) + (noise3(P, 38, 915) - .5) * .016 + (noise3(P * V(2.6, 2.6, .5), 40, 916) - .5) * .010
+    drop = smooth(h[2] - .02, h[2] + .035, P[:, 2]); P = c + n_ * (rad + (loose - rad) * drop)[:, None]
+    put(sack, P); rigid(sack, "head")
+    neck = at(J, "Neck"); nz = h[2] - .055; sf = surface(o)
+    p = Part("rope")
+    for k, off in enumerate((0, .011)):
+        p.tube("true_rope", [tuple(hit(sf, (neck[0], neck[1] + .012, nz - off), (math.cos(a), math.sin(a), .0), .012, far=.115)) for a in np.linspace(0, 2 * math.pi, 40)], .0058, 7)
+    knot = hit(sf, (neck[0], neck[1] + .012, nz - .005), (.35, 1, 0), .018, far=.115); p.ball("true_rope", tuple(knot), .012, n=8); p.tube("true_rope", [tuple(knot), tuple(knot + V(.012, .016, -.09)), tuple(knot + V(.004, .022, -.22))], .0060, 7, .0045)
+    rope = p.obj(); blend_weights(rope, lambda q: {"Neck": 1} if q[2] > nz - .06 else {"Spine2": 1})
+    r = random.Random(906); p = Part("stuck")
+    top = h + V(0, .03, .09)
+    for i in range(9):
+        d = V(r.uniform(-1, 1), r.uniform(-.8, .5), r.uniform(.1, 1)); q = hit(surface(sack), top, d, -.002, far=.2)
+        if i % 3 == 0: cutlery(p, "true_tin", q, d, "fork" if i % 2 else "spoon", r.uniform(.05, .10))
+        else: shard(p, "true_china" if i % 4 else "true_blue", q, d, r.uniform(.028, .055), 910 + i)
+    stuck = rigid(p.obj(), "head")
+    more = []
+    for bone, n_ in (("R UpperArm", 5), ("L UpperArm", 4), ("Spine2", 6), ("R Forearm", 3), ("L Forearm", 2)):
+        p = Part("more")
+        nxt = {"R UpperArm": "R Forearm", "L UpperArm": "L Forearm", "Spine2": "Neck", "R Forearm": "handR", "L Forearm": "handL"}[bone]; a_, b_ = at(J, bone), at(J, nxt)
+        for i in range(n_):
+            c = a_ + (b_ - a_) * r.uniform(.15, .85); axis = (b_ - a_) / np.linalg.norm(b_ - a_)
+            d = V(r.uniform(-1, 1), r.uniform(-1, 1), r.uniform(-.2, 1)); d = d - axis * (d @ axis) if bone != "Spine2" else V(r.uniform(-1, 1), r.choice((-1, 1)) * r.uniform(.4, 1), r.uniform(0, .8))
+            d = d / max(np.linalg.norm(d), 1e-6); q = hit(sf, tuple(c), d, -.002, far=.2 if bone == "Spine2" else .085)
+            if i % 2: cutlery(p, "true_tin", q, d, "fork" if r.random() < .6 else "spoon", r.uniform(.05, .10))
+            else: shard(p, "true_china" if i % 3 else "true_blue", q, d, r.uniform(.03, .06), 930 + i + n_ * 11)
+        more.append(rigid(p.obj(), bone))
+    hip = at(J, "hips")[2]
+    trousers = shell(o, J, lambda P, W: (W("hips", *LEGS, "Spine") > .6) & (P[:, 2] < hip + .08) & (P[:, 2] > at(J, "L Foot")[2] + .07), "true_hurler_rag", gap=.009, wrinkle=.012, tear=.08, seed=74, name="trousers", ragged=.26)
+    grain("true_hurler_shirt", (.44, .39, .30), 75, kind="linen", var=.5)
+    shirt = shell(o, J, lambda P, W: (W("Spine", "Spine1", "Spine2", "hips", "R Clavicle", "L Clavicle", "R UpperArm", "L UpperArm") > .55) & (P[:, 2] > hip - .02), "true_hurler_shirt", gap=.008, wrinkle=.009, tear=.09, seed=76, name="shirt", ragged=.3)
+    finish("true_hurler", o, J, [trousers, shirt, sack, rope, stuck, *more])
+
+# ------------------------------------------------------------------ Magpie (poltergeist): everything that shines comes home with it
+def feather_tex(name):
+    n = 512; Y, X = np.mgrid[0:n, 0:n] / n; rgba = np.zeros((n, n, 4)); r = np.random.default_rng(5)
+    for col, (white, sheen) in enumerate(((0, (.03, .04, .07)), (0, (.02, .05, .05)), (1, (.03, .03, .04)), (0, (.015, .015, .02)))):
+        x = (X * 4 - col) - .5; inside = (X * 4 >= col) & (X * 4 < col + 1); w = .40 * np.sin(np.pi * np.clip(Y * .93 + .05, 0, 1)) ** .55 * (1 - .35 * Y)
+        barb = ((Y * 60 + np.abs(x) * 34) % 1); split = ((Y * 7.3 + col * .37 + (x > 0) * .5) % 1 < .035) & (np.abs(x) > w * .45)
+        a = inside & (np.abs(x) < w * (1 - .1 * (barb > .8))) & ~split; c = np.array(sheen) * (1.0 + 1.6 * barb[..., None]) + r.random((n, n, 1)) * .02
+        if white: c = np.where(((Y > .42) & (np.abs(x) > .02))[..., None], np.array((.62, .63, .60)) * (.75 + .3 * barb[..., None]), c)
+        shaft = inside & (np.abs(x) < .018 * (1 - .6 * Y))
+        rgba[..., :3] = np.where(a[..., None], c, rgba[..., :3]); rgba[..., :3] = np.where(shaft[..., None], np.array((.10, .09, .09)), rgba[..., :3]); rgba[..., 3] = np.maximum(rgba[..., 3], (a | shaft).astype(float))
+    return leafmat(name, rgba, .55)
+
+def magpie():
+    fingers = {f"{q} Finger{f}{e}": (1.6 if f != "0" else 1.3, .66) for q in "LR" for f in "01234" for e in ("", "1", "2")}
+    o, J, src = load("Sports_Female_01", {**THIN, "Neck": (1.35, .66), "handL": (1.2, .8), "handR": (1.2, .8), **fingers})
+    sculpt(o, J, gaunt(1.2, 1.3))
+    nose = head(J, "MNose")
+    dent(o, J, tuple(nose + V(0, -.004, .004)), (.018, .022, .026), (0, .030, -.012)); dent(o, J, tuple(nose + V(0, .002, -.012)), (.010, .02, .012), (0, .016, -.018))
+    push(o, "jaw", (0, .004, -.004))
+    H = Paint(o, J, src, "head", ["head"]); H.dead((.86, .86, .88), 1001, warm=.1, vein=.9, contrast=1.45); H.sockets(1.0, (.02, .012, .02), 1.2); H.hollow(1.2); H.creases(.7, 75, 1002)
+    H.lips((.06, .04, .06), .9); H.eyes("black"); e = np.hypot(H.X - .263 - .010, H.Y - .931 + .009); H.mix((.95, .95, .90), smooth(.0085, .006, e))   # one hard point of light in each
+    H.mix((.02, .018, .022), H.scalp() * .93); H.save("true_magpie_head", up=2, mask=True)
+    B = Paint(o, J, src, "body", ["body"], hands=HANDS); B.dead((.84, .84, .86), 1003, warm=.1, vein=1.1); B.mix((.035, .03, .035), B.w["hands"] * smooth(.40, .68, B.noise(22, 1004)) * .9); B.save("true_magpie_body", smooth_=.4)
+    grain("true_magpie_coat", (.048, .045, .054), 81, kind="wool"); grain("true_magpie_skirt", (.075, .064, .056), 82, kind="linen")
+    flat("true_silver", (.62, .62, .60), .78, .95); flat("true_brass", (.52, .38, .13), .55, .9); flat("true_twine", (.16, .12, .08), .1); flat("true_black", (.012, .01, .01), .2); flat("true_nail", (.035, .03, .03), .75); flat("true_face_", (.80, .78, .66), .9)
+    feather_tex("true_magpie_feather_hair")
+    dress(o, {"head": "true_magpie_head", "body": "true_magpie_body"}); opacity(o, J, src, "true_magpie_lash_hair", (.03, .03, .035)); dress(o, {"opacity": "true_magpie_lash_hair"})
+    hip = at(J, "hips")[2]; knee = at(J, "L Calf")[2]
+    coat = shell(o, J, lambda P, W: (W(*TORSO, *ARMS) > .55) & (P[:, 2] > hip - .05), "true_magpie_coat", gap=.018, wrinkle=.012, tear=.08, seed=83, name="coat", ragged=.2)
+    back = skirt(J, o, "true_magpie_coat", hip + .08, knee * .55, (.15, .12), (.24, .22), 84, depth=.03, folds=10, ragged=.3, tear=.25, trail=.12, arc_=(math.pi / 2 + .75, math.pi * 2.5 - .75))
+    under = skirt(J, o, "true_magpie_skirt", hip + .06, knee * .70, (.138, .108), (.18, .15), 85, depth=.028, folds=12, ragged=.28, tear=.2)
+    drape_weights([back, under], o, J)
+    locks = hair(o, J, "true_magpie_hair", (.03, .028, .034), 86, n=110, length=.30, curtain=5, wet=.4, width=.8); hair_weights(locks, J)
+    r = random.Random(1005); sf = surface(o); feathers = []
+    def feather(p, q, along, out, L, w, col):
+        along = np.array(along) / np.linalg.norm(along); out = np.array(out) / np.linalg.norm(out); side = np.cross(along, out); side /= max(np.linalg.norm(side), 1e-6)
+        a = np.array(q); b = a + along * L + out * .012
+        p.quad("true_magpie_feather_hair", a - side * w, a + side * w, b + side * w, b - side * w)
+        f = p.bm.faces[-1] if hasattr(p.bm.faces, "ensure_lookup_table") and (p.bm.faces.ensure_lookup_table() or True) else None
+        for l, uv_ in zip(f.loops, ((col / 4, 1), ((col + 1) / 4, 1), ((col + 1) / 4, 0), (col / 4, 0))): l[p.uv].uv = uv_
+    for bone, nxt, n_, rad in (("R UpperArm", "R Forearm", 26, .09), ("L UpperArm", "L Forearm", 26, .09), ("R Forearm", "handR", 12, .07), ("L Forearm", "handL", 12, .07), ("Spine2", "Neck", 60, .22), ("Spine1", "Spine2", 30, .22)):
+        p = Part("f"); a_, b_ = at(J, bone), at(J, nxt); axis = (b_ - a_) / np.linalg.norm(b_ - a_)
+        for i in range(n_):
+            c = a_ + (b_ - a_) * r.uniform(0, 1)
+            if bone.startswith("Spine"):
+                ang = r.uniform(math.pi * .95, math.pi * 2.05) if r.random() < .8 else r.uniform(.15, .75) * r.choice((1, -1)) + math.pi / 2 + r.choice((-.9, .9)); d = V(math.cos(ang), math.sin(ang), r.uniform(0, .5)); q = hit(sf, tuple(c), d, .022, far=.24); along = V(d[0] * .35, d[1] * .35, -1)
+            else:
+                d = V(r.uniform(-1, 1), r.uniform(-1, .4), r.uniform(-.2, 1)); d = d - axis * (d @ axis); d /= max(np.linalg.norm(d), 1e-6); q = hit(sf, tuple(c), d, .020, far=rad); along = axis * .6 + d * .45 + V(0, -.3, -.2)
+            feather(p, q, along, d, r.uniform(.07, .17), r.uniform(.013, .024), r.choice((0, 0, 1, 1, 2, 3, 3)))
+        feathers.append(rigid(p.obj(), bone))
+    # what it has taken, hung where it can hear it
+    bits = []
+    def key(p, at_, mat):
+        p.tube(mat, [tuple(at_ + V(math.cos(a) * .012, 0, math.sin(a) * .012 - .012)) for a in np.linspace(0, 2 * math.pi, 14)], .0022, 6); p.tube(mat, [tuple(at_ + V(0, 0, -.024)), tuple(at_ + V(0, 0, -.068))], .0030, 7)
+        for z in (-.058, -.068): p.tube(mat, [tuple(at_ + V(0, 0, z)), tuple(at_ + V(.014, 0, z))], .0027, 5)
+    def watch(p, at_):
+        p.cyl("true_brass", tuple(at_ + V(0, 0, -.025)), .024, .010, rot=(90, 0, 0), n=32, bevel=.002); p.cyl("true_face_", tuple(at_ + V(0, .0052, -.025)), .019, .001, rot=(90, 0, 0), n=32, bevel=0)
+        p.tube("true_black", [tuple(at_ + V(0, .007, -.025)), tuple(at_ + V(.011, .007, -.018))], .0009, 4); p.tube("true_black", [tuple(at_ + V(0, .007, -.025)), tuple(at_ + V(-.004, .007, -.040))], .0007, 4)
+    front = [(x, z) for x, z in ((-.10, .30), (-.065, .18), (-.028, .33), (.02, .22), (.06, .31), (.095, .19), (-.11, .04), (.11, .05), (-.05, .01), (.05, .02), (.005, .10))]
+    for i, (x, z) in enumerate(front):
+        zz = hip + z; q = hit(sf, (x, 0, zz), (0, 1, 0), .030, far=.25); drop_ = r.uniform(.02, .10); end = q + V(0, .006, -drop_); bone = "Spine2" if z > .24 else "Spine1" if z > .12 else "hips"
+        p = Part("bit"); p.tube("true_twine", [tuple(q + V(0, -.012, .004)), tuple(end)], .0013, 4)
+        if i % 4 == 0: key(p, end, "true_silver" if i % 8 else "true_brass")
+        elif i % 4 == 1: cutlery(p, "true_silver", end + V(0, 0, .008), (0, .04, -1), "spoon", .085)
+        elif i % 4 == 2: watch(p, end)
+        else: key(p, end, "true_brass"); key(p, end + V(.012, .004, -.004), "true_silver")
+        bits.append(rigid(p.obj(), bone))
+    finish("true_magpie", o, J, [coat, back, under, locks, *feathers, *bits, *claws(J, "true_nail", .030, .0046)])
+
+# ------------------------------------------------------------------ Landlady (poltergeist): it is still her house, and the chairs go where she puts them
+def landlady():
+    o, J, src = load("Female_Adult_04", {"Neck": (1.55, .72), "Spine": (1.06, .86), "Spine1": (1.08, .84), "Spine2": (1.04, .9), **both("UpperArm", (1.04, .84)), **both("Forearm", (1.08, .8)), **both("Thigh", (1.08, .86)), **both("Calf", (1.08, .86)), "handL": (1.12, .84), "handR": (1.12, .84)}, cut=("opacity",))
+    sculpt(o, J, gaunt(1.1, 1.15))
+    # a mouth that has not approved of anything in seventy years
+    push(o, ("MUpperLip", "LUpperlip", "RUpperlip", "MBottomLip", "LMouthBottom", "RMouthBottom"), (0, -.0045, 0)); push(o, "LMouthCorner", (.001, -.003, -.008)); push(o, "RMouthCorner", (-.001, -.003, -.008)); push(o, ("LOuterEyebrow", "ROuterEyebrow"), (0, 0, .004)); push(o, "MMiddleEyebrow", (0, 0, -.004))
+    push(o, ("REyeBlinkTop", "LEyeBlinkTop"), (0, 0, .0028))
+    H = Paint(o, J, src, "head", ["head"]); photo = H.c.copy(); H.dead((.93, .88, .82), 1101, warm=.14, vein=.7, mottle=.55, contrast=1.35)
+    H.sockets(.75, (.09, .03, .035)); H.hollow(1.35); H.creases(1.0, 62, 1102)
+    for x in (-1, 1):   # the two deep lines from nose to mouth
+        a_ = head(J, "MNose") + V(x * .018, -.018, -.004); b_ = head(J, "LMouthCorner" if x < 0 else "RMouthCorner") + V(x * .006, -.004, -.008)
+        t_ = np.clip(((H.Q - a_) @ (b_ - a_)) / ((b_ - a_) @ (b_ - a_)), 0, 1); d_ = np.linalg.norm(H.Q - a_ - t_[..., None] * (b_ - a_), axis=-1); line = np.exp(-(d_ / .0028) ** 2); H.mul((.55, .40, .40), line * .8); H.h -= line * .0014
+    H.lips((.20, .09, .09), .8); H.eyes("white")
+    scalp = H.scalp(); comb = noise3(H.Q * np.array((9.0, 1.0, 1.0)), 110, 1103); H.c = H.c * (1 - scalp[..., None]) + (np.array((.15, .145, .14)) * (.45 + 1.1 * comb[..., None])) * scalp[..., None]
+    part_ = np.exp(-(H.Q[..., 0] / .0022) ** 2) * scalp * smooth(.02, .06, H.Q[..., 1]); H.mix((.46, .40, .36), part_ * .8); H.h += scalp * (comb - .5) * .0009; H.save("true_landlady_head", up=2, mask=True)
+    B = Paint(o, J, src, "body", ["body"], skin=HANDS + NECK); suit = B.c.copy(); B.dead((.93, .88, .82), 1104, warm=.14, vein=.9, mottle=.6); k = smooth(.4, .6, B.w["skin"])[..., None]
+    B.c = np.clip((suit @ LUM) * .16 + .012, 0, 1)[..., None] * (1 - k) + B.c * k; B.save("true_landlady_body", smooth_=.3)
+    grain("true_landlady_dress", (.062, .040, .050), 91, kind="linen", var=.3, meters=.3, two=False); grain("true_landlady_skirt", (.062, .040, .050), 92, kind="linen", var=.35, meters=.3); grain("true_landlady_apron", (.56, .53, .45), 93, kind="linen", var=.22, meters=.3)
+    flat("true_silver", (.62, .62, .60), .78, .95); flat("true_brass", (.52, .38, .13), .55, .9); grain("true_landlady_bun", (.16, .155, .15), 94, kind="linen", var=.9, meters=.05, two=False, smooth_=.35)
+    dress(o, {"head": "true_landlady_head", "body": "true_landlady_body"})
+    hip = at(J, "hips")[2]; neck = at(J, "Neck"); h = at(J, "head"); waist = at(J, "Spine")[2] + .02
+    bodice = shell(o, J, lambda P, W: (W(*TORSO, *ARMS) + W("Neck") > .55) & (P[:, 2] > hip - .06) & (P[:, 2] < h[2] - .040), "true_landlady_dress", gap=.008, wrinkle=.003, seed=95, name="bodice")
+    sk = skirt(J, o, "true_landlady_skirt", waist, .018, (.135, .108), (.275, .265), 96, rows=40, depth=.045, folds=16, ragged=.015, trail=.07)
+    apron = skirt(J, o, "true_landlady_apron", waist - .012, hip * .36, (.142, .116), (.238, .232), 97, cols=72, rows=30, depth=.012, folds=16, ragged=.02, arc_=(math.pi / 2 - .78, math.pi / 2 + .78))
+    drape_weights([sk, apron], o, J)
+    p = Part("band"); cy = at(J, "Spine")[1] * .6
+    for z_, rr in ((waist, 1.07), (waist - .018, 1.09)): p.tube("true_landlady_apron", [(math.cos(a) * .136 * rr, cy + math.sin(a) * .109 * rr, z_) for a in np.linspace(0, 2 * math.pi, 48)], .008, 8)
+    p.tube("true_brass", [(math.cos(a) * .132 , cy + math.sin(a) * .106 , 0) for a in (0, .01)], .001, 4) if False else None
+    ring = V(.125, cy + .075, waist - .07); p.tube("true_brass", [tuple(ring + V(math.cos(a) * .026, .004, math.sin(a) * .026)) for a in np.linspace(0, 2 * math.pi, 28)], .0028, 7); p.tube("true_brass", [tuple(ring + V(0, 0, .026)), (ring[0] - .02, ring[1] - .02, waist)], .0022, 5)
+    r = random.Random(1105)
+    for i in range(6):
+        a = -1.9 + i * .22 + r.uniform(-.05, .05); q = ring + V(math.cos(a) * .026, .006 + i * .002, math.sin(a) * .026); tip = q + V(math.cos(a) * .035, .004, math.sin(a) * .075 - .01)
+        p.tube("true_silver" if i % 2 else "true_brass", [tuple(q), tuple(tip)], .0028, 6); p.tube("true_silver" if i % 2 else "true_brass", [tuple(tip), tuple(tip + V(.012, 0, .002))], .0035, 5)
+    band = p.obj(); rigid(band, "hips")
+    p = Part("collar"); sf = surface(o)
+    for z_ in (h[2] - .042, h[2] - .030): p.tube("true_landlady_apron", [tuple(hit(sf, (neck[0], neck[1] + .012, z_), (math.cos(a), math.sin(a), 0), .006, far=.10)) for a in np.linspace(0, 2 * math.pi, 40)], .0046, 7)
+    p.ball("true_silver", tuple(hit(sf, (neck[0], neck[1] + .012, h[2] - .036), (0, 1, 0), .014, far=.10)), .0085, (1, .6, 1.15), n=16)
+    collar = rigid(p.obj(), "Neck")
+    back = crown(o, J, (0, -1, .55), gap=.0); p = Part("bun"); p.ball("true_landlady_bun", tuple(back + V(0, -.018, .008)), .040, (1.05, .8, 1), n=24)
+    p.tube("true_landlady_bun", [tuple(back + V(math.cos(a) * .030, -.040, .008 + math.sin(a) * .030)) for a in np.linspace(0, 2 * math.pi * 1.6, 40)], .0075, 8, .003)
+    p.tube("true_silver", [tuple(back + V(-.06, -.03, .045)), tuple(back + V(.055, -.035, -.012))], .0022, 6)
+    bun = rigid(p.obj(), "head")
+    finish("true_landlady", o, J, [bodice, sk, apron, band, collar, bun])
+
+# ------------------------------------------------------------------ Night Hag (demon): sits on sleepers
+def night_hag():
+    fingers = {f"{q} Finger{f}{e}": (1.55 if f != "0" else 1.25, .7) for q in "LR" for f in "01234" for e in ("", "1", "2")}
+    o, J, src = load("Sports_Female_01", {**THIN, **both("UpperArm", (1.22, .58)), **both("Forearm", (1.34, .55)), **both("Thigh", (1.04, .58)), **both("Calf", (1.06, .54)), "Spine1": (1, .68), "Spine2": (1, .76), "Neck": (1.3, .6), "handL": (1.25, .8), "handR": (1.25, .8), **fingers})
+    sculpt(o, J, gaunt(1.8, 1.9))
+    push(o, "jaw", (0, .016, -.010)); push(o, "LMouthCorner", (-.002, -.006, -.008)); push(o, "RMouthCorner", (.002, -.006, -.008)); push(o, ("MUpperLip", "LUpperlip", "RUpperlip"), (0, -.008, .001))
+    nose = head(J, "MNose"); dent(o, J, tuple(nose), (.015, .02, .022), (0, .013, -.014)); dent(o, J, (0, .112, -.012), (.018, .022, .016), (0, .018, -.006))
+    H = Paint(o, J, src, "head", ["head"]); photo = H.c.copy(); H.dead((.72, .74, .58), 1201, warm=.08, vein=1.3, mottle=1.3, contrast=1.55)
+    H.sockets(.85, (.04, .018, .01), 1.25); H.hollow(1.6); H.creases(1.25, 58, 1202); H.lips((.08, .035, .03), .9)
+    for x0, y0, z0, rad in ((.030, .112, .045, .0042), (-.018, .126, .01, .0032), (-.046, .09, .10, .0036)): w_ = H.blob((x0, y0, z0), (rad, rad, rad)); H.mix((.10, .06, .04), np.clip(w_ * 2, 0, 1)); H.h += w_ * .002
+    t = teeth_of(H, photo); H.mix((.48, .36, .14), t * .85); H.eyes("pale"); H.mix((.78, .55, .10), H.eyeball() * smooth(.007, .011, np.hypot(H.X - .263, H.Y - .931)) * .7)
+    H.mix((.34, .34, .30), H.scalp() * .5); H.save("true_hag_head", up=2, mask=True)
+    B = Paint(o, J, src, "body", ["body"], hands=HANDS, feet=FEET); B.dead((.70, .72, .57), 1203, warm=.08, vein=1.5, mottle=1.3, contrast=1.5); B.creases(.8, 40, 1204)
+    B.mix((.07, .05, .025), np.clip(B.w["hands"] + B.w["feet"], 0, 1) * smooth(.35, .68, B.noise(24, 1205)) * .85); B.save("true_hag_body", smooth_=.34)
+    grain("true_hag_shift", (.22, .185, .125), 101, kind="linen", var=.65, meters=.3); flat("true_hag_nail", (.40, .31, .10), .6)
+    dress(o, {"head": "true_hag_head", "body": "true_hag_body"}); opacity(o, J, src, "true_hag_lash_hair", (.30, .30, .27)); dress(o, {"opacity": "true_hag_lash_hair"})
+    hip = at(J, "hips")[2]; neck = at(J, "Neck")[2]; knee = at(J, "L Calf")[2]
+    bodice = shell(o, J, lambda P, W: (W(*TORSO, "L UpperArm", "R UpperArm") > .55) & (P[:, 2] > hip - .03) & (P[:, 2] < neck - .05 - .06 * np.exp(-((P[:, 0] - .04) / .07) ** 2)), "true_hag_shift", gap=.010, wrinkle=.012, tear=.13, seed=103, name="bodice", ragged=.26, hang=.03)
+    low = skirt(J, o, "true_hag_shift", hip + .07, knee * .9, (.128, .100), (.165, .140), 104, depth=.03, folds=12, ragged=.34, tear=.3)
+    drape_weights([low], o, J)
+    locks = hair(o, J, "true_hag_hair", (.62, .61, .55), 105, n=105, length=.60, curtain=6, wet=.3, width=.55); hair_weights(locks, J)
+    finish("true_night_hag", o, J, [bodice, low, locks, *claws(J, "true_hag_nail", .052, .0050, .55)])
+
+FORMS = dict(hurler=hurler, magpie=magpie, landlady=landlady, night_hag=night_hag, mourner=mourner, crooked_man=crooked_man, hollow_child=hollow_child, haint=haint, wailer=wailer, coal_man=coal_man, listener=listener, drowned=drowned)
 if __name__ == "__main__":
     for key in sys.argv[1:] or list(FORMS): reset(); ADD.clear(); MATS.clear(); MATS.update(json.load(open(RES + "/materials.json"))); FORMS[key]()

@@ -11,7 +11,9 @@ def posed(name, clip, t):
     d = Dam(f"{RES}/Models/{name}.bytes"); n, loop, keys = d.clips[clip]; G = fk(d, keys[int(t * (n - 1)) % n]); M = G @ d.bind
     P = np.c_[d.pos, np.ones(len(d.pos))]; out = np.zeros((len(P), 3))
     for k in range(4): out += d.W[:, k:k + 1] * np.einsum("nij,nj->ni", M[d.J[:, k]][:, :3], P)
-    hb = d.ix["head"]; return d, out[:, [0, 2, 1]], G[hb][:3, 3][[0, 2, 1]]
+    # where the face is and which way it looks, whatever the neck is doing
+    hb = d.ix["head"]; rest = np.linalg.inv(d.bind[hb]); T_ = M[hb]; f = (T_ @ np.r_[rest[:3, 3] + (0, .065, .085), 1])[:3]; fwd = T_[:3, :3] @ np.array((0, 0, 1.0)); up = T_[:3, :3] @ np.array((0, 1.0, 0))
+    return d, out[:, [0, 2, 1]], (f[[0, 2, 1]], fwd[[0, 2, 1]], up[[0, 2, 1]])
 
 def scene(name):
     reset(); sc = bpy.context.scene; clip, t = A.clip.split(":"); d, P, headat = posed(name, clip, float(t))
@@ -51,14 +53,14 @@ def shoot(sc, cam_at, look, lens, w, h, path):
 tiles = []
 for name in A.models:
     sc, P, hd = scene(name); top = float(P[:, 2].max()); mid = Vector((float(np.median(P[:, 0])), float(np.median(P[:, 1])), top * .52)); H = A.height
-    face = Vector((float(hd[0]), float(hd[1]), float(hd[2]) + .065)); d = max(top, 1.5) / 1.95
+    face = Vector(hd[0].tolist()); fwd = Vector(hd[1].tolist()).normalized(); side = fwd.cross(Vector((0, 0, 1))).normalized(); d = max(top, 1.5) / 1.95
     for v in A.views.split(","):
         path = f"/tmp/look_{name}_{v}.png"
         if v == "full": shoot(sc, mid + Vector((.9 * d, 3.5 * d, .2)), mid, 58, int(H * .56), H, path)
         elif v == "side": shoot(sc, mid + Vector((3.6 * d, .35, .1)), mid, 58, int(H * .56), H, path)
         elif v == "back": shoot(sc, mid + Vector((-.8, -1.55, .3)) * 2.0 * d, mid, 58, int(H * .56), H, path)
-        elif v == "face": shoot(sc, face + Vector((.17, .74, .02)), face, 75, int(H * .82), H, path)
-        elif v == "front": shoot(sc, face + Vector((0, .78, 0)), face, 75, int(H * .82), H, path)
+        elif v == "face": shoot(sc, face + (fwd * .74 - side * .22 + Vector((0, 0, .02))), face, 75, int(H * .82), H, path)
+        elif v == "front": shoot(sc, face + fwd * .8 + Vector((0, 0, .02)), face, 75, int(H * .82), H, path)
         tiles.append((name, Image.open(path).convert("RGB")))
 W = sum(t.width for _, t in tiles); H = tiles[0][1].height; im = Image.new("RGB", (W, H)); x = 0; dr = ImageDraw.Draw(im); last = None
 for n, t in tiles:

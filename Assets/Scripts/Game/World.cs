@@ -18,6 +18,12 @@ namespace Phasmo
     {
         public const int SolidLayer = 8, UsableLayer = 9; public const float HeadOut = 1.62f, LampPower = 4.3f;
         public static World I; public House House; public NavGrid Nav; public readonly List<DoorView> Doors = new List<DoorView>(); public readonly List<LightView> Lights = new List<LightView>(); public readonly List<HideView> Hides = new List<HideView>(); public bool Power = true; public Transform Van; public AudioSource Wind, Crickets, Room; public float Hush = 1; /* the weather sets these */ public float Gale, Chirp = 1; public Vector3 VanSpot; public Transform Rocker;
+        /// <summary>The furniture as built, in the order the house lists it.</summary>
+        public readonly List<Transform> Pieces = new List<Transform>();
+        public void Turn(int piece, bool round)
+        {
+            if (piece >= 0 && piece < Pieces.Count) Pieces[piece].localRotation = Quaternion.Euler(0, House.furniture[piece].rot + (round ? 180 : 0), 0);
+        }
         static readonly Dictionary<string, float> Tall = new Dictionary<string, float> { { "sofa", .75f }, { "armchair", .8f }, { "coffee_table", .45f }, { "fireplace", 2.7f }, { "tv", 1 }, { "bookshelf", 2 }, { "clock", 2.1f }, { "counter", .92f }, { "stove", 1 }, { "fridge", 1.5f }, { "table", .77f }, { "chair", .9f }, { "bed", .7f }, { "nightstand", .62f }, { "dresser", .86f }, { "tub", .62f }, { "toilet", .7f }, { "sink", .9f }, { "washer", 1 }, { "heater", 1.6f }, { "crib", 1 }, { "rocking_chair", 1 }, { "toy_chest", .45f }, { "dollhouse", .85f }, { "hall_table", .8f }, { "coat_rack", 1.7f }, { "covered", 1.36f }, { "shelves", 1.82f }, { "spinwheel", 1 }, { "radiostand", .9f }, { "altar", 1 }, { "cellar_rack", 2 }, { "crates", .9f }, { "cellar_bench", .95f }, { "barrels", .9f }, { "coalheap", .5f }, { "furnace", 1.6f }, { "jarshelf", 1.8f }, { "rootbin", .55f } };
 
         // The truck you can walk about in: floor, walls, roof, ramp and the furniture. Same numbers as farm.van().
@@ -43,7 +49,7 @@ namespace Phasmo
             foreach (var n in h.Farm ? new[] { "dressing", "grass", "corn" } : h.scenery ?? new string[0]) { var g = Art.Make(n, root); g.GetComponent<MeshRenderer>().shadowCastingMode = !n.EndsWith("dressing") ? UnityEngine.Rendering.ShadowCastingMode.Off : UnityEngine.Rendering.ShadowCastingMode.On; }
             foreach (var f in h.furniture)
             {
-                var g = Art.Make(f.kind, root, w.OnFloor(f.x, f.z), f.rot); g.layer = SolidLayer; if (f.kind == "rocking_chair") w.Rocker = g.transform;
+                var g = Art.Make(f.kind, root, w.OnFloor(f.x, f.z), f.rot); g.layer = SolidLayer; w.Pieces.Add(g.transform); if (f.kind == "rocking_chair") w.Rocker = g.transform;
                 if (f.hide) { w.AddHide(f, g); continue; } float tall = f.tall; if (f.sx <= 0 || tall <= 0 && !Tall.TryGetValue(f.kind, out tall)) continue;
                 var c = new GameObject("solid").AddComponent<BoxCollider>(); c.gameObject.layer = SolidLayer; c.transform.SetParent(root, false); c.transform.position = w.OnFloor(f.x, f.z, tall / 2); c.size = new Vector3(f.sx, tall, f.sz);
             }

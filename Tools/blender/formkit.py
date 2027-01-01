@@ -19,6 +19,10 @@ def load(who, shape=None, cut=()):
     if shape: J = reshape(o, J, shape)
     return o, J, d + "/" + pre
 
+def trim(o, J, material_, gone):
+    """Takes off part of the avatar: faces of one material whose middle (from the head bone) gone() picks out."""
+    bm = bmesh.new(); bm.from_mesh(o.data); mats = [m.name for m in o.data.materials]; h = at(J, "head")
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if material_ in mats[f.material_index] and gone(np.array(f.calc_center_median()) - h)], context="FACES"); bm.to_mesh(o.data); bm.free(); o.data.update()
 def at(J, bone): return np.array(J[bone][1].to_translation())
 def head(J, bone): return at(J, bone) - at(J, "head")
 
@@ -59,6 +63,37 @@ def head_scale(J, k, wide=1.0):
         while p and p != "head": p = J[p][0]
         if p: S[b] = (k, k * wide)
     return S
+
+def relax(o, J, centre, radius, times=40, k=.7):
+    """Skin grown over: smooths the surface inside a region given from the head bone."""
+    P = verts(o); E = np.empty(len(o.data.edges) * 2, 'i4'); o.data.edges.foreach_get("vertices", E); E = E.reshape(-1, 2)
+    g = np.clip(np.exp(-((((P - at(J, "head")) - np.array(centre)) / np.array(radius)) ** 4).sum(1)) * 1.3, 0, 1)
+    deg = np.bincount(E.ravel(), minlength=len(P)).astype(float)
+    for _ in range(times):
+        S = np.zeros_like(P); np.add.at(S, E[:, 0], P[E[:, 1]]); np.add.at(S, E[:, 1], P[E[:, 0]]); P = P + (S / np.maximum(deg, 1)[:, None] - P) * (g * k)[:, None]
+    put(o, P)
+
+def crown(o, J, direction=(0, 0, 1), centre=(0, .04, .10), gap=0.0):
+    """A point on the skull, out from its middle in a direction."""
+    return hit(surface(o), at(J, "head") + np.array(centre), direction, gap, far=.16)
+
+def chain(name, mat, pts, link=.046, r=.0045):
+    """Iron links along a line, each turned a quarter from the last."""
+    p = Part(name); pts = [V(*q) for q in pts]; seg = [np.linalg.norm(b - a) for a, b in zip(pts, pts[1:])]; L = sum(seg); step = link * .7
+    def along(s):
+        for a, b, l in zip(pts, pts[1:], seg):
+            if s <= l: return a + (b - a) * (s / max(l, 1e-6))
+            s -= l
+        return pts[-1]
+    for i in range(int(L / step)):
+        c = along((i + .5) * step); d = along(min(L, (i + 1) * step)) - along(i * step); d = d / max(np.linalg.norm(d), 1e-6)
+        u = np.cross(d, (0, 0, 1) if abs(d[2]) < .9 else (1, 0, 0)); u /= np.linalg.norm(u); side = u if i % 2 else np.cross(d, u)
+        p.tube(mat, [c + d * math.cos(a) * link * .52 + side * math.sin(a) * link * .3 for a in np.linspace(0, 2 * math.pi, 11)], r, 5)
+    return p.obj()
+
+def cone(p, mat, base, tip, r, n=7, r2=.0004):
+    """A spike from base to tip: claws, icicles, shards."""
+    p.tube(mat, [tuple(base), tuple((np.array(base) + np.array(tip)) / 2), tuple(tip)], r, n, r2); return p
 
 # ---------------------------------------------------------------- noise in space: no seams where the atlas is cut
 def _hash(i, j, k, seed):
@@ -139,6 +174,10 @@ class Paint:
         return np.exp(-((a - .5) / .014) ** 2) * smooth(.35, .65, fbm3(s.P, f * .25, seed + 7, 2))
     def cracks(s, f, seed, width=.05):
         w = np.stack([fbm3(s.P, f, seed + i, 2) for i in (3, 4, 5)], -1) - .5; f1, f2 = cells(s.P + w * .6 / f, f, seed); return 1 - smooth(0, width * 2, f2 - f1)
+    def creases(s, k=1.0, freq=70, seed=5):
+        """Old skin: fine folds running mostly across, darker in the bottom of each."""
+        w = np.stack([fbm3(s.P, 25, seed + i, 2) for i in (1, 2, 3)], -1) - .5; f1, f2 = cells((s.Q + w * .03) * np.array((1.0, 1.0, 3.2)), freq, seed)
+        line = (1 - smooth(0, .11, f2 - f1)) * smooth(.3, .65, s.noise(30, seed + 4)) * (1 - s.eyeball()); s.h -= line * .0007 * k; s.mul((.62, .52, .50), line * .65 * k)
     def eyeball(s): return smooth(.056, .049, np.hypot(s.X - .263, s.Y - .931))
     def eyes(s, kind, iris=(.30, .33, .33)):
         """The eyeball atlas: white (no iris), black, milk (a ghost of an iris), pale (a pinprick pupil), red."""
@@ -177,7 +216,7 @@ class Paint:
     def bald(s, seed=2):
         """Paints the hair out: skin the colour of the face, with pores."""
         face = s.blob((0, .10, .14), (.045, .04, .025)); tone = (s.c * face[..., None]).sum((0, 1)) / max(face.sum(), 1e-6)
-        skin = tone * (1 + (s.noise(260, seed, 3) - .5)[..., None] * .35 + (s.noise(30, seed + 3) - .5)[..., None] * .3)
+        skin = tone * (1 + (s.noise(420, seed, 2) - .5)[..., None] * .13 + (s.noise(30, seed + 3) - .5)[..., None] * .14)
         k = s.scalp()[..., None]; s.c = s.c * (1 - k) + skin * k; s.nor = s.nor * (1 - k) + np.array([.5, .5, 1]) * k
     def save(s, name, up=1, smooth_=None, q=90, mask=False):
         """colour (optionally doubled, keeping the photograph's grain), normal with the painted bumps, roughness."""
@@ -365,3 +404,14 @@ def finish(name, o, J, parts=()):
     commit(); nv, nt = export(f"{RES}/Models/{name}.bytes", o, a, {"stand": (1, True, rest)})
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../anim")); import bake; bake.bake(name)
     print("OUT", name, nv, nt, round(os.path.getsize(f"{RES}/Models/{name}.bytes") / 1e6, 2), "MB", "floor", round(float(low), 3), flush=True)
+
+def claws(J, mat, length=.03, r=.0048, curl=.35, thumbs=True):
+    """Long nails past the end of every finger, each moving with its last joint."""
+    out = []
+    for q in "LR":
+        for f in ("01234" if thumbs else "1234"):
+            a, b = (f"{q} Finger01", f"{q} Finger02") if f == "0" else (f"{q} Finger{f}1", f"{q} Finger{f}2")
+            d = at(J, b) - at(J, a); d /= np.linalg.norm(d); tip = at(J, b) + d * .016
+            p = Part("claw"); mid = tip + d * length * .5 + V(0, 0, -length * curl * .2); end = tip + d * length + V(0, 0, -length * curl)
+            p.tube(mat, [tuple(tip - d * .006), tuple(mid), tuple(end)], r, 6, .0003); out.append(rigid(p.obj(), b))
+    return out

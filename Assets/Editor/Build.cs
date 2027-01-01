@@ -49,7 +49,7 @@ public static class PhasmoBuild
             }
             else if (!string.IsNullOrEmpty(d.tex)) { m.SetTexture("_BaseColorMap", Tex(d.tex)); m.SetTexture("_NormalMap", Tex(d.tex + "_n")); m.SetFloat("_NormalScale", 1); m.SetTexture("_MaskMap", Tex(d.tex + "_m")); m.SetFloat("_Metallic", 1); m.SetFloat("_MetallicRemapMin", 0); m.SetFloat("_MetallicRemapMax", 1); m.SetFloat("_SmoothnessRemapMin", 0); m.SetFloat("_SmoothnessRemapMax", 1); m.SetFloat("_AORemapMin", 0); m.SetFloat("_AORemapMax", 1); }
             else { m.SetFloat("_Metallic", d.metal); m.SetFloat("_Smoothness", d.smooth); }
-            if (n == "ghost_head" || n == "ghost_body" || n == "ghostm_head" || n == "ghostm_body" || n == "hunter_head" || n == "ghost_skin" || n == "skin_human" || n == "wax" || n == "eye") { m.SetMaterialType(MaterialId.LitSSS); HDMaterial.SetDiffusionProfile(m, skin); m.SetFloat("_SubsurfaceMask", n == "ghost_skin" ? .8f : 1); m.SetFloat("_TransmissionEnable", 0); }
+            if (n == "ghost_head" || n == "ghost_body" || n == "ghostm_head" || n == "ghostm_body" || n.StartsWith("true_") && (n.EndsWith("_head") || n.EndsWith("_body")) || n == "hunter_head" || n == "ghost_skin" || n == "skin_human" || n == "wax" || n == "eye") { m.SetMaterialType(MaterialId.LitSSS); HDMaterial.SetDiffusionProfile(m, skin); m.SetFloat("_SubsurfaceMask", n == "ghost_skin" ? .8f : 1); m.SetFloat("_TransmissionEnable", 0); }
             if (d.glow != null && d.glow.Length == 3) { HDMaterial.SetUseEmissiveIntensity(m, false); HDMaterial.SetEmissiveColor(m, new Color(d.glow[0], d.glow[1], d.glow[2]) * 4); }
             if (d.alpha > 0) HDMaterial.SetSurfaceType(m, true); Done(m);
         }

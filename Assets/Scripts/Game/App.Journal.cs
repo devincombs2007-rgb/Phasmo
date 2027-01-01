@@ -30,19 +30,19 @@ namespace Phasmo
             Ui.Glyph("A", 312, 932); Ink("found, ruled out, blank", 364, 933, 500, 26, Ui.Pencil, null, TextAnchor.MiddleLeft);
 
             Ink("What is it?", 1010, 120, 400, 34, Ui.Ink); Ink(can.Count == 0 ? "Nothing fits." : can.Count + " still fit", 1330, 126, 300, 26, can.Count == 0 ? Ui.Red : Ui.Pencil, null, TextAnchor.UpperRight);
-            int down = CaseGrid.Rows(GhostBook.All.Length);
+            int down = CaseGrid.Rows(GhostBook.All.Length); float line = Mathf.Min(44, 272f / down);   /* the names stay above the rule however many there are */
             for (int i = 0; i < GhostBook.All.Length; i++)
             {
-                var g = GhostBook.All[i]; float x = 1000 + i / down * 330, y = 180 + i % down * 44; bool ok = can.Contains(g);
-                if (jPick == i + Clues) { Ui.Box(x, y - 4, 312, 42, Shade); Ui.Box(x - 10, y - 4, 6, 42, Ui.Red); }
-                Ink(g.Name, x + 52, y, 270, 30, ok ? Ui.Ink : Struck); if (guess == i) Ui.Frame(x + 6, y + 2, 38, 30, 4, Ui.Red); if (!ok) Ui.Box(x + 50, y + 18, Ui.Width(g.Name, 30) + 4, 2, Ui.Pencil);
+                var g = GhostBook.All[i]; float x = 1000 + i / down * 330, y = 180 + i % down * line; bool ok = can.Contains(g);
+                if (jPick == i + Clues) { Ui.Box(x, y - 2, 312, line - 2, Shade); Ui.Box(x - 10, y - 2, 6, line - 2, Ui.Red); }
+                Ink(g.Name, x + 52, y, 270, 28, ok ? Ui.Ink : Struck); if (guess == i) Ui.Frame(x + 6, y + 2, 38, line - 8, 4, Ui.Red); if (!ok) Ui.Box(x + 50, y + 17, Ui.Width(g.Name, 28) + 4, 2, Ui.Pencil);
             }
             Ui.Box(1010, 456, 620, 2, Ui.Pencil);
             int show = jPick >= Clues ? jPick - Clues : guess;
             if (show >= 0 && show < GhostBook.All.Length)
             {
                 var g = GhostBook.All[show];
-                float at = Ui.Para(string.Join(",  ", g.Clues.Select(c => GhostBook.EvidenceNames[(int)c])), 1010, 472, 620, 26, Ui.Red, null, false) + 12;
+                float at = Ui.Para(g.Kind + ":  " + string.Join(",  ", g.Clues.Select(c => GhostBook.EvidenceNames[(int)c])), 1010, 472, 620, 26, Ui.Red, null, false) + 12;
                 at = Ui.Para(g.Lore, 1010, at, 620, 26, Ui.Ink, null, false) + 12; at = Ui.Para(g.Strength, 1010, at, 620, 26, Ui.Ink, null, false) + 8; Ui.Para(g.Weakness, 1010, at, 620, 26, Ui.Ink, null, false);
             }
             else Ui.Para("Mark the clues you find. Names that can no longer be it are struck through. Press A on a name to circle your answer.", 1010, 480, 620, 28, Ui.Pencil, null, false);

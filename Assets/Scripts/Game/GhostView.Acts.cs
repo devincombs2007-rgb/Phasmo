@@ -42,7 +42,9 @@ namespace Phasmo
                 case Act.Cry: Art.Play("cry", at + up * 1.5f, e.Word == "soft" ? .4f : e.Word == "long" ? 1 : .8f, e.Word == "long" ? 30 : 20, e.Word == "long" ? .82f : 1); break;
                 case Act.Hum: Art.Play("hum", at + up * 1.5f, .8f, 22); w.Hush = .1f; break;
                 case Act.TapOn: Art.Play("tap", at + up, .5f, 9); break;
-                case Act.Throw: StartCoroutine(Fling(at)); break;
+                case Act.Throw: if (e.Word != null && e.Word.StartsWith("gear:")) Art.Play("crash", at + up * .5f, .5f, 14, 1.35f); else StartCoroutine(Fling(at)); break;
+                case Act.Rearrange: if (level >= 0) Art.Play("creak", at + up * .3f, .9f, 14, .55f); break;
+                case Act.Carry: if (level >= 0) Art.Play("pickup", at + up * .2f, .6f, 10, .7f); break;
                 case Act.Handprint: Print(w.Doors.FindIndex(d => d.Def.name == e.Word)); break;
                 case Act.SaltStep: if (level >= 0) Art.Play("ghoststep" + Random.Range(0, 4), at, .8f, 12); if (e.Clue) PrintAt(at + up * .012f, Quaternion.Euler(90, Random.Range(0, 360), 0)); break;
                 case Act.Speak:
@@ -66,7 +68,7 @@ namespace Phasmo
                 case Act.Shriek: Loud("cry", at + up * 1.6f, 1, 34, 1.3f); Art.Play("scream", at + up * 1.6f, .55f, 28, 1.25f); if (Near(at, 7)) Haunting.I.Jolt(.45f); break;
                 case Act.Blink: transform.position = target = at; Art.Play("blow", at + up, .7f, 14, .65f); w.Flicker(at, 7, .8f); break;
                 case Act.WarnHunt: w.Flicker(at, 40, 5); w.Hush = 0; Art.Play("riser", Vector3.zero, .6f, 10, .75f, true); Pad.Rumble(.25f, .05f, .6f); break;
-                case Act.StartHunt: transform.position = target = at; showFor = 0; listenT = checkT = 0; apparition = null; style = Kind == "Crooked Man" || Kind == "Hollow Child" ? "run" : Dice(Vector3.zero, ++hunts).NextDouble() < .3 ? "crawl" : "run"; Art.Play("scream", at + up * 1.7f, 1, 34, Kind == "Hollow Child" ? 1.3f : Kind == "Crooked Man" ? .8f : 1); drone.Play(); break;
+                case Act.StartHunt: transform.position = target = at; showFor = 0; listenT = checkT = 0; apparition = null; style = Dice(Vector3.zero, ++hunts).NextDouble() < .3 ? "crawl" : "run"; Art.Play("scream", at + up * 1.7f, 1, 34, Kind == "Hollow Child" ? 1.3f : Kind == "Crooked Man" ? .8f : 1); drone.Play(); break;
                 case Act.EndHunt: showFor = 0; listenT = checkT = 0; w.Hush = 0; w.Flicker(at, 40, .7f); break;   // then nothing at all
                 case Act.Snarl: Loud("scream", at + up * 1.6f, .7f, 26, .55f); if (e.Target == m.MeId && Player.I && !Player.I.Dead) Haunting.I.Jolt(.6f); break;
                 case Act.Kill:

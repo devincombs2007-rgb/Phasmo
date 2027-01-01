@@ -369,6 +369,106 @@ namespace Phasmo.Core
                         "Gas company finds no fault after tenant's third complaint of frozen bedrooms.",
                         "Neighbours describe a light moving room to room and frost following it."
                     }),
+                "Hurler" => (
+                    new[]
+                    {
+                        "County dispatch. The caller hid under the table. I could hear crockery breaking.",
+                        "It's dispatch. A skillet came off the stove by itself. They want somebody tonight.",
+                        "Dispatch here. He says the drawers empty themselves. He's sweeping as we speak."
+                    },
+                    new[]
+                    {
+                        "Three families bought new plates at the store here inside of one year.",
+                        "The old kitchen wall still has knife marks at every height.",
+                        "A tenant nailed every shelf shut, and left before the week was out."
+                    },
+                    new[]
+                    {
+                        "Picked up the spoons again. I had them counted and they were in the drawer at noon.",
+                        "The lamp crossed the room while I was looking straight at it.",
+                        "I've taken to eating off tin. Tin only dents."
+                    },
+                    new[]
+                    {
+                        "Woman treated for cuts says no one else was in the kitchen.",
+                        "Deputies report every window broken outward, and the doors still locked.",
+                        "Furniture store will not deliver to the farm road address a fourth time."
+                    }),
+                "Magpie" => (
+                    new[]
+                    {
+                        "Dispatch here. Caller's keys turned up in the flour bin. The third time this week.",
+                        "County dispatch. She says her wedding ring walked upstairs without her.",
+                        "It's dispatch. He set his flashlight down and now it's calling from the next room."
+                    },
+                    new[]
+                    {
+                        "When the floor came up they found forty-one spoons and a child's locket.",
+                        "Every tenant here reported a theft. Nothing was ever found in town.",
+                        "A peddler swore off this house after his whole case of buttons went."
+                    },
+                    new[]
+                    {
+                        "My glasses were on the sill. Now they're in the boot by the back door.",
+                        "I tied the scissors to my wrist. Woke with the string cut and no scissors.",
+                        "Something in the next room is sorting through my coins."
+                    },
+                    new[]
+                    {
+                        "Neighbour cleared of theft after missing watch found inside a sealed wall.",
+                        "Pawn dealer reports no goods from the farm in thirty years of burglaries.",
+                        "Insurance man declines claim for silver that later turned up in the well bucket."
+                    }),
+                "Landlady" => (
+                    new[]
+                    {
+                        "County dispatch. The caller says every chair is facing the wall again.",
+                        "It's dispatch. She left for ten minutes and came back to her bed turned round.",
+                        "Dispatch here. He heard furniture dragging upstairs. He lives alone, and downstairs."
+                    },
+                    new[]
+                    {
+                        "The house took boarders for thirty years. Not one stayed a second winter.",
+                        "House rules in fine handwriting are still pasted inside the pantry door.",
+                        "An auction left one dresser behind. Four men could not keep it facing out."
+                    },
+                    new[]
+                    {
+                        "I put the chair by the window. It does not care to be by the window.",
+                        "Scraping overhead while I ate. Every piece up there had moved when I looked.",
+                        "It only happens when my back is turned. So I have stopped turning it."
+                    },
+                    new[]
+                    {
+                        "Movers quit halfway after the sofa they carried out was found indoors.",
+                        "Boarder files complaint over a room that is rearranged nightly while locked.",
+                        "Realtor stops staging the front parlour, citing repeated interference."
+                    }),
+                "Night Hag" => (
+                    new[]
+                    {
+                        "Dispatch here. Caller woke up pinned and couldn't yell. Still whispering.",
+                        "County dispatch. He says something sat down on him. He's afraid to sit.",
+                        "It's dispatch. She's been walking the floor three nights so she can't doze."
+                    },
+                    new[]
+                    {
+                        "The family slept in shifts, with one always up to shake the others.",
+                        "An old remedy was a sifter hung on the door. This door has nail holes for three.",
+                        "Doctor's notes from the ridge list five patients with bruised chests."
+                    },
+                    new[]
+                    {
+                        "I stopped on the stair to listen and could not get my breath for a minute.",
+                        "Lamp stays lit. It will not come close while the lamp is lit.",
+                        "If I keep walking it only follows. When I stop, it climbs."
+                    },
+                    new[]
+                    {
+                        "Coroner rules farmhand died in his sleep with no mark but the look on his face.",
+                        "Health office finds no gas leak after lodgers report a weight on the chest.",
+                        "Night watchman resigns, saying he could not stand still in the back hall."
+                    }),
                 // Keep new or unknown types playable without planting the wrong clue.
                 _ => (
                     new[]

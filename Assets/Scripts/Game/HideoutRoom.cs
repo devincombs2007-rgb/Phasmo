@@ -78,9 +78,10 @@ namespace Phasmo
             for (int i = 0; i < Plaques.Length; i++)
             {
                 int top = (Plaques.Length + 1) / 2, row = i < top ? 0 : 1, n = row == 0 ? top : Plaques.Length - top, k = row == 0 ? i : i - top;
-                var at = new Vector3(-x + .03f, 2.05f - row * .46f, w.Z + (k - (n - 1) / 2f) * .9f);
-                S.Box(Root, at, new Vector3(.04f, .38f, .8f), "dark_wood");
-                Plaques[i] = S.Words(Root, at + new Vector3(.025f, 0, 0), -90, "", .085f, Chalk, type);
+                float apart = Mathf.Min(.9f, 5.44f / top), small = Mathf.Min(1, apart / .8f);   // two rows along the same stretch of wall, however many kinds there are
+                var at = new Vector3(-x + .03f, 2.05f - row * .46f, w.Z + (k - (n - 1) / 2f) * apart);
+                S.Box(Root, at, new Vector3(.04f, .38f, apart - .08f), "dark_wood");
+                Plaques[i] = S.Words(Root, at + new Vector3(.025f, 0, 0), -90, "", .085f * small, Chalk, type);
             }
             for (int i = 0; i < Cups.Length; i++)
             {
