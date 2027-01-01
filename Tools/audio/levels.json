@@ -15,6 +15,8 @@
     { "name": "its breathing", "target": -21, "tolerance": 2, "match": ["breath"] },
     { "name": "heartbeat", "target": -16.5, "tolerance": 2, "match": ["heart", "heart_deep"] },
     { "name": "a player's breath in the cold", "target": -32, "tolerance": 3, "match": ["exhale*"] },
+    { "name": "the dead stirring: never over a clue or a warning", "target": -24, "tolerance": 3, "match": ["veil_sigh", "veil_stir"] },
+    { "name": "a possession", "target": -16, "tolerance": 3, "match": ["veil_other", "veil_taken", "veil_freed"] },
     { "name": "hunt music", "target": -13, "tolerance": 3, "match": ["hunt", "hunt_*"] },
     { "name": "stinger", "target": -12, "tolerance": 3, "match": ["sting"] },
     { "name": "music", "target": -14, "tolerance": 4, "loop": true, "match": ["mus_*"] },

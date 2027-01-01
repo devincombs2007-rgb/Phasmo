@@ -26,6 +26,9 @@ namespace Phasmo.Core
             if (clip.StartsWith("hell_scream", StringComparison.Ordinal)) return "Screams, far below";
             switch (clip)
             {
+                case "veil_sigh": return "A gentle breath";
+                case "veil_stir": return "Something stirs, gently";
+                case "veil_other": voice = true; return "A second voice";
                 case "cry": voice = true; return "Someone crying";
                 case "hum": voice = true; return "Humming";
                 case "scream": voice = true; return "Screaming";
