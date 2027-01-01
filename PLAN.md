@@ -52,3 +52,8 @@ breath, Borrower renamed to Echo, all sound effects and music replaced with Elev
 - [ ] Story mode (tapes, diaries, the family that drew the circle)
 
 Not a priority: a dedicated test night.
+
+## Rename (Dev, 2027-01-01 02:51)
+- [ ] Rename the game to Phantomia everywhere: 199 files, 346 mentions of "phasmo" (code namespaces, project and
+      asset names, Build.cs, README, LICENSES, the repo name and any store text). Check the rename against Tests
+      and the CI build, keep the GitHub repo name decision for Dev, and run the full Play test after.
