@@ -152,7 +152,7 @@ namespace Phasmo
         {
             foreach (var d in w.Doors)
             {
-                if (d.Def.b != "Outside" || !d.Pivot) continue; var door = d; var house = w; float o = d.Open, s = d.Shown; d.Open = open; if (atOnce) { d.Shown = open; w.PoseDoor(d); }
+                if (d.Def.b != "Outside" || !d.Pivot) continue; var door = d; var house = w; float o = d.Open, s = d.Shown; d.Open = open; if (atOnce) { d.Shown = open; w.PoseDoor(d); } else d.Slam = open == 0;
                 undo.Add(() => { door.Open = o; door.Shown = s; if (door.Pivot) house.PoseDoor(door); });
             }
         }
