@@ -100,7 +100,7 @@ namespace Phasmo
                 case Msg.Light: if (f.A >= 0 && f.A < w.Lights.Count && !w.Lights[f.A].On) Noticed(Deed.LightOn, w.Lights[f.A].Def.x, w.Lights[f.A].Def.z); if (f.A >= 0 && f.A < w.Lights.Count) Emit(new Fx { K = Msg.LightSet, A = f.A, B = w.Lights[f.A].On ? 0 : 1 }); break;
                 case Msg.Fuse: Emit(new Fx { K = Msg.Power, A = w.Power ? 0 : 1 }); break;
                 case Msg.Hide: Note(RecapKind.Hid, from); Emit(new Fx { K = Msg.Hide, A = f.A, B = from }); break;
-                case Msg.Say: banter?.Voices(); Sense(); { var h = Speech.Understand(f.S, Brain.Who); if (h.Intent != Intent.None && m.Inside) Goals?.Did("question", from); if (h.Intent != Intent.None) Emit(new Fx { K = Msg.Gadget, A = 0, B = from, S = f.S }); } Brain.Hear(f.S, from, senses); DemonHeard(f.S, m); break;
+                case Msg.Say: banter?.Voices(); Sense(); { var h = Speech.Understand(f.S, Brain.Who); if (h.Intent != Intent.None && m.Inside) Goals?.Did("question", from); if (h.Intent != Intent.None) Emit(new Fx { K = Msg.Gadget, A = 0, B = from, S = f.S }); } if (night == null || !night.Rite.Active) Brain.Hear(f.S, from, senses); DemonHeard(f.S, m); break;
                 case Msg.Did: Goals?.Did(f.S, from); Chronicle(f.S, from); break;
                 case Msg.Shot: HandleShot(f, m, from); break;
                 case Msg.Leave: if (DoorHeld) { Emit(new Fx { K = Msg.Toast, A = from, S = "The front door is held fast. Not yet." }); break; } if (Hunting) { Emit(new Fx { K = Msg.Toast, A = from, S = "Not while it's hunting." }); break; } var far = Mates.Values.FirstOrDefault(q => q.Alive && !Aboard(q)); if (far != null) Emit(new Fx { K = Msg.Toast, A = -1, S = "Waiting for " + far.Name + " to get to the van." }); else Finish(); break;

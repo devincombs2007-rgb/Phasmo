@@ -55,7 +55,7 @@ namespace Phasmo
             Ink("Under the floor", 310, 120, 620, 46, Ui.Ink, Hand); Ink("Written in the margins, in more than one hand.", 310, 182, 620, 26, Ui.Pencil);
             float y = 236; void Left(string s, Color c) { y = Ui.Para(s, 310, y, 610, 28, c, null, false) + 18; }
             Left("The circle in the cellar was drawn to hold something down. It is called " + Rite.Name + ".", Ui.Ink);
-            Left("Stand three lit candles on the chalk, stay beside them and say its name, and it will answer.", Ui.Ink);
+            Left("Stand three lit candles on the chalk, stay beside them and say its name (or pick it from the questions), and it will answer.", Ui.Ink);
             Left("The spirit board opens the same door. Every question pulls it wider, and walking away without saying goodbye pulls it wider still.", Ui.Ink);
             Left("It warns you first: the air by the circle runs hot, the flames stand up tall, and something screams a long way down.", Ui.Red);
             Left("While the floor is still whole, holy water on the chalk will stop it.", Ui.Ink);

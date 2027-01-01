@@ -44,7 +44,7 @@ namespace Harness
             Check(Until(() => AllOf(() => M.Calling == RitePhase.Loose), 70, "it to come out"), Calls());
             Every(() => !M.Sitting(1), "a finger is still on the board from across the house");
             Check(Until(() => { Switch(ben); return !M.Me.Alive; }, 60, "it to catch someone standing by the circle"), Night());
-            Run(1f); Switch(ana); Check(!M.Mates[1].Alive, "Ana doesn't know Ben is dead"); Switch(ben); Check(P.Dead, "Ben isn't dead on his own console");
+            Run(1f); Switch(ana); Check(!M.Mates[1].Alive, "Ana doesn't know Ben is dead"); Switch(ben); Check(P.Dead, "Ben isn't dead on his own console"); Check(DeathScene.Playing || !M.Terms.DeathCam, "Ben never saw its face");
             Check(Until(() => AllOf(() => M.Calling == RitePhase.Closed), 220, "it to have enough and go"), Calls());
             Run(3f); Every(() => (M.CalledEnd == RiteEnd.Sated || M.CalledEnd == RiteEnd.Tired) && !M.Hell.PitOpen && !M.Hell.Shown, "it didn't go back down: " + M.CalledEnd);
             Switch(ana); Check(M.Me.Alive, "the one who got out died anyway"); Agree("after it left");

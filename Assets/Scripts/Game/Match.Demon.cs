@@ -207,7 +207,7 @@ namespace Phasmo
                 case Msg.Demon: if (Hell) Hell.Did((DemonAct)f.A, f.B, new P(f.X, f.Z), f.S); break;
                 case Msg.Board:
                     {
-                        int before = Ouija.Stage(BoardOpen); sitters = f.A; BoardOpen = f.X; if (Board) Board.Told(f.S, before);
+                        int before = f.Y > 0 ? Ouija.Stage(f.X) : Ouija.Stage(BoardOpen); sitters = f.A; BoardOpen = f.X; if (Board) Board.Told(f.S, before);
                         break;
                     }
                 case Msg.Sprinkle: { flasks[f.A] = f.B >> 4; if (f.Y > -100 && Hell) Hell.Splash(new Vector3(f.X, f.Y, f.Z), f.W, f.B & 15); break; }
@@ -227,7 +227,7 @@ namespace Phasmo
             if (night == null) return; void Tell(Fx f) => Net.Send(Pack(f), true, to);
             var r = night.Rite; if (r.Phase != RitePhase.Quiet) Tell(new Fx { K = Msg.Rite, A = (int)r.Phase, B = (int)r.Cause, W = (float)r.End, X = r.T, Y = 1 });
             foreach (var f in flasks) Tell(new Fx { K = Msg.Sprinkle, A = f.Key, B = f.Value << 4, Y = -1000 });
-            Tell(BoardFx(""));
+            var seen = BoardFx(""); seen.Y = 1; Tell(seen);   // without the noises it made getting there
         }
     }
 }
