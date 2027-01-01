@@ -42,10 +42,13 @@ namespace Phasmo
             if (beam) return beam; const int n = 512; beam = new Texture2D(n, n, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp }; var px = new Color[n * n]; for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) { float u = (x + .5f) / n * 2 - 1, v = (y + .5f) / n * 2 - 1, r = Mathf.Sqrt(u * u + v * v), a = Mathf.Atan2(v, u); float hot = Mathf.Exp(-r * r * 15), spill = Mathf.Clamp01((.97f - r) * 9) * .34f, ring = Mathf.Exp(-Mathf.Pow((r - .47f - .012f * Mathf.Sin(a * 3)) * 17, 2)) * .20f - Mathf.Exp(-Mathf.Pow((r - .31f) * 21, 2)) * .09f, dirt = .90f + .20f * Mathf.PerlinNoise(u * 4 + 9, v * 4 + 3); float b = Mathf.Clamp01((hot + spill + ring) * dirt * Mathf.Clamp01((.98f - r) * 14)); px[y * n + x] = new Color(b, b * .985f, b * .95f, 1); } beam.SetPixels(px); beam.Apply(true); return beam;
         }
 
+        static bool Keep(FrameSettingsField f) => Health.Safe == 0 || Health.Safe == 1 && f != FrameSettingsField.SSGI && f != FrameSettingsField.SSR;
         public static void Camera(Camera c)
         {
             var d = c.gameObject.AddComponent<HDAdditionalCameraData>(); d.clearColorMode = HDAdditionalCameraData.ClearColorMode.Sky; d.antialiasing = HDAdditionalCameraData.AntialiasingMode.TemporalAntialiasing; d.TAAQuality = HDAdditionalCameraData.TAAQualityLevel.High; d.taaSharpenStrength = .55f; d.dithering = true; d.volumeLayerMask = ~0; d.customRenderingSettings = true;
-            foreach (var f in new[] { FrameSettingsField.SSGI, FrameSettingsField.SSR, FrameSettingsField.SSAO, FrameSettingsField.Volumetrics, FrameSettingsField.ReprojectionForVolumetrics, FrameSettingsField.ContactShadows, FrameSettingsField.SubsurfaceScattering, FrameSettingsField.LightLayers }) { d.renderingPathCustomFrameSettingsOverrideMask.mask[(uint)f] = true; d.renderingPathCustomFrameSettings.SetEnabled(f, true); }
+            foreach (var f in new[] { FrameSettingsField.SSGI, FrameSettingsField.SSR, FrameSettingsField.SSAO, FrameSettingsField.Volumetrics, FrameSettingsField.ReprojectionForVolumetrics, FrameSettingsField.ContactShadows, FrameSettingsField.SubsurfaceScattering, FrameSettingsField.LightLayers }) { d.renderingPathCustomFrameSettingsOverrideMask.mask[(uint)f] = true; d.renderingPathCustomFrameSettings.SetEnabled(f, Keep(f)); }
+            if (Health.Safe > 0) QualitySettings.globalTextureMipmapLimit = 1;
+            if (Health.Safe > 1) d.antialiasing = HDAdditionalCameraData.AntialiasingMode.None;
         }
 
         public static void Look()

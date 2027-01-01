@@ -14,7 +14,11 @@ namespace Harness
             Run(2f); Switch(b); Check(Page(b) == "Boot" && Health.Holding, "run as an app, it should wait before loading the house");
             Check((string)b.Sim.Prefs["booting"] == "1", "no mark left while loading");
             A(b); Run(1.5f); Switch(b); Check(Page(b) == "Title" && !Health.Holding, "A should carry on loading, page is " + Page(b));
-            Check((string)b.Sim.Prefs["booting"] == "", "loading finished but the mark stayed");
+            Run(22f); Switch(b); Check((string)b.Sim.Prefs["booting"] == "", "running fine for a while but the mark stayed");
+
+            // Closed on the way up: the next start says how far it got, waits, and asks less of the console.
+            var again = Boot("Ben", mic: true, before: () => { Watch("Watch"); });
+            Check(Health.Safe == 0, "a clean start should get the full picture");
 
             Sticks(b, true); Run(1.6f); Switch(b); Check(Get<bool>(TheHealth, "readout"), "both sticks should open the readout");
             var report = Get<string>(TheHealth, "report"); Check(report.Contains("Controller connected") && report.Contains("Headset") && report.Contains("UDP port 47777"), "readout: " + report);

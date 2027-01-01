@@ -14,7 +14,7 @@ namespace Phasmo
         public static readonly TroubleLog Log = new TroubleLog();
         static Health I;
         readonly System.Diagnostics.Stopwatch since = System.Diagnostics.Stopwatch.StartNew();
-        bool asApp, accepted, dismissed, readout, latched, closedLastTime; float held, fps = 60, readyFor, fresh; int short_; GUIStyle st; Texture2D white; string report = "";
+        bool asApp, accepted, dismissed, readout, latched, closedLastTime, settled; string lastStage = ""; float stageIn; float held, fps = 60, readyFor, fresh; int short_; GUIStyle st; Texture2D white; string report = "";
         double Now => since.Elapsed.TotalSeconds;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -23,15 +23,27 @@ namespace Phasmo
             if (I != null) return; var g = new GameObject("health"); DontDestroyOnLoad(g); I = g.AddComponent<Health>(); I.useGUILayout = false;
             Application.logMessageReceived += Heard; Application.lowMemory += RunningShort;
             // Left behind if the console closed the game before it finished loading, which shows no error of any kind.
-            I.closedLastTime = PlayerPrefs.GetString("booting", "") == "1"; PlayerPrefs.SetString("booting", "1"); PlayerPrefs.Save();
+            I.closedLastTime = PlayerPrefs.GetString("booting", "") == "1"; I.lastStage = PlayerPrefs.GetString("stage", "");
+            // A start that never settled down means the console closed the game, so this one asks less of it. A new build starts fresh.
+            Safe = PlayerPrefs.GetString("safeFor", "") == Application.version ? PlayerPrefs.GetInt("safe", 0) : 0;
+            if (I.closedLastTime) Safe = Math.Min(2, Safe + 1);
+            PlayerPrefs.SetString("safeFor", Application.version); PlayerPrefs.SetInt("safe", Safe); PlayerPrefs.SetString("booting", "1"); Stage("starting");
             Memory(out _, out long limit); I.asApp = TroubleLog.RunningAsApp(limit);
         }
 
         /// <summary>The first and second half of starting up got to their ends.</summary>
         public static void Woke() => Log.Woke = true;
-        public static void Ready() { Log.Ready = true; if (I == null) return; PlayerPrefs.SetString("booting", ""); PlayerPrefs.Save(); }
+        public static void Ready() { Log.Ready = true; Stage("showing the first screen"); }
+        /// <summary>0 for the full picture; 1 or 2 after the game was closed on the way up.</summary>
+        public static int Safe;
+        /// <summary>Written down at once, so it is still there if the console closes the game the next moment.</summary>
+        public static void Stage(string what)
+        {
+            Memory(out long used, out long limit);
+            PlayerPrefs.SetString("stage", what + (limit > 0 ? ", using " + (used >> 20) + " of " + (limit >> 20) + " MB" : "")); PlayerPrefs.Save();
+        }
         /// <summary>Don't load the house yet: there is something to read first.</summary>
-        public static bool Holding => I != null && I.asApp && !I.accepted;
+        public static bool Holding => I != null && (I.asApp || I.closedLastTime) && !I.accepted;
 
         static void Heard(string condition, string stack, LogType type)
         {
@@ -55,6 +67,12 @@ namespace Phasmo
         void Update()
         {
             float dt = Time.unscaledDeltaTime; if (dt > 0) fps = Mathf.Lerp(fps, 1 / dt, .05f); if (Log.Ready) readyFor += dt;
+            if (Log.Ready && !settled && (stageIn -= dt) <= 0)
+            {
+                stageIn = 2;
+                if (readyFor < 20) Stage("running for " + (int)readyFor + " seconds");
+                else { settled = true; PlayerPrefs.SetString("booting", ""); PlayerPrefs.Save(); }
+            }
             var g = Gamepad.current; if (g == null) { held = 0; return; }
             if (g.buttonSouth.wasPressedThisFrame) { if (Holding) accepted = true; else if (Log.BootFailed(Now)) dismissed = true; }
             bool both = g.leftStickButton.isPressed && g.rightStickButton.isPressed;
@@ -93,14 +111,27 @@ namespace Phasmo
         // ---------- drawing, on a 1920 x 1080 page inside the television's safe area ----------
         void Box(float x, float y, float w, float h, Color c) { GUI.color = c; GUI.DrawTexture(new Rect(x, y, w, h), white); GUI.color = Color.white; }
         void Say(string text, float x, float y, float w, float h, int size, Color c) { st.fontSize = size; st.normal.textColor = c; GUI.Label(new Rect(x, y, w, h), text, st); }
+        void Prepare()
+        {
+            if (st == null) { st = new GUIStyle { wordWrap = true }; white = Texture2D.whiteTexture; }
+            GUI.depth = -1000; float k = Mathf.Min(Screen.width / 1920f, Screen.height / 1080f); GUI.matrix = Matrix4x4.TRS(new Vector3((Screen.width - 1920 * k) / 2, (Screen.height - 1080 * k) / 2, 0), Quaternion.identity, new Vector3(k, k, 1));
+        }
         void OnGUI()
         {
             if (Event.current.type != EventType.Repaint) return;
+            if (Holding && !asApp)
+            {
+                // Same page and styles as the other warnings.
+                Prepare();
+                Box(0, 0, 1920, 1080, Color.black);
+                Say("PHANTOMIA closed last time", 160, 180, 1600, 90, 56, new Color(1, .42f, .34f));
+                Say("It got as far as: " + lastStage + "\n\nTake a photo of this screen. Then press A to try a lighter start (" + Safe + ").", 160, 340, 1600, 400, 36, Color.white);
+                return;
+            }
             double now = Now; bool failed = !dismissed && Log.BootFailed(now); var stuck = Log.Repeating(now); var note = Log.Note(now);
             bool lastTime = closedLastTime && readyFor > 0 && readyFor < 20;
             if (!failed && !Holding && !readout && stuck == null && note == null && !lastTime) return;
-            if (st == null) { st = new GUIStyle { wordWrap = true }; white = Texture2D.whiteTexture; }
-            GUI.depth = -1000; float k = Mathf.Min(Screen.width / 1920f, Screen.height / 1080f); GUI.matrix = Matrix4x4.TRS(new Vector3((Screen.width - 1920 * k) / 2, (Screen.height - 1080 * k) / 2, 0), Quaternion.identity, new Vector3(k, k, 1));
+            Prepare();
             var white_ = new Color(.93f, .91f, .85f); var red = new Color(1, .42f, .34f);
             if (failed || Holding) Box(-400, -200, 2720, 1480, Color.black);
             if (failed)
