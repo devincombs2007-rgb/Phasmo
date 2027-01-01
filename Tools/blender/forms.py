@@ -44,6 +44,34 @@ def haint():
     penny = rigid(p.obj(), "head")
     finish("true_haint", o, J, [coat, tails, band, knot, penny])
 
-FORMS = dict(haint=haint)
+# ------------------------------------------------------------------ Wailer: still screaming
+def wailer():
+    o, J, src = load("Sports_Female_01", {**THIN, "Neck": (1.42, .7)})
+    sculpt(o, J, gaunt(1.15, 1.25))
+    # the jaw has come off its hinge: the mouth hangs open far past where a mouth can go
+    push(o, "jaw", (0, -.006, -.034)); push(o, ("MBottomLip", "LMouthBottom", "RMouthBottom"), (0, .002, -.009))
+    push(o, "MUpperLip", (0, 0, .006)); push(o, ("LUpperlip", "RUpperlip"), (0, 0, .004)); push(o, "LMouthCorner", (.004, -.004, -.014)); push(o, "RMouthCorner", (-.004, -.004, -.014))
+    dent(o, J, (0, .10, -.012), (.05, .06, .032), (0, 0, -.016))
+    for x in (-1, 1): dent(o, J, (x * .030, .112, .120), (.018, .02, .009), (-x * .002, 0, .004))
+    H = Paint(o, J, src, "head", ["head"]); H.dead((.97, .95, .96), 201, warm=.1, vein=1.1, mottle=.7)
+    H.sockets(.9, (.11, .015, .015), 1.1); H.lips((.09, .012, .018), .9)
+    m = head(J, "MBottomLip") * .6 + head(J, "MUpperLip") * .4 + V(0, -.012, -.018)
+    H.mix((.03, .004, .005), H.blob(m, (.019, .05, .024)) * 1.5 * (1 - H.eyeball())); H.mul((.70, .46, .48), H.blob(m, (.048, .055, .05)) * .7); H.lips((.16, .025, .03), .95)
+    teeth = smooth(.15, .13, H.X) * smooth(.735, .75, H.Y) * smooth(.905, .89, H.Y) * smooth(.42, .6, H.lum()); H.mix((.62, .55, .38), teeth * .9); H.r = H.r * (1 - teeth) + .2 * teeth
+    H.tears((.016, .008, .008), 4, .15, 202)
+    for x in (-1, 1):   # what her own nails have done
+        for i in range(4): H.run(x * (.030 + i * .0095), .072 - .004 * i, .075, .0013, (.22, .015, .012), .85, 210 + i + (x > 0) * 9, True)
+    H.eyes("pale"); H.mix((.02, .012, .01), H.scalp() * .85); H.save("true_wailer_head", up=2, mask=True)
+    B = Paint(o, J, src, "body", ["body"], hands=HANDS); B.dead((.95, .93, .95), 203, warm=.1, vein=1.3)
+    B.mix((.10, .02, .02), B.w["hands"] * smooth(.5, .68, B.noise(35, 204))); B.save("true_wailer_body", smooth_=.4)
+    grain("true_wailer_gown", (.60, .585, .54), 11, kind="linen", var=.28, meters=0, two=False)
+    dress(o, {"head": "true_wailer_head", "body": "true_wailer_body"}); opacity(o, J, src, "true_wailer_lash_hair", (.08, .06, .05), 1.0); dress(o, {"opacity": "true_wailer_lash_hair"})
+    H_ = hair(o, J, "true_wailer_hair", (.085, .062, .048), 12, n=170, length=.62, curtain=2, wet=.25)
+    sleeves = shell(o, J, lambda P, W: W(*ARMS, "L Clavicle", "R Clavicle") > .6, "true_wailer_gown", gap=.006, wrinkle=.008, tear=.16, seed=13, name="sleeves", ragged=.34)
+    G = shroud(o, J, 14, .22, cols=96, rows=64, flare=.13, mat="true_wailer_gown", tear=1.15)
+    rig_extras([(H_, 1), (G, 0)], o, J)
+    finish("true_wailer", o, J, [H_, sleeves, G])
+
+FORMS = dict(haint=haint, wailer=wailer)
 if __name__ == "__main__":
     for key in sys.argv[1:] or list(FORMS): reset(); ADD.clear(); MATS.clear(); MATS.update(json.load(open(RES + "/materials.json"))); FORMS[key]()
