@@ -252,7 +252,7 @@ p = new Vector3(.16f, -.14f, .42f); r = Quaternion.identity; switch (it.Kind) { 
     public partial class MateView : MonoBehaviour
     {
         Mate m; Puppet pup; Light torch; public Transform Hand => pup.Hand; Vector3 vel, last; float step;
-        public static MateView Create(Mate m) { var p = Art.MakePuppet("hunter"); var v = p.gameObject.AddComponent<MateView>(); v.useGUILayout = false; v.m = m; v.pup = p; p.transform.position = v.last = m.Pos; var t = new GameObject("torch"); t.transform.SetParent(p.transform, false); v.torch = Gfx.Torch(t, 26); var c = p.gameObject.AddComponent<CapsuleCollider>(); c.isTrigger = true; c.height = 1.75f; c.center = Vector3.up * .9f; c.radius = .25f; return v; }
+        public static MateView Create(Mate m) { var p = Art.MakePuppet("hunter"); var v = p.gameObject.AddComponent<MateView>(); Mouth.Give(p, m); v.useGUILayout = false; v.m = m; v.pup = p; p.transform.position = v.last = m.Pos; var t = new GameObject("torch"); t.transform.SetParent(p.transform, false); v.torch = Gfx.Torch(t, 26); var c = p.gameObject.AddComponent<CapsuleCollider>(); c.isTrigger = true; c.height = 1.75f; c.center = Vector3.up * .9f; c.radius = .25f; return v; }
         /// <summary>They went down here. The body shows even if they were hiding, and stays put.</summary>
         public void Fall(Vector3 at) { transform.position = last = at; pup.Skin.enabled = true; torch.enabled = false; }
         /// <summary>The gamertag over a friend's head. Walls hide it, and so do closets and death.</summary>
