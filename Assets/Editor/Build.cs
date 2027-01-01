@@ -36,7 +36,7 @@ public static class PhasmoBuild
     static void Done(Material m) { HDMaterial.ValidateMaterial(m); EditorUtility.SetDirty(m); }
     static void Materials()
     {
-        string json = File.ReadAllText("Assets/Resources/materials.json"); Texture2D Find(string n) { var t = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Resources/Textures/" + n + ".png"); return t != null ? t : AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Resources/Textures/" + n + ".jpg"); } Texture2D Tex(string n) => Find(n) ?? throw new Exception("Texture missing: " + n + ". Run Tools/blender/textures.py first.");
+        string json = File.ReadAllText("Assets/Resources/materials.json") + File.ReadAllText("Assets/Resources/materials_maps.json"); Texture2D Find(string n) { var t = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Resources/Textures/" + n + ".png"); return t != null ? t : AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Resources/Textures/" + n + ".jpg"); } Texture2D Tex(string n) => Find(n) ?? throw new Exception("Texture missing: " + n + ". Run Tools/blender/textures.py first.");
         foreach (Match x in Regex.Matches(json, "\"(\\w+)\":\\s*(\\{[^}]*\\})"))
         {
             var d = JsonUtility.FromJson<MatDef>(x.Groups[2].Value); string n = x.Groups[1].Value; var m = Make(n, "HDRP/Lit"); m.SetColor("_BaseColor", new Color(d.color[0], d.color[1], d.color[2], d.alpha > 0 ? d.alpha : 1));

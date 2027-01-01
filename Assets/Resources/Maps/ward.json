@@ -1,0 +1,1839 @@
+{
+ "ceiling": 3.0,
+ "wall": 0.16,
+ "doorHeight": 2.08,
+ "windowSill": 0.9,
+ "windowTop": 2.2,
+ "spawnX": 12,
+ "spawnZ": -7.2,
+ "truckX": 16.2,
+ "truckZ": -7.6,
+ "fuseX": 23.8,
+ "fuseZ": 3.0,
+ "rooms": [
+  {
+   "name": "Corridor",
+   "x0": 0,
+   "z0": 6.2,
+   "x1": 24,
+   "z1": 8.8,
+   "wall": "ward_paint",
+   "floor": "ward_tile"
+  },
+  {
+   "name": "Day Room",
+   "x0": 0,
+   "z0": 0,
+   "x1": 6.5,
+   "z1": 6.2,
+   "wall": "ward_paint",
+   "floor": "wood_floor"
+  },
+  {
+   "name": "Records",
+   "x0": 6.5,
+   "z0": 0,
+   "x1": 9.5,
+   "z1": 6.2,
+   "wall": "ward_paint",
+   "floor": "wood_floor"
+  },
+  {
+   "name": "Admissions",
+   "x0": 9.5,
+   "z0": 0,
+   "x1": 14.5,
+   "z1": 6.2,
+   "wall": "ward_paint",
+   "floor": "ward_tile"
+  },
+  {
+   "name": "Treatment",
+   "x0": 14.5,
+   "z0": 0,
+   "x1": 19,
+   "z1": 6.2,
+   "wall": "ward_white_tile",
+   "floor": "ward_tile"
+  },
+  {
+   "name": "Morgue",
+   "x0": 19,
+   "z0": 0,
+   "x1": 24,
+   "z1": 6.2,
+   "wall": "ward_white_tile",
+   "floor": "concrete"
+  },
+  {
+   "name": "Long Ward",
+   "x0": 0,
+   "z0": 8.8,
+   "x1": 9,
+   "z1": 15,
+   "wall": "ward_paint",
+   "floor": "wood_floor"
+  },
+  {
+   "name": "Washroom",
+   "x0": 9,
+   "z0": 8.8,
+   "x1": 12.5,
+   "z1": 15,
+   "wall": "ward_white_tile",
+   "floor": "ward_tile"
+  },
+  {
+   "name": "Linen Room",
+   "x0": 12.5,
+   "z0": 8.8,
+   "x1": 14.5,
+   "z1": 15,
+   "wall": "ward_paint",
+   "floor": "wood_floor"
+  },
+  {
+   "name": "Seclusion One",
+   "x0": 14.5,
+   "z0": 8.8,
+   "x1": 16.75,
+   "z1": 15,
+   "wall": "ward_padding",
+   "floor": "concrete"
+  },
+  {
+   "name": "Seclusion Two",
+   "x0": 16.75,
+   "z0": 8.8,
+   "x1": 19,
+   "z1": 15,
+   "wall": "ward_padding",
+   "floor": "concrete"
+  },
+  {
+   "name": "Hydrotherapy",
+   "x0": 19,
+   "z0": 8.8,
+   "x1": 24,
+   "z1": 15,
+   "wall": "ward_white_tile",
+   "floor": "ward_tile"
+  }
+ ],
+ "doors": [
+  {
+   "name": "Front Door",
+   "x": 12,
+   "z": 0,
+   "axis": "x",
+   "a": "Admissions",
+   "b": "Outside",
+   "width": 1.1,
+   "arch": false
+  },
+  {
+   "name": "Admissions Arch",
+   "x": 12,
+   "z": 6.2,
+   "axis": "x",
+   "a": "Admissions",
+   "b": "Corridor",
+   "width": 2.4,
+   "arch": true
+  },
+  {
+   "name": "Day Room Door",
+   "x": 4.6,
+   "z": 6.2,
+   "axis": "x",
+   "a": "Day Room",
+   "b": "Corridor",
+   "width": 1.0,
+   "arch": false
+  },
+  {
+   "name": "Records Door",
+   "x": 8.0,
+   "z": 6.2,
+   "axis": "x",
+   "a": "Records",
+   "b": "Corridor",
+   "width": 0.95,
+   "arch": false
+  },
+  {
+   "name": "Records Side Door",
+   "x": 9.5,
+   "z": 2.0,
+   "axis": "z",
+   "a": "Records",
+   "b": "Admissions",
+   "width": 0.95,
+   "arch": false
+  },
+  {
+   "name": "Treatment Door",
+   "x": 16.0,
+   "z": 6.2,
+   "axis": "x",
+   "a": "Treatment",
+   "b": "Corridor",
+   "width": 1.1,
+   "arch": false
+  },
+  {
+   "name": "Cold Room Door",
+   "x": 19,
+   "z": 2.4,
+   "axis": "z",
+   "a": "Treatment",
+   "b": "Morgue",
+   "width": 0.95,
+   "arch": false
+  },
+  {
+   "name": "Morgue Door",
+   "x": 21.5,
+   "z": 6.2,
+   "axis": "x",
+   "a": "Morgue",
+   "b": "Corridor",
+   "width": 1.1,
+   "arch": false
+  },
+  {
+   "name": "Far Ward Door",
+   "x": 2.0,
+   "z": 8.8,
+   "axis": "x",
+   "a": "Corridor",
+   "b": "Long Ward",
+   "width": 1.0,
+   "arch": false
+  },
+  {
+   "name": "Ward Door",
+   "x": 7.0,
+   "z": 8.8,
+   "axis": "x",
+   "a": "Corridor",
+   "b": "Long Ward",
+   "width": 1.0,
+   "arch": false
+  },
+  {
+   "name": "Washroom Door",
+   "x": 10.75,
+   "z": 8.8,
+   "axis": "x",
+   "a": "Corridor",
+   "b": "Washroom",
+   "width": 0.95,
+   "arch": false
+  },
+  {
+   "name": "Ward Washroom Arch",
+   "x": 9,
+   "z": 12.0,
+   "axis": "z",
+   "a": "Long Ward",
+   "b": "Washroom",
+   "width": 1.2,
+   "arch": true
+  },
+  {
+   "name": "Linen Door",
+   "x": 13.5,
+   "z": 8.8,
+   "axis": "x",
+   "a": "Corridor",
+   "b": "Linen Room",
+   "width": 0.95,
+   "arch": false
+  },
+  {
+   "name": "First Seclusion Door",
+   "x": 15.6,
+   "z": 8.8,
+   "axis": "x",
+   "a": "Corridor",
+   "b": "Seclusion One",
+   "width": 0.95,
+   "arch": false
+  },
+  {
+   "name": "Second Seclusion Door",
+   "x": 17.9,
+   "z": 8.8,
+   "axis": "x",
+   "a": "Corridor",
+   "b": "Seclusion Two",
+   "width": 0.95,
+   "arch": false
+  },
+  {
+   "name": "Bath Door",
+   "x": 21.5,
+   "z": 8.8,
+   "axis": "x",
+   "a": "Corridor",
+   "b": "Hydrotherapy",
+   "width": 1.1,
+   "arch": false
+  }
+ ],
+ "windows": [
+  {
+   "x": 1.8,
+   "z": 0,
+   "axis": "x",
+   "width": 1.4,
+   "bare": false
+  },
+  {
+   "x": 4.8,
+   "z": 0,
+   "axis": "x",
+   "width": 1.4,
+   "bare": false
+  },
+  {
+   "x": 8.0,
+   "z": 0,
+   "axis": "x",
+   "width": 1.0,
+   "bare": false
+  },
+  {
+   "x": 10.3,
+   "z": 0,
+   "axis": "x",
+   "width": 0.8,
+   "bare": true
+  },
+  {
+   "x": 13.7,
+   "z": 0,
+   "axis": "x",
+   "width": 0.8,
+   "bare": true
+  },
+  {
+   "x": 16.75,
+   "z": 0,
+   "axis": "x",
+   "width": 1.4,
+   "bare": true
+  },
+  {
+   "x": 0,
+   "z": 3.0,
+   "axis": "z",
+   "width": 1.2,
+   "bare": false
+  },
+  {
+   "x": 0,
+   "z": 7.5,
+   "axis": "z",
+   "width": 1.2,
+   "bare": true
+  },
+  {
+   "x": 24,
+   "z": 7.5,
+   "axis": "z",
+   "width": 1.2,
+   "bare": true
+  },
+  {
+   "x": 24,
+   "z": 11.9,
+   "axis": "z",
+   "width": 1.0,
+   "bare": true
+  },
+  {
+   "x": 1.9,
+   "z": 15,
+   "axis": "x",
+   "width": 1.2,
+   "bare": true
+  },
+  {
+   "x": 4.5,
+   "z": 15,
+   "axis": "x",
+   "width": 1.2,
+   "bare": true
+  },
+  {
+   "x": 7.15,
+   "z": 15,
+   "axis": "x",
+   "width": 1.2,
+   "bare": true
+  },
+  {
+   "x": 10.75,
+   "z": 15,
+   "axis": "x",
+   "width": 0.8,
+   "bare": true
+  },
+  {
+   "x": 20.75,
+   "z": 15,
+   "axis": "x",
+   "width": 1.0,
+   "bare": true
+  },
+  {
+   "x": 22.45,
+   "z": 15,
+   "axis": "x",
+   "width": 1.0,
+   "bare": true
+  }
+ ],
+ "furniture": [
+  {
+   "kind": "sofa",
+   "x": 0.58,
+   "z": 1.75,
+   "rot": 90,
+   "sx": 0.9,
+   "sz": 2.1,
+   "tall": 0.0,
+   "hide": false
+  },
+  {
+   "kind": "armchair",
+   "x": 2.5,
+   "z": 0.62,
+   "rot": 8,
+   "sx": 0.8,
+   "sz": 0.8,
+   "tall": 0.0,
+   "hide": false
+  },
+  {
+   "kind": "armchair",
+   "x": 2.9,
+   "z": 5.0,
+   "rot": 195,
+   "sx": 0.8,
+   "sz": 0.8,
+   "tall": 0.0,
+   "hide": false
+  },
+  {
+   "kind": "coffee_table",
+   "x": 2.0,
+   "z": 1.9,
+   "rot": 90,
+   "sx": 0.6,
+   "sz": 1.1,
+   "tall": 0.44,
+   "hide": false
+  },
+  {
+   "kind": "tv",
+   "x": 5.85,
+   "z": 0.65,
+   "rot": -35,
+   "sx": 0.8,
+   "sz": 0.6,
+   "tall": 0.0,
+   "hide": false
+  },
+  {
+   "kind": "radiostand",
+   "x": 0.36,
+   "z": 4.7,
+   "rot": 90,
+   "sx": 0.45,
+   "sz": 0.45,
+   "tall": 0.0,
+   "hide": false
+  },
+  {
+   "kind": "bookshelf",
+   "x": 1.5,
+   "z": 5.93,
+   "rot": 180,
+   "sx": 1.3,
+   "sz": 0.4,
+   "tall": 0.0,
+   "hide": false
+  },
+  {
+   "kind": "table",
+   "x": 4.1,
+   "z": 3.1,
+   "rot": 0,
+   "sx": 1.6,
+   "sz": 0.95,
+   "tall": 0.75,
+   "hide": false
+  },
+  {
+   "kind": "chair",
+   "x": 3.55,
+   "z": 2.35,
+   "rot": 10,
+   "sx": 0.45,
+   "sz": 0.45,
+   "tall": 0.0,
+   "hide": false
+  },
+  {
+   "kind": "chair",
+   "x": 4.7,
+   "z": 2.3,
+   "rot": -20,
+   "sx": 0.45,
+   "sz": 0.45,
+   "tall": 0.0,
+   "hide": false
+  },
+  {
+   "kind": "chair",
+   "x": 3.7,
+   "z": 3.9,
+   "rot": 185,
+   "sx": 0.45,
+   "sz": 0.45,
+   "tall": 0.0,
+   "hide": false
+  },
+  {
+   "kind": "chair",
+   "x": 5.25,
+   "z": 3.3,
+   "rot": 265,
+   "sx": 0.45,
+   "sz": 0.45,
+   "tall": 0.0,
+   "hide": false
+  },
+  {
+   "kind": "rocking_chair",
+   "x": 0.95,
+   "z": 3.65,
+   "rot": 110,
+   "sx": 0.9,
+   "sz": 0.8,
+   "tall": 0.0,
+   "hide": false
+  },
+  {
+   "kind": "closet",
+   "x": 6.12,
+   "z": 3.7,
+   "rot": 270,
+   "sx": 0.6,
+   "sz": 1.3,
+   "tall": 0.0,
+   "hide": true
+  },
+  {
+   "kind": "clock",
+   "x": 6.2,
+   "z": 5.55,
+   "rot": 250,
+   "sx": 0.5,
+   "sz": 0.5,
+   "tall": 0.0,
+   "hide": false
+  },
+  {
+   "kind": "filing",
+   "x": 6.86,
+   "z": 3.75,
+   "rot": 90,
+   "sx": 0.55,
+   "sz": 0.5,
+   "tall": 1.35,
+   "hide": false
+  },
+  {
+   "kind": "filing",
+   "x": 6.86,
+   "z": 4.35,
+   "rot": 90,
+   "sx": 0.55,
+   "sz": 0.5,
+   "tall": 1.35,
+   "hide": false
+  },
+  {
+   "kind": "filing",
+   "x": 6.86,
+   "z": 4.95,
+   "rot": 90,
+   "sx": 0.55,
+   "sz": 0.5,
+   "tall": 1.35,
+   "hide": false
+  },
+  {
+   "kind": "wardrobe",
+   "x": 6.93,
+   "z": 1.4,
+   "rot": 90,
+   "sx": 0.65,
+   "sz": 1.4,
+   "tall": 0.0,
+   "hide": true
+  },
+  {
+   "kind": "desk",
+   "x": 8.1,
+   "z": 2.9,
+   "rot": 180,
+   "sx": 1.4,
+   "sz": 0.75,
+   "tall": 0.78,
+   "hide": false
+  },
+  {
+   "kind": "chair",
+   "x": 8.1,
+   "z": 2.25,
+   "rot": 0,
+   "sx": 0.45,
+   "sz": 0.45,
+   "tall": 0.0,
+   "hide": false
+  },
+  {
+   "kind": "bookshelf",
+   "x": 9.2,
+   "z": 4.4,
+   "rot": 270,
+   "sx": 0.4,
+   "sz": 1.3,
+   "tall": 0.0,
+   "hide": false
+  },
+  {
+   "kind": "coat_rack",
+   "x": 9.1,
+   "z": 5.7,
+   "rot": 0,
+   "sx": 0.4,
+   "sz": 0.4,
+   "tall": 0.0,
+   "hide": false
+  },
+  {
+   "kind": "reception",
+   "x": 9.92,
+   "z": 4.0,
+   "rot": 90,
+   "sx": 0.75,
+   "sz": 2.25,
+   "tall": 0.92,
+   "hide": false
+  },
+  {
+   "kind": "bench",
+   "x": 14.12,
+   "z": 1.9,
+   "rot": 270,
+   "sx": 0.55,
+   "sz": 1.8,
+   "tall": 0.46,
+   "hide": false
+  },
+  {
+   "kind": "bench",
+   "x": 14.12,
+   "z": 4.4,
+   "rot": 270,
+   "sx": 0.55,
+   "sz": 1.8,
+   "tall": 0.46,
+   "hide": false
+  },
+  {
+   "kind": "coat_rack",
+   "x": 10.0,
+   "z": 0.45,
+   "rot": 0,
+   "sx": 0.4,
+   "sz": 0.4,
+   "tall": 0.0,
+   "hide": false
+  },
+  {
+   "kind": "gurney",
+   "x": 16.7,
+   "z": 2.9,
+   "rot": 0,
+   "sx": 0.75,
+   "sz": 2.0,
+   "tall": 0.9,
+   "hide": false
+  },
+  {
+   "kind": "medcab",
+   "x": 14.82,
+   "z": 2.5,
+   "rot": 90,
+   "sx": 0.45,
+   "sz": 1.0,
+   "tall": 1.85,
+   "hide": false
+  },
+  {
+   "kind": "medcab",
+   "x": 14.82,
+   "z": 3.75,
+   "rot": 90,
+   "sx": 0.45,
+   "sz": 1.0,
+   "tall": 1.85,
+   "hide": false
+  },
+  {
+   "kind": "desk",
+   "x": 15.2,
+   "z": 0.52,
+   "rot": 0,
+   "sx": 1.4,
+   "sz": 0.75,
+   "tall": 0.78,
+   "hide": false
+  },
+  {
+   "kind": "shelves",
+   "x": 18.68,
+   "z": 5.0,
+   "rot": 270,
+   "sx": 0.45,
+   "sz": 0.95,
+   "tall": 0.0,
+   "hide": false
+  },
+  {
+   "kind": "sink",
+   "x": 18.6,
+   "z": 0.8,
+   "rot": 270,
+   "sx": 0.5,
+   "sz": 0.6,
+   "tall": 0.0,
+   "hide": false
+  },
+  {
+   "kind": "screenfold",
+   "x": 15.6,
+   "z": 5.0,
+   "rot": 12,
+   "sx": 1.3,
+   "sz": 0.3,
+   "tall": 1.7,
+   "hide": false
+  },
+  {
+   "kind": "chair",
+   "x": 17.9,
+   "z": 3.6,
+   "rot": 250,
+   "sx": 0.45,
+   "sz": 0.45,
+   "tall": 0.0,
+   "hide": false
+  },
+  {
+   "kind": "morguedrawers",
+   "x": 21.5,
+   "z": 0.52,
+   "rot": 0,
+   "sx": 2.4,
+   "sz": 0.85,
+   "tall": 1.9,
+   "hide": false
+  },
+  {
+   "kind": "slab",
+   "x": 21.4,
+   "z": 3.4,
+   "rot": 90,
+   "sx": 2.1,
+   "sz": 0.8,
+   "tall": 0.88,
+   "hide": false
+  },
+  {
+   "kind": "sink",
+   "x": 19.4,
+   "z": 3.9,
+   "rot": 90,
+   "sx": 0.5,
+   "sz": 0.6,
+   "tall": 0.0,
+   "hide": false
+  },
+  {
+   "kind": "locker",
+   "x": 19.39,
+   "z": 5.2,
+   "rot": 90,
+   "sx": 0.6,
+   "sz": 1.0,
+   "tall": 0.0,
+   "hide": true
+  },
+  {
+   "kind": "covered",
+   "x": 23.45,
+   "z": 0.6,
+   "rot": 320,
+   "sx": 0.6,
+   "sz": 0.55,
+   "tall": 0.0,
+   "hide": false
+  },
+  {
+   "kind": "fusebox",
+   "x": 23.87,
+   "z": 3.0,
+   "rot": 270,
+   "sx": 0.0,
+   "sz": 0.0,
+   "tall": 0.0,
+   "hide": false
+  },
+  {
+   "kind": "gurney",
+   "x": 23.4,
+   "z": 4.7,
+   "rot": 0,
+   "sx": 0.75,
+   "sz": 2.0,
+   "tall": 0.9,
+   "hide": false
+  },
+  {
+   "kind": "ironbed",
+   "x": 0.75,
+   "z": 13.9,
+   "rot": 180,
+   "sx": 0.95,
+   "sz": 2.05,
+   "tall": 0.58,
+   "hide": false
+  },
+  {
+   "kind": "ironbed",
+   "x": 3.05,
+   "z": 13.9,
+   "rot": 180,
+   "sx": 0.95,
+   "sz": 2.05,
+   "tall": 0.58,
+   "hide": false
+  },
+  {
+   "kind": "ironbed",
+   "x": 5.95,
+   "z": 13.9,
+   "rot": 180,
+   "sx": 0.95,
+   "sz": 2.05,
+   "tall": 0.58,
+   "hide": false
+  },
+  {
+   "kind": "ironbed",
+   "x": 8.35,
+   "z": 13.9,
+   "rot": 180,
+   "sx": 0.95,
+   "sz": 2.05,
+   "tall": 0.58,
+   "hide": false
+  },
+  {
+   "kind": "ironbed",
+   "x": 0.75,
+   "z": 9.9,
+   "rot": 0,
+   "sx": 0.95,
+   "sz": 2.05,
+   "tall": 0.58,
+   "hide": false
+  },
+  {
+   "kind": "ironbed",
+   "x": 3.6,
+   "z": 9.9,
+   "rot": 0,
+   "sx": 0.95,
+   "sz": 2.05,
+   "tall": 0.58,
+   "hide": false
+  },
+  {
+   "kind": "ironbed",
+   "x": 5.35,
+   "z": 9.9,
+   "rot": 0,
+   "sx": 0.95,
+   "sz": 2.05,
+   "tall": 0.58,
+   "hide": false
+  },
+  {
+   "kind": "ironbed",
+   "x": 8.4,
+   "z": 9.9,
+   "rot": 0,
+   "sx": 0.95,
+   "sz": 2.05,
+   "tall": 0.58,
+   "hide": false
+  },
+  {
+   "kind": "nightstand",
+   "x": 1.9,
+   "z": 14.65,
+   "rot": 180,
+   "sx": 0.5,
+   "sz": 0.5,
+   "tall": 0.0,
+   "hide": false
+  },
+  {
+   "kind": "nightstand",
+   "x": 7.15,
+   "z": 14.65,
+   "rot": 180,
+   "sx": 0.5,
+   "sz": 0.5,
+   "tall": 0.0,
+   "hide": false
+  },
+  {
+   "kind": "nightstand",
+   "x": 4.45,
+   "z": 9.15,
+   "rot": 0,
+   "sx": 0.5,
+   "sz": 0.5,
+   "tall": 0.0,
+   "hide": false
+  },
+  {
+   "kind": "locker",
+   "x": 0.39,
+   "z": 11.9,
+   "rot": 90,
+   "sx": 0.6,
+   "sz": 1.0,
+   "tall": 0.0,
+   "hide": true
+  },
+  {
+   "kind": "screenfold",
+   "x": 4.5,
+   "z": 13.3,
+   "rot": 90,
+   "sx": 0.3,
+   "sz": 1.3,
+   "tall": 1.7,
+   "hide": false
+  },
+  {
+   "kind": "chair",
+   "x": 6.7,
+   "z": 12.6,
+   "rot": 140,
+   "sx": 0.45,
+   "sz": 0.45,
+   "tall": 0.0,
+   "hide": false
+  },
+  {
+   "kind": "sink",
+   "x": 12.15,
+   "z": 10.0,
+   "rot": 270,
+   "sx": 0.5,
+   "sz": 0.6,
+   "tall": 0.0,
+   "hide": false
+  },
+  {
+   "kind": "sink",
+   "x": 12.15,
+   "z": 11.2,
+   "rot": 270,
+   "sx": 0.5,
+   "sz": 0.6,
+   "tall": 0.0,
+   "hide": false
+  },
+  {
+   "kind": "sink",
+   "x": 12.15,
+   "z": 12.4,
+   "rot": 270,
+   "sx": 0.5,
+   "sz": 0.6,
+   "tall": 0.0,
+   "hide": false
+  },
+  {
+   "kind": "toilet",
+   "x": 9.6,
+   "z": 14.55,
+   "rot": 180,
+   "sx": 0.5,
+   "sz": 0.7,
+   "tall": 0.0,
+   "hide": false
+  },
+  {
+   "kind": "toilet",
+   "x": 10.75,
+   "z": 14.55,
+   "rot": 180,
+   "sx": 0.5,
+   "sz": 0.7,
+   "tall": 0.0,
+   "hide": false
+  },
+  {
+   "kind": "toilet",
+   "x": 11.9,
+   "z": 14.55,
+   "rot": 180,
+   "sx": 0.5,
+   "sz": 0.7,
+   "tall": 0.0,
+   "hide": false
+  },
+  {
+   "kind": "linenshelf",
+   "x": 12.82,
+   "z": 10.6,
+   "rot": 90,
+   "sx": 0.46,
+   "sz": 0.95,
+   "tall": 1.86,
+   "hide": false
+  },
+  {
+   "kind": "linenshelf",
+   "x": 12.82,
+   "z": 11.8,
+   "rot": 90,
+   "sx": 0.46,
+   "sz": 0.95,
+   "tall": 1.86,
+   "hide": false
+  },
+  {
+   "kind": "linenshelf",
+   "x": 14.18,
+   "z": 10.6,
+   "rot": 270,
+   "sx": 0.46,
+   "sz": 0.95,
+   "tall": 1.86,
+   "hide": false
+  },
+  {
+   "kind": "linenshelf",
+   "x": 14.18,
+   "z": 11.8,
+   "rot": 270,
+   "sx": 0.46,
+   "sz": 0.95,
+   "tall": 1.86,
+   "hide": false
+  },
+  {
+   "kind": "washer",
+   "x": 14.1,
+   "z": 13.2,
+   "rot": 270,
+   "sx": 0.7,
+   "sz": 0.7,
+   "tall": 0.93,
+   "hide": false
+  },
+  {
+   "kind": "pantry",
+   "x": 13.5,
+   "z": 14.62,
+   "rot": 180,
+   "sx": 1.1,
+   "sz": 0.6,
+   "tall": 0.0,
+   "hide": true
+  },
+  {
+   "kind": "chair",
+   "x": 15.6,
+   "z": 13.9,
+   "rot": 180,
+   "sx": 0.45,
+   "sz": 0.45,
+   "tall": 0.0,
+   "hide": false
+  },
+  {
+   "kind": "ironbed",
+   "x": 18.38,
+   "z": 13.9,
+   "rot": 180,
+   "sx": 0.95,
+   "sz": 2.05,
+   "tall": 0.58,
+   "hide": false
+  },
+  {
+   "kind": "tub",
+   "x": 19.9,
+   "z": 13.95,
+   "rot": 0,
+   "sx": 0.8,
+   "sz": 1.8,
+   "tall": 0.0,
+   "hide": false
+  },
+  {
+   "kind": "tub",
+   "x": 21.6,
+   "z": 13.95,
+   "rot": 0,
+   "sx": 0.8,
+   "sz": 1.8,
+   "tall": 0.0,
+   "hide": false
+  },
+  {
+   "kind": "tub",
+   "x": 23.25,
+   "z": 13.95,
+   "rot": 0,
+   "sx": 0.8,
+   "sz": 1.8,
+   "tall": 0.0,
+   "hide": false
+  },
+  {
+   "kind": "bench",
+   "x": 23.62,
+   "z": 10.4,
+   "rot": 270,
+   "sx": 0.55,
+   "sz": 1.8,
+   "tall": 0.46,
+   "hide": false
+  },
+  {
+   "kind": "heater",
+   "x": 19.42,
+   "z": 9.35,
+   "rot": 90,
+   "sx": 0.6,
+   "sz": 0.6,
+   "tall": 0.0,
+   "hide": false
+  },
+  {
+   "kind": "gurney",
+   "x": 19.6,
+   "z": 11.4,
+   "rot": 0,
+   "sx": 0.75,
+   "sz": 2.0,
+   "tall": 0.9,
+   "hide": false
+  },
+  {
+   "kind": "gurney",
+   "x": 4.4,
+   "z": 8.34,
+   "rot": 90,
+   "sx": 2.0,
+   "sz": 0.75,
+   "tall": 0.9,
+   "hide": false
+  },
+  {
+   "kind": "bench",
+   "x": 19.5,
+   "z": 6.54,
+   "rot": 0,
+   "sx": 1.8,
+   "sz": 0.5,
+   "tall": 0.46,
+   "hide": false
+  },
+  {
+   "kind": "covered",
+   "x": 23.45,
+   "z": 8.3,
+   "rot": 210,
+   "sx": 0.6,
+   "sz": 0.55,
+   "tall": 0.0,
+   "hide": false
+  },
+  {
+   "kind": "clock",
+   "x": 0.36,
+   "z": 6.72,
+   "rot": 90,
+   "sx": 0.5,
+   "sz": 0.5,
+   "tall": 0.0,
+   "hide": false
+  }
+ ],
+ "lights": [
+  {
+   "room": "Corridor",
+   "x": 4,
+   "z": 7.5,
+   "sx": 5.7,
+   "sz": 8.7,
+   "sr": 0
+  },
+  {
+   "room": "Corridor",
+   "x": 12,
+   "z": 7.5,
+   "sx": 10.4,
+   "sz": 6.3,
+   "sr": 0
+  },
+  {
+   "room": "Corridor",
+   "x": 20,
+   "z": 7.5,
+   "sx": 19.4,
+   "sz": 8.7,
+   "sr": 0
+  },
+  {
+   "room": "Day Room",
+   "x": 3.2,
+   "z": 3.1,
+   "sx": 3.75,
+   "sz": 6.1,
+   "sr": 0
+  },
+  {
+   "room": "Records",
+   "x": 8.0,
+   "z": 3.1,
+   "sx": 8.8,
+   "sz": 6.1,
+   "sr": 0
+  },
+  {
+   "room": "Admissions",
+   "x": 12,
+   "z": 3.1,
+   "sx": 12.9,
+   "sz": 0.1,
+   "sr": 0
+  },
+  {
+   "room": "Treatment",
+   "x": 16.75,
+   "z": 3.1,
+   "sx": 16.9,
+   "sz": 6.1,
+   "sr": 0
+  },
+  {
+   "room": "Morgue",
+   "x": 21.5,
+   "z": 3.1,
+   "sx": 20.65,
+   "sz": 6.1,
+   "sr": 0
+  },
+  {
+   "room": "Long Ward",
+   "x": 2.4,
+   "z": 11.9,
+   "sx": 3.0,
+   "sz": 8.9,
+   "sr": 0
+  },
+  {
+   "room": "Long Ward",
+   "x": 6.6,
+   "z": 11.9,
+   "sx": 6.2,
+   "sz": 8.9,
+   "sr": 0
+  },
+  {
+   "room": "Washroom",
+   "x": 10.75,
+   "z": 11.9,
+   "sx": 11.55,
+   "sz": 8.9,
+   "sr": 0
+  },
+  {
+   "room": "Linen Room",
+   "x": 13.5,
+   "z": 11.4,
+   "sx": 14.2,
+   "sz": 8.9,
+   "sr": 0
+  },
+  {
+   "room": "Seclusion One",
+   "x": 15.6,
+   "z": 11.9,
+   "sx": 16.35,
+   "sz": 8.9,
+   "sr": 0
+  },
+  {
+   "room": "Seclusion Two",
+   "x": 17.9,
+   "z": 11.9,
+   "sx": 18.65,
+   "sz": 8.9,
+   "sr": 0
+  },
+  {
+   "room": "Hydrotherapy",
+   "x": 21.5,
+   "z": 11.9,
+   "sx": 22.4,
+   "sz": 8.9,
+   "sr": 0
+  }
+ ],
+ "props": [],
+ "blocks": [
+  {
+   "x": -7,
+   "y": 0.6,
+   "z": 4.75,
+   "sx": 0.2,
+   "sy": 2.4,
+   "sz": 34.5
+  },
+  {
+   "x": 31,
+   "y": 0.6,
+   "z": 4.75,
+   "sx": 0.2,
+   "sy": 2.4,
+   "sz": 34.5
+  },
+  {
+   "x": 12,
+   "y": 0.6,
+   "z": 22,
+   "sx": 38.4,
+   "sy": 2.4,
+   "sz": 0.2
+  },
+  {
+   "x": 1.35,
+   "y": 0.6,
+   "z": -12.5,
+   "sx": 16.7,
+   "sy": 2.4,
+   "sz": 0.2
+  },
+  {
+   "x": 22.9,
+   "y": 0.6,
+   "z": -12.5,
+   "sx": 16.4,
+   "sy": 2.4,
+   "sz": 0.2
+  },
+  {
+   "x": 12,
+   "y": 0.6,
+   "z": -24,
+   "sx": 38,
+   "sy": 2.4,
+   "sz": 0.2
+  }
+ ],
+ "shell": [
+  "ward_shell",
+  "ward_outside"
+ ],
+ "scenery": [
+  "ward_dressing",
+  "ward_grass"
+ ],
+ "passages": [
+  "Corridor",
+  "Admissions"
+ ],
+ "notes": [
+  {
+   "x": 7.75,
+   "y": 0.787,
+   "z": 2.9,
+   "rot": 20
+  },
+  {
+   "x": 3.75,
+   "y": 0.76,
+   "z": 2.95,
+   "rot": -35
+  },
+  {
+   "x": 3.05,
+   "y": 0.603,
+   "z": 14.26,
+   "rot": 75
+  },
+  {
+   "x": 21.0,
+   "y": 0.892,
+   "z": 3.45,
+   "rot": 150
+  }
+ ],
+ "keeps": [
+  {
+   "x": 9.88,
+   "y": 0.935,
+   "z": 4.5,
+   "rot": 0
+  },
+  {
+   "x": 2.0,
+   "y": 0.456,
+   "z": 1.75,
+   "rot": 0
+  },
+  {
+   "x": 8.5,
+   "y": 0.79,
+   "z": 2.9,
+   "rot": 0
+  },
+  {
+   "x": 15.15,
+   "y": 0.79,
+   "z": 0.52,
+   "rot": 0
+  },
+  {
+   "x": 21.95,
+   "y": 0.892,
+   "z": 3.4,
+   "rot": 0
+  },
+  {
+   "x": 5.95,
+   "y": 0.603,
+   "z": 14.26,
+   "rot": 0
+  },
+  {
+   "x": 14.1,
+   "y": 0.935,
+   "z": 13.2,
+   "rot": 0
+  },
+  {
+   "x": 19.2,
+   "y": 0.47,
+   "z": 6.56,
+   "rot": 0
+  }
+ ],
+ "creep": [
+  {
+   "x": 22.4,
+   "y": 0,
+   "z": 8.15,
+   "rot": 270
+  },
+  {
+   "x": 18.6,
+   "y": 0,
+   "z": 8.2,
+   "rot": 258
+  },
+  {
+   "x": 15.0,
+   "y": 0,
+   "z": 6.75,
+   "rot": 284
+  },
+  {
+   "x": 12.4,
+   "y": 0,
+   "z": 8.05,
+   "rot": 196
+  }
+ ],
+ "ground": [
+  {
+   "x0": 8.5,
+   "z0": -2.58,
+   "x1": 15.5,
+   "z1": 0,
+   "surface": "Concrete"
+  },
+  {
+   "x0": 11.2,
+   "z0": -3.52,
+   "x1": 12.8,
+   "z1": -2.58,
+   "surface": "Concrete"
+  },
+  {
+   "x0": 10.2,
+   "z0": -31.5,
+   "x1": 18.6,
+   "z1": -3.52,
+   "surface": "Gravel"
+  },
+  {
+   "x0": -7,
+   "z0": -31.5,
+   "x1": 31,
+   "z1": -27.2,
+   "surface": "Gravel"
+  }
+ ],
+ "roofs": [
+  {
+   "x0": -0.6,
+   "z0": -1,
+   "x1": 24.6,
+   "z1": 16,
+   "surface": ""
+  },
+  {
+   "x0": 9.4,
+   "z0": -2.7,
+   "x1": 14.6,
+   "z1": -1,
+   "surface": ""
+  }
+ ],
+ "hums": [
+  {
+   "clip": "amb_drip",
+   "x": 12.1,
+   "y": 0.95,
+   "z": 11.2,
+   "volume": 0.75,
+   "range": 6,
+   "mains": false
+  },
+  {
+   "clip": "amb_drip",
+   "x": 23.2,
+   "y": 0.8,
+   "z": 13.4,
+   "volume": 0.6,
+   "range": 7,
+   "mains": false
+  },
+  {
+   "clip": "amb_buzz",
+   "x": 23.8,
+   "y": 1.5,
+   "z": 3.0,
+   "volume": 0.35,
+   "range": 4,
+   "mains": true
+  },
+  {
+   "clip": "amb_fridge",
+   "x": 21.5,
+   "y": 1.0,
+   "z": 0.7,
+   "volume": 0.55,
+   "range": 7,
+   "mains": true
+  },
+  {
+   "clip": "amb_buzz",
+   "x": 12,
+   "y": 2.6,
+   "z": 7.5,
+   "volume": 0.1,
+   "range": 4,
+   "mains": true
+  }
+ ],
+ "stirs": [
+  {
+   "x": 3,
+   "y": 2.8,
+   "z": 7.5,
+   "min": 80,
+   "max": 200,
+   "volume": 0.4,
+   "range": 9,
+   "reach": 12,
+   "clips": [
+    "amb_settle0",
+    "amb_settle1"
+   ]
+  },
+  {
+   "x": 19,
+   "y": 2.9,
+   "z": 7.5,
+   "min": 86,
+   "max": 210,
+   "volume": 0.4,
+   "range": 9,
+   "reach": 12,
+   "clips": [
+    "amb_settle1",
+    "amb_settle0"
+   ]
+  },
+  {
+   "x": 4,
+   "y": 2.9,
+   "z": 12,
+   "min": 95,
+   "max": 230,
+   "volume": 0.35,
+   "range": 9,
+   "reach": 10,
+   "clips": [
+    "amb_settle0",
+    "amb_settle1"
+   ]
+  },
+  {
+   "x": 0.6,
+   "y": 0.1,
+   "z": 6.5,
+   "min": 70,
+   "max": 180,
+   "volume": 0.3,
+   "range": 6,
+   "reach": 8,
+   "clips": [
+    "amb_rat0",
+    "amb_rat1"
+   ]
+  },
+  {
+   "x": 23.5,
+   "y": 0.1,
+   "z": 8.5,
+   "min": 82,
+   "max": 200,
+   "volume": 0.3,
+   "range": 6,
+   "reach": 8,
+   "clips": [
+    "amb_rat1",
+    "amb_rat0"
+   ]
+  },
+  {
+   "x": 22.5,
+   "y": 1.9,
+   "z": 12.2,
+   "min": 40,
+   "max": 110,
+   "volume": 0.3,
+   "range": 7,
+   "reach": 10,
+   "clips": [
+    "amb_chain0",
+    "amb_chain1"
+   ]
+  },
+  {
+   "x": 21.5,
+   "y": 1.0,
+   "z": 0.7,
+   "min": 55,
+   "max": 150,
+   "volume": 0.35,
+   "range": 7,
+   "reach": 9,
+   "clips": [
+    "amb_rattle0",
+    "amb_rattle1"
+   ]
+  },
+  {
+   "x": 1.0,
+   "y": 0.8,
+   "z": 3.6,
+   "min": 50,
+   "max": 140,
+   "volume": 0.25,
+   "range": 7,
+   "reach": 9,
+   "clips": [
+    "amb_creak0",
+    "amb_creak1"
+   ]
+  },
+  {
+   "x": 13.8,
+   "y": 2.2,
+   "z": 14.5,
+   "min": 62,
+   "max": 160,
+   "volume": 0.22,
+   "range": 6,
+   "reach": 7,
+   "clips": [
+    "amb_creak1",
+    "amb_creak0"
+   ]
+  },
+  {
+   "x": -6,
+   "y": 4,
+   "z": -16,
+   "min": 66,
+   "max": 180,
+   "volume": 0.55,
+   "range": 24,
+   "reach": 40,
+   "clips": [
+    "amb_crow",
+    "amb_crow",
+    "amb_crows"
+   ]
+  },
+  {
+   "x": 30,
+   "y": 6,
+   "z": 18,
+   "min": 114,
+   "max": 285,
+   "volume": 0.45,
+   "range": 24,
+   "reach": 40,
+   "clips": [
+    "amb_crows",
+    "amb_crow"
+   ]
+  },
+  {
+   "x": 55,
+   "y": 1,
+   "z": -40,
+   "min": 133,
+   "max": 380,
+   "volume": 0.8,
+   "range": 60,
+   "reach": 100,
+   "clips": [
+    "amb_dog"
+   ]
+  },
+  {
+   "x": 27,
+   "y": 5,
+   "z": 10,
+   "min": 23,
+   "max": 60,
+   "volume": 0.4,
+   "range": 12,
+   "reach": 22,
+   "clips": [
+    "amb_rattle1",
+    "amb_chain1",
+    "amb_creak1"
+   ]
+  }
+ ],
+ "rats": [
+  {
+   "x0": 0.5,
+   "y0": 0.02,
+   "z0": 6.36,
+   "x1": 5.2,
+   "y1": 0.02,
+   "z1": 6.36
+  },
+  {
+   "x0": 23.4,
+   "y0": 0.02,
+   "z0": 8.64,
+   "x1": 19.4,
+   "y1": 0.02,
+   "z1": 8.64
+  },
+  {
+   "x0": 14.32,
+   "y0": 0.02,
+   "z0": 9.2,
+   "x1": 14.32,
+   "y1": 0.02,
+   "z1": 13.0
+  }
+ ],
+ "glows": [
+  {
+   "x": 12,
+   "y": 2.42,
+   "z": -0.4,
+   "r": 1,
+   "g": 0.72,
+   "b": 0.42,
+   "power": 1.7,
+   "range": 8,
+   "waver": 0.2,
+   "haze": 0.9,
+   "mains": true,
+   "bulb": true
+  },
+  {
+   "x": 23.6,
+   "y": 2.5,
+   "z": 5.6,
+   "r": 1,
+   "g": 0.06,
+   "b": 0.03,
+   "power": 0.16,
+   "range": 3.6,
+   "waver": 0.35,
+   "haze": 0.6,
+   "mains": false,
+   "bulb": true
+  },
+  {
+   "x": 0.3,
+   "y": 2.45,
+   "z": 7.5,
+   "r": 0.25,
+   "g": 1,
+   "b": 0.4,
+   "power": 0.07,
+   "range": 3.2,
+   "waver": 0.05,
+   "haze": 0.5,
+   "mains": false,
+   "bulb": true
+  }
+ ],
+ "hallRoom": "Admissions",
+ "hallCam": 8.4,
+ "fuseRoom": "morgue"
+}

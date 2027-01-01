@@ -1,0 +1,14 @@
+{
+"ph_desk_lamp_arm_01":{"tex":"ph_desk_lamp_arm_01","meters":0,"metal":0,"color":[1,1,1],"own":1},
+"ph_desk_lamp_arm_01_dull":{"tex":"ph_desk_lamp_arm_01","meters":0,"metal":0,"color":[0.32,0.4,0.34],"own":1},
+"ph_desk_lamp_arm_01_light":{"tex":"ph_desk_lamp_arm_01_light","meters":0,"metal":0,"color":[1,1,1],"own":1},
+"ph_desk_lamp_arm_01_light_dull":{"tex":"ph_desk_lamp_arm_01_light","meters":0,"metal":0,"color":[0.32,0.4,0.34],"own":1},
+"ph_old_bed_frame":{"tex":"ph_old_bed_frame","meters":0,"metal":0,"color":[1,1,1],"own":1},
+"ward_brick":{"tex":"ward_brick","meters":2.0,"metal":0,"color":[0.62,0.52,0.48],"own":1},
+"ward_green":{"tex":"ward_green","meters":2.2,"metal":0,"color":[0.46,0.64,0.55],"own":1},
+"ward_locker":{"tex":"ward_locker","meters":1.2,"metal":0,"color":[0.78,0.86,0.8],"own":1},
+"ward_padding":{"tex":"ward_padding","meters":0.7,"metal":0,"color":[0.74,0.72,0.62],"own":1},
+"ward_paint":{"tex":"ward_paint","meters":2.4,"metal":0,"color":[0.9,0.87,0.74],"own":1},
+"ward_tile":{"tex":"ward_tile","meters":1.8,"metal":0,"color":[0.86,0.88,0.8],"own":1},
+"ward_white_tile":{"tex":"ward_white_tile","meters":1.6,"metal":0,"color":[0.8,0.84,0.76],"own":1}
+}
