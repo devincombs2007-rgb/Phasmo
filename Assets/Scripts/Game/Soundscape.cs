@@ -107,7 +107,7 @@ namespace Phasmo
     /// <summary>Keeps a looping 3D sound honest: dull behind you and through walls, and echoing like its room. One to a GameObject.</summary>
     public sealed class Spatial : MonoBehaviour
     {
-        AudioSource s; AudioLowPassFilter low; float range, wait; bool important;
+        AudioSource s; AudioLowPassFilter low; float range, wait; bool important, fresh = true;
         public static void On(AudioSource source, float range, bool important = false)
         {
             var a = source.gameObject.AddComponent<Spatial>(); a.s = source; a.range = range; a.important = important;
@@ -115,10 +115,10 @@ namespace Phasmo
         }
         void Update()
         {
-            if (!s.isPlaying) { wait = 0; return; }
-            if ((wait -= Time.deltaTime) > 0) return; bool first = wait < -.5f; wait = .15f;
+            if (!s.isPlaying) { wait = 0; fresh = true; return; }
+            if ((wait -= Time.deltaTime) > 0) return; wait = .15f;
             Soundscape.Shape(transform.position, range, important, out float cut, out _);
-            low.cutoffFrequency = first ? cut : Mathf.Lerp(low.cutoffFrequency, cut, .6f); s.reverbZoneMix = Soundscape.Send(transform.position);
+            low.cutoffFrequency = fresh ? cut : Mathf.Lerp(low.cutoffFrequency, cut, .6f); fresh = false; s.reverbZoneMix = Soundscape.Send(transform.position);
         }
     }
 
