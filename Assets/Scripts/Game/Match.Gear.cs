@@ -37,7 +37,7 @@ namespace Phasmo
             var w = World.I; var ghost = Brain.Pos; bool hunting = Brain.Mood == Mood.Hunting || Brain.Mood == Mood.Warning;
             foreach (var it in Items)
             {
-                if (it.Kind == Gear.Motion && it.On && it.Holder < 0)
+                if (it.Kind == Gear.Motion && it.On && it.Holder < 0 && !w.House.Above(it.Pos.x, it.Pos.y, it.Pos.z))
                 {
                     motionCool.TryGetValue(it.Id, out float cool); motionCool[it.Id] = cool -= dt; var at = new P(it.Pos.x, it.Pos.z);
                     if (cool <= 0 && Brain.Moving > .05f && Sensors.InBeam(at, it.Yaw, ghost) && w.Nav.Sees(at, ghost, w.DoorClosed)) { motionCool[it.Id] = 3.5f; Goals?.Did("motion", 0); Emit(new Fx { K = Msg.Gadget, A = 1, B = it.Id }); }

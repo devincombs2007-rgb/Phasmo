@@ -97,7 +97,7 @@ namespace Phasmo
             if (!print) print = Foot(); if (!ash) { ash = new Material(from); ash.SetColor("_UnlitColor", new Color(.075f, .072f, .068f, .85f)); }
             var f = new GameObject("ash step"); f.AddComponent<MeshFilter>().sharedMesh = print; var rend = f.AddComponent<MeshRenderer>(); rend.sharedMaterial = ash; rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             var dir = move.normalized; var side = new Vector3(dir.z, 0, -dir.x) * (left ? -.09f : .09f); left = !left;
-            float floor = World.I.House.RoomAt(at.x, at.z) != null ? .012f : -.408f;
+            var under = World.I.Here(at); float floor = under != null ? under.FloorAt(at.z) + .012f : -.408f;
             f.transform.position = new Vector3(at.x, floor, at.z) + side; f.transform.rotation = Quaternion.Euler(0, Mathf.Atan2(dir.x, dir.z) * Mathf.Rad2Deg + Random.Range(-8f, 8f), 0);
             steps.Enqueue(f); if (steps.Count > Most) { var old = steps.Dequeue(); if (old) Destroy(old); }
         }

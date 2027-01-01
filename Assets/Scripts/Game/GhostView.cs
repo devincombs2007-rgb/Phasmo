@@ -19,9 +19,9 @@ namespace Phasmo
         public static string Model = "ghost";
         /// <summary>Which room is its own right now (the Visitor changes its mind). Cold and drifting lights follow it.</summary>
         public void InLair(int room) { var all = World.I.House.rooms; if (m.Brain == null && room < all.Length) Truth.MoveLair(all[room]); }
-        public void Net(Vector3 at, float y, float mv, Mood md) { target = at; yaw = y; moving = mv; mood = md; }
-        public int Emf(Vector3 p) { if (m.Brain != null) return m.Brain.Emf(new P(p.x, p.z)); if (surge > 0) { float d = Vector2.Distance(new Vector2(p.x, p.z), new Vector2(surgeAt.x, surgeAt.z)); float reach = m.Reach(CareerTool.Emf); if (d <= reach) return Gauges.Emf(surgeLevel, d, reach); } return Vector2.Distance(new Vector2(p.x, p.z), new Vector2(target.x, target.z)) < 1.3f ? 1 : 0; }
-        public float Temperature(Vector3 p) { if (m.Brain == null) Truth.Clock = Mathf.Max(Truth.Clock, m.Clock); if (m.Brain == null) Truth.Pos = new P(target.x, target.z); return Truth.Temperature(new P(p.x, p.z), World.I.Power); }
+        public void Net(Vector3 at, float y, float mv, Mood md) { at = World.I.OnFloor(at.x, at.z); target = at; yaw = y; moving = mv; mood = md; }
+        public int Emf(Vector3 p) { if (World.I.House.Above(p.x, p.y, p.z)) return 0; /* the yard over the cellar reads nothing of what is under it */ if (m.Brain != null) return m.Brain.Emf(new P(p.x, p.z)); if (surge > 0) { float d = Vector2.Distance(new Vector2(p.x, p.z), new Vector2(surgeAt.x, surgeAt.z)); float reach = m.Reach(CareerTool.Emf); if (d <= reach) return Gauges.Emf(surgeLevel, d, reach); } return Vector2.Distance(new Vector2(p.x, p.z), new Vector2(target.x, target.z)) < 1.3f ? 1 : 0; }
+        public float Temperature(Vector3 p) { if (World.I.House.Above(p.x, p.y, p.z)) return m.OutdoorC; if (m.Brain == null) Truth.Clock = Mathf.Max(Truth.Clock, m.Clock); if (m.Brain == null) Truth.Pos = new P(target.x, target.z); return Truth.Temperature(new P(p.x, p.z), World.I.Power); }
 
         System.Collections.IEnumerator Steps(Vector3 a) { var d = Quaternion.Euler(0, Random.Range(0, 360), 0) * Vector3.forward * .6f; for (int i = 0; i < 6; i++) { Art.Play("ghoststep" + Random.Range(0, 4), a + d * i * .7f, .45f, 11); yield return new WaitForSeconds(.62f); } }
         System.Collections.IEnumerator Fling(Vector3 a)
@@ -41,7 +41,7 @@ namespace Phasmo
 
         /// <summary>Is a drifting light actually on this player's screen?</summary>
         public bool OrbSeen(Vector3 from, Vector3 look) { foreach (var o in orbs) if (o.activeSelf && Vector3.Angle(look, o.transform.position - from) < 28 && !Physics.Linecast(from, o.transform.position, 1 << World.SolidLayer, QueryTriggerInteraction.Ignore)) return true; return false; }
-        void Orbs() { bool on = (App.I.NightVision || VanStation.Watching) && Truth.Has(Evidence.DriftingLights) && !m.Hunting; var r = Truth.Lair; for (int i = 0; i < orbs.Count; i++) { orbs[i].SetActive(on); if (!on) continue; float t = Time.time * .11f + i * 13.7f; orbs[i].transform.position = new Vector3(Mathf.Lerp(r.x0 + .4f, r.x1 - .4f, Mathf.PerlinNoise(t, i)), .5f + Mathf.PerlinNoise(i, t) * 1.8f, Mathf.Lerp(r.z0 + .4f, r.z1 - .4f, Mathf.PerlinNoise(t + 40, i + 9))); } }
+        void Orbs() { bool on = (App.I.NightVision || VanStation.Watching) && Truth.Has(Evidence.DriftingLights) && !m.Hunting; var r = Truth.Lair; for (int i = 0; i < orbs.Count; i++) { orbs[i].SetActive(on); if (!on) continue; float t = Time.time * .11f + i * 13.7f; orbs[i].transform.position = new Vector3(Mathf.Lerp(r.x0 + .4f, r.x1 - .4f, Mathf.PerlinNoise(t, i)), r.y + .5f + Mathf.PerlinNoise(i, t) * (r.below ? 1.3f : 1.8f), Mathf.Lerp(r.z0 + .4f, r.z1 - .4f, Mathf.PerlinNoise(t + 40, i + 9))); } }
         /// <summary>A camera's flash can show it for one picture.</summary>
         public void Reveal() { pup.Skin.enabled = true; rim.enabled = true; }
         /// <summary>Prints a UV light is showing right now, for the camera.</summary>
@@ -78,13 +78,13 @@ namespace Phasmo
             if (me.Inside && fear > .3f && heart <= 0) { heart = Mathf.Lerp(1.25f, .42f, fear); Pulse = fear; Mix.Warning = atDoor; Art.Play("heart", p.Head, atDoor ? .4f : fear * .75f, 4, 1, true); Mix.Warning = false; }
             Act2(dt, m, p); Glimpses(dt, m, p); if (m.Hunting) { if (figure) Clear(); StopAllCoroutines(); }
             float alone = m.Mates.Count > 1 ? 99 : 9; int living = 0; foreach (var q in m.Mates.Values) { if (!q.Alive) continue; living++; if (q != me) alone = Mathf.Min(alone, Vector3.Distance(q.Pos, me.Pos)); } if (alone > 98) alone = 12;
-            var k = dread.Tick(dt, me.Sanity, alone, me.Inside, m.Hunting || !m.Ghost || m.Ghost.Seen, World.I.Lit(World.I.House.RoomAt(me.Pos.x, me.Pos.z)), living > 1); if (k != Scare.None && Mix.Allow(Cue.PrivateScare)) { Play(k, m, p); Mix.Heard(Cue.PrivateScare, k == Scare.BehindYou || k == Scare.FakeHunt ? 1 : .4f); }
+            var k = dread.Tick(dt, me.Sanity, alone, me.Inside, m.Hunting || !m.Ghost || m.Ghost.Seen, World.I.Lit(World.I.Here(me.Pos)), living > 1); if (k != Scare.None && Mix.Allow(Cue.PrivateScare)) { Play(k, m, p); Mix.Heard(Cue.PrivateScare, k == Scare.BehindYou || k == Scare.FakeHunt ? 1 : .4f); }
         }
         bool InView(Vector3 at, float deg = 34) => Vector3.Angle(Player.I.Cam.transform.forward, at - Player.I.Head) < deg && !Physics.Linecast(Player.I.Head, at, 1 << World.SolidLayer);
         void Spawn(string who, Vector3 at, string clip, string p, float time) { Clear(); figure = Art.MakePuppet(who); figure.transform.position = at; var d = Player.I.transform.position - at; figure.transform.rotation = Quaternion.Euler(0, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, 0); figure.Play(clip, 0); plan = p; life = time; }
         void Do(Scare k, Match m, Player p)
         {
-            var w = World.I; var f = p.Cam.transform.forward; f.y = 0; f.Normalize(); var pos = p.transform.position; Vector3 Walk(Vector3 v) { var q = w.Nav.Nearest(new P(v.x, v.z)); return new Vector3(q.x, 0, q.z); }
+            var w = World.I; var f = p.Cam.transform.forward; f.y = 0; f.Normalize(); var pos = p.transform.position; Vector3 Walk(Vector3 v) { var q = w.Nav.Nearest(new P(v.x, v.z)); return w.OnFloor(q.x, q.z); }
             switch (k)
             {
                 case Scare.SoftSteps: StartCoroutine(Behind(4, .55f)); break; case Scare.DoorAjar: { var d = w.Doors.Where(x => x.Pivot && x.Def.b != "Outside").OrderBy(x => Vector3.Distance(x.Pivot.position, pos)).Skip(1).First(); Art.Play("creak", d.Pivot.position + Vector3.up, .5f, 12, .8f); break; }
@@ -94,7 +94,7 @@ namespace Phasmo
                 case Scare.WrongFriend: { var o = m.Mates.Values.Where(q => q.Id != m.MeId && q.Alive).OrderByDescending(q => Vector3.Distance(q.Pos, pos)).FirstOrDefault(); var c = Enumerable.Range(0, 30).Select(_ => Walk(pos + Quaternion.Euler(0, Random.Range(-60, 60), 0) * f * Random.Range(3.5f, 7))).Where(q => w.Nav.Sees(new P(pos.x, pos.z), new P(q.x, q.z), w.DoorClosed)).ToList(); if (o == null || c.Count == 0) break; Spawn("hunter", c[0], "idle", "friend", 9); figure.transform.Rotate(0, 180, 0); break; }
                 case Scare.BehindYou: Spawn(GhostView.Model, Walk(pos - f * 1.3f), "stand", "turn", 9); Art.Play("breath", pos - f * 1.1f + Vector3.up * 1.6f, .35f, 4); break;
                 default: More(k, m, p); break;
-                case Scare.WindowFace: { var c = w.House.windows.Select(x => { var n = x.axis == "x" ? Vector3.forward : Vector3.right; var at = new Vector3(x.x, -.42f, x.z); return w.House.RoomAt(x.x + n.x * .55f, x.z + n.z * .55f) == null ? at + n * .55f : at - n * .55f; }).OrderBy(q => Vector3.Distance(q, pos)).First(); if (Vector3.Distance(c, pos) < 7) Spawn(GhostView.Model, c, "stand", "vanish", 20); break; }
+                case Scare.WindowFace: { if (w.Underground(p.Head)) break; var c = w.House.windows.Select(x => { var n = x.axis == "x" ? Vector3.forward : Vector3.right; var at = new Vector3(x.x, -.42f, x.z); return w.House.RoomAt(x.x + n.x * .55f, 1, x.z + n.z * .55f) == null ? at + n * .55f : at - n * .55f; }).OrderBy(q => Vector3.Distance(q, pos)).First(); if (Vector3.Distance(c, pos) < 7) Spawn(GhostView.Model, c, "stand", "vanish", 20); break; }
             }
         }
         System.Collections.IEnumerator Behind(int n, float gap) { for (int i = 0; i < n; i++) { var p = Player.I; if (!p) yield break; var at = p.transform.position - p.transform.forward * (2.6f - i * .5f); Mix.Private = true; Art.Play(Homestead.Step(at), at, .32f, 7, .88f); Mix.Private = false; yield return new WaitForSeconds(gap); } }

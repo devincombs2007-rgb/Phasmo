@@ -11,7 +11,7 @@ namespace Phasmo
         class Model { public Dam Data; public Mesh Mesh; public Material[] Mats; }
         static readonly Dictionary<string, Model> models = new Dictionary<string, Model>(); static readonly Dictionary<string, Material> mats = new Dictionary<string, Material>(); static readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
         // Big scenery that nothing collides with or reads back, so only the graphics card needs a copy. Never add a model that gets a MeshCollider.
-        static readonly HashSet<string> drawnOnly = new HashSet<string> { "corn", "grass", "dressing", "yard", "barnstuff", "clutter", "ward_dressing", "ward_grass" };
+        static readonly HashSet<string> drawnOnly = new HashSet<string> { "corn", "grass", "dressing", "cellardress", "cellarsteps", "yard", "barnstuff", "clutter", "ward_dressing", "ward_grass" };
         /// <summary>Lets go of every model and material, so the next map doesn't carry the last one's in memory. Whatever is still on screen keeps its own.</summary>
         public static void Purge() { models.Clear(); mats.Clear(); }
         public static Material Mat(string n) { if (!mats.TryGetValue(n, out var m)) mats[n] = m = Resources.Load<Material>("Mat/" + n); if (m == null) Debug.LogError("Missing material " + n); return m; }

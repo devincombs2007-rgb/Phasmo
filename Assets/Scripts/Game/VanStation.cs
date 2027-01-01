@@ -54,7 +54,9 @@ namespace Phasmo
         }
 
         // ---------- site map ----------
-        readonly List<Transform> dots = new List<Transform>(); float mapScale, mapX, mapZ;
+        readonly List<Transform> dots = new List<Transform>(); float mapScale, mapX, mapZ; Vector2 lower;
+        // Anything below ground lies north of the house, so the map draws it as a second plan alongside.
+        Vector2 Plan(Room r, float x, float z) => r != null && r.below ? new Vector2(x + lower.x, z + lower.y) : new Vector2(x, z);
         static readonly Vector3 MapAt = new Vector3(-.86f, 1.98f, 2.168f);
         Vector3 OnMap(float x, float z, float lift) => new Vector3(MapAt.x + (x - mapX) * mapScale, MapAt.y + (z - mapZ) * mapScale, MapAt.z - lift);
         GameObject Bar(string mat, Vector3 at, Vector3 size)
@@ -64,25 +66,27 @@ namespace Phasmo
         }
         void SiteMap()
         {
-            var rooms = World.I.House.rooms; float x0 = rooms.Min(r => r.x0), x1 = rooms.Max(r => r.x1), z0 = rooms.Min(r => r.z0), z1 = rooms.Max(r => r.z1);
+            var rooms = World.I.House.rooms; var above = rooms.Where(r => !r.below).ToArray(); var below = rooms.Where(r => r.below).ToArray(); lower = below.Length > 0 ? new Vector2(above.Max(r => r.x1) + 1 - below.Min(r => r.x0), above.Min(r => r.z0) - below.Min(r => r.z0)) : Vector2.zero;
+            float x0 = rooms.Min(r => Plan(r, r.x0, r.z0).x), x1 = rooms.Max(r => Plan(r, r.x1, r.z1).x), z0 = rooms.Min(r => Plan(r, r.x0, r.z0).y), z1 = rooms.Max(r => Plan(r, r.x1, r.z1).y);
             mapScale = Mathf.Min(.54f / (x1 - x0), .42f / (z1 - z0)); mapX = (x0 + x1) / 2; mapZ = (z0 + z1) / 2;
             Screen(MapAt + new Vector3(0, 0, .002f), .6f, .5f, Art.Mat("screen"));
             foreach (var r in rooms)
             {
                 float w = (r.x1 - r.x0) * mapScale, h = (r.z1 - r.z0) * mapScale;
-                Bar("led_green", OnMap(r.CX, r.z0, 0), new Vector3(w, .0025f, .001f)); Bar("led_green", OnMap(r.CX, r.z1, 0), new Vector3(w, .0025f, .001f));
-                Bar("led_green", OnMap(r.x0, r.CZ, 0), new Vector3(.0025f, h, .001f)); Bar("led_green", OnMap(r.x1, r.CZ, 0), new Vector3(.0025f, h, .001f));
-                var label = r.name.Replace(" ", "\n"); float longest = r.name.Split(' ').Max(q => q.Length);          // small rooms on a big map get small lettering
-                var name = Words(OnMap(r.CX, r.CZ, .002f), Mathf.Min(.0014f, w / Mathf.Max(1, longest) * .14f), new Color(.55f, 1, .62f), TextAnchor.MiddleCenter); name.text = label;
+                var a = Plan(r, r.x0, r.z0); var b = Plan(r, r.x1, r.z1); var c = (a + b) * .5f;
+                Bar("led_green", OnMap(c.x, a.y, 0), new Vector3(w, .0025f, .001f)); Bar("led_green", OnMap(c.x, b.y, 0), new Vector3(w, .0025f, .001f));
+                Bar("led_green", OnMap(a.x, c.y, 0), new Vector3(.0025f, h, .001f)); Bar("led_green", OnMap(b.x, c.y, 0), new Vector3(.0025f, h, .001f));
+                var text = r.passage && r.below ? "Stairs" : r.name; float longest = text.Split(' ').Max(q => q.Length);          // small rooms on a big map get small lettering
+                var name = Words(OnMap(c.x, c.y, .002f), Mathf.Min(below.Length > 0 ? .0012f : .0014f, w / Mathf.Max(1, longest) * .14f), new Color(.55f, 1, .62f), TextAnchor.MiddleCenter); name.text = text.Replace(" ", "\n");
             }
             Words(MapAt + new Vector3(-.28f, .235f, -.002f), .0022f, new Color(.55f, 1, .62f), TextAnchor.UpperLeft).text = "SITE  red: cameras  yellow: sensors";
         }
         void Dot(ref int n, string mat, Vector3 world, float size)
         {
-            if (World.I.House.RoomAt(world.x, world.z) == null) return;
+            var room = World.I.Here(world); if (room == null) return; var at = Plan(room, world.x, world.z);
             if (n == dots.Count) dots.Add(Bar(mat, Vector3.zero, Vector3.one).transform);
             var d = dots[n++]; d.gameObject.SetActive(true); d.GetComponent<Renderer>().sharedMaterial = Art.Mat(mat);
-            d.localPosition = OnMap(world.x, world.z, .006f); d.localScale = new Vector3(size, size, .002f);
+            d.localPosition = OnMap(at.x, at.y, .006f); d.localScale = new Vector3(size, size, .002f);
         }
         // Who is in which room, and where the cameras and sensors were left.
         void Plot()
@@ -155,14 +159,14 @@ namespace Phasmo
         List<Item> Cams() { cameras.Clear(); foreach (var i in m.Items) if (i.Kind == Gear.Tripod && i.On && i.Holder < 0) cameras.Add(i); return cameras; }
 
         // ---------- what reaches the van ----------
-        static string RoomName(Vector3 at) => World.I.House.RoomAt(at.x, at.z)?.name ?? "Outside";
+        static string RoomName(Vector3 at) => World.I.Here(at)?.name ?? "Outside";
         public void Motion(Vector3 at) { lastEvent = "Motion: " + RoomName(at); Log(lastEvent); lastEventAt = m.Clock; boardT = 0; }
         void Heard(Happening e)
         {
             meter.Add(e.Act); var house = World.I.House;
             foreach (var i in m.Items)
             {
-                if (i.Kind != Gear.Listener || !i.On || i.Holder >= 0) continue; var a = house.RoomAt(i.Pos.x, i.Pos.z); float loud = Sensors.Loudness(e.Act, P.Dist(e.At, new P(i.Pos.x, i.Pos.z)), a != null && a == house.RoomAt(e.At.x, e.At.z));
+                if (i.Kind != Gear.Listener || !i.On || i.Holder >= 0) continue; var a = World.I.Here(i.Pos); float loud = Sensors.Loudness(e.Act, P.Dist(e.At, new P(i.Pos.x, i.Pos.z)), a != null && a == house.RoomAt(e.At.x, e.At.z));
                 if (loud < .06f) continue; heard[i.Id] = Mathf.Max(loud, heard.TryGetValue(i.Id, out var v) ? v : 0); i.View.Blip(loud); lastEvent = "Noise: " + RoomName(i.Pos); Log(lastEvent); lastEventAt = m.Clock;
             }
         }

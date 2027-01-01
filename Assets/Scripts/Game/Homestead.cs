@@ -20,6 +20,7 @@ namespace Phasmo
         {
             new[] { new Vector3(11.2f, .02f, 4.66f), new Vector3(13.2f, .02f, 4.66f) },       // utility
             new[] { new Vector3(4.5f, .02f, 10.86f), new Vector3(1.0f, .02f, 10.86f) },       // kitchen
+            new[] { new Vector3(3.53f, -3.18f, 18.2f), new Vector3(3.53f, -3.18f, 21.0f) },   // cellar, behind the mirror
             new[] { new Vector3(-18.5f, .03f, 9.6f), new Vector3(-12.7f, .03f, 9.6f) },       // barn
         };
 
@@ -30,7 +31,7 @@ namespace Phasmo
 
         public static string Step(Vector3 at)
         {
-            var s = World.I != null ? Footing.At(World.I.House, at.x, at.z) : Surface.Wood;
+            var s = World.I != null ? Footing.At(World.I.House, at.x, at.z, at.y) : Surface.Wood;
             return Footing.Clip(s, Random.Range(0, Footing.Variants));
         }
 
@@ -186,7 +187,7 @@ namespace Phasmo
             // The wind whistles in through whichever window is closest.
             var house = w.House; float best = 1e9f; var at = Vector3.zero;
             foreach (var win in house.windows) { var p = new Vector3(win.x, 1.6f, win.z); float q = (p - ear).sqrMagnitude; if (q < best) { best = q; at = p; } }
-            bool inside = house.RoomAt(ear.x, ear.z) != null; float near = Mathf.Clamp01((6 - Mathf.Sqrt(best)) / 3);
+            var here = w.Here(ear); bool inside = here != null && !here.below; float near = Mathf.Clamp01((6 - Mathf.Sqrt(best)) / 3);
             draughtVol = Level(draughtVol, inside ? (.12f + gust * gust * .5f) * near * duck : 0, dt); if (draughtVol > .002f) draught.transform.position = at; Set(draught, draughtVol);
         }
 

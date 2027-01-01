@@ -30,7 +30,7 @@ namespace Phasmo
 
         public void React(Happening e, int level)
         {
-            var at = new Vector3(e.At.x, 0, e.At.z); var w = World.I; if (m.Brain == null && level > 0) { surge = 18; surgeAt = at; surgeLevel = level; }
+            var w = World.I; var at = w.OnFloor(e.At.x, e.At.z); if (m.Brain == null && level > 0) { surge = 18; surgeAt = at; surgeLevel = level; }
             var up = Vector3.up;
             Heed(e.Act);
             switch (e.Act)
@@ -102,7 +102,7 @@ namespace Phasmo
         IEnumerator Boots(Vector3 from, int who)
         {
             var to = m.Mates.TryGetValue(who, out var q) ? q.Pos : from; var way = to - from; way.y = 0; float far = way.magnitude; way = way.normalized;
-            for (int i = 0; i < 6; i++) { var p = from + way * Mathf.Min(i * .65f, Mathf.Max(0, far - 2)); Art.Play(Homestead.Step(p), p, .5f, 9, Random.Range(.92f, 1.03f)); yield return new WaitForSeconds(.55f); }
+            for (int i = 0; i < 6; i++) { var p = from + way * Mathf.Min(i * .65f, Mathf.Max(0, far - 2)); p.y = World.I.House.FloorAt(p.x, p.z); Art.Play(Homestead.Step(p), p, .5f, 9, Random.Range(.92f, 1.03f)); yield return new WaitForSeconds(.55f); }
         }
         /// <summary>Small quick feet.</summary>
         IEnumerator Skip(Vector3 a) { var d = Quaternion.Euler(0, Random.Range(0, 360), 0) * Vector3.forward * .35f; for (int i = 0; i < 9; i++) { Art.Play("ghoststep" + Random.Range(0, 4), a + d * i, .3f, 10, 1.5f); yield return new WaitForSeconds(.21f); } }

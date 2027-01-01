@@ -3,8 +3,13 @@ using System.Collections.Generic;
 namespace Phasmo.Core
 {
     [Serializable] public class Room { public string name, wall, floor; public float x0, z0, x1, z1;
+        /// <summary>The floor: y everywhere, or a flight of stairs running from y at z=ra down to y1 at z=rb. height 0 = the house's ceiling.</summary>
+        public float y, y1, ra, rb, height;
+        /// <summary>below = under the ground. passage = somewhere to walk through, never a ghost's own room.</summary>
+        public bool below, passage;
         public float CX => (x0 + x1) / 2; public float CZ => (z0 + z1) / 2;
-        public bool Has(float x, float z) => x >= x0 && x < x1 && z >= z0 && z < z1; }
+        public bool Has(float x, float z) => x >= x0 && x < x1 && z >= z0 && z < z1;
+        public float FloorAt(float z) => rb > ra ? y + (y1 - y) * Math.Max(0, Math.Min(1, (z - ra) / (rb - ra))) : y; }
     [Serializable] public class DoorDef { public string name, axis, a, b; public float x, z, width; public bool arch; }
     [Serializable] public partial class WindowDef { public string axis; public float x, z, width; }
     [Serializable] public partial class Furniture { public string kind; public float x, z, rot, sx, sz; public bool hide; }
@@ -19,6 +24,15 @@ namespace Phasmo.Core
         public Room[] rooms; public DoorDef[] doors; public WindowDef[] windows; public Furniture[] furniture; public LightDef[] lights; public Prop[] props; public Block[] blocks;
         public Room RoomAt(float x, float z) { foreach (var r in rooms) if (r.Has(x, z)) return r; return null; }
         public Room RoomNamed(string n) { foreach (var r in rooms) if (r.name == n) return r; return null; }
+        // The map is flat: rooms never share a spot, so (x,z) gives the floor. Only someone standing in the yard over a
+        // cellar needs their height to say they aren't in it. Feet or eyes both work.
+        public const float Over = 1.9f;
+        public float FloorAt(float x, float z) { var r = RoomAt(x, z); return r == null ? 0 : r.FloorAt(z); }
+        public bool Above(float x, float y, float z) { var r = RoomAt(x, z); return r != null && r.below && y > r.FloorAt(z) + Over; }
+        /// <summary>The room someone at this height is really in, or null for outdoors.</summary>
+        public Room RoomAt(float x, float y, float z) { var r = RoomAt(x, z); return r != null && r.below && y > r.FloorAt(z) + Over ? null : r; }
+        /// <summary>Candle flames of the ritual, and the middle of its circle.</summary>
+        public Prop[] flames; public float ritualX, ritualZ;
     }
 
     public struct P { public float x, z; public P(float x, float z) { this.x = x; this.z = z; }
@@ -77,6 +91,7 @@ namespace Phasmo.Core
         /// <summary>A clear view between two points. Closed doors are passed in by the game.</summary>
         public bool Sees(P a, P b, Func<DoorDef, bool> closed)
         {
+            if (Math.Abs(house.FloorAt(a.x, a.z) - house.FloorAt(b.x, b.z)) > 2.6f) return false;   // a floor in between
             float d = P.Dist(a, b); int n = Math.Max(1, (int)(d / .08f));
             for (int s = 0; s <= n; s++)
             {

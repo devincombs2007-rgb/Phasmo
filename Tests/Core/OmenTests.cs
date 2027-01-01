@@ -52,8 +52,11 @@ static class OmenTests
             for (int seed = 0; seed < 30; seed++)
             {
                 var b = Make("Haint", seed, 0); var me = At(new P(7, 4)); var s = With(me); var saw = Play(b, s, 140, 100);   // the first night's grace: no hunting
-                for (int i = 0; i < saw.Count; i++) if (saw[i].e.Act == Act.Still) { stills++; if (saw.Skip(i + 1).Any(x => (x.e.Act == Act.Show || x.e.Act == Act.Ear) && x.at - saw[i].at > 3 && x.at - saw[i].at < 6.5f)) followed++; }
-                var more = Play(b, s, 600, 70); over += saw.Concat(more).Count(x => x.e.Act == Act.Overhead); shows += saw.Concat(more).Count(x => x.e.Act == Act.Show);
+                stills += saw.Count(x => x.e.Act == Act.Still);
+                var more = Play(b, s, 600, 70);
+                var all = saw.Concat(more).ToList();   // one that falls silent right at the end of the first stretch is answered in the next
+                for (int i = 0; i < saw.Count; i++) if (saw[i].e.Act == Act.Still && all.Skip(i + 1).Any(x => (x.e.Act == Act.Show || x.e.Act == Act.Ear) && x.at - saw[i].at > 3 && x.at - saw[i].at < 6.5f)) followed++;
+                over += saw.Concat(more).Count(x => x.e.Act == Act.Overhead); shows += saw.Concat(more).Count(x => x.e.Act == Act.Show);
             }
             ok(followed >= stills * .9f && over > 15 && shows > 60, $"silence is followed by what it was waiting for ({followed}/{stills}), steps overhead {over}, apparitions {shows}");
         }

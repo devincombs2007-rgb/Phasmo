@@ -40,10 +40,10 @@ static class MapsTests
             float a = f.rot * MathF.PI / 180, d = .85f; var out_ = new P(f.x + MathF.Sin(a) * d, f.z + MathF.Cos(a) * d);
             var path = nav.Path(inside, out_); Ok(nav.Walkable(out_) && path.Count > 0 && h.RoomAt(out_.x, out_.z) == h.RoomAt(f.x, f.z), "the " + f.kind + " opens into its room");
         }
-        Ok(h.rooms.All(r => h.lights.Any(l => l.room == r.name)) && h.lights.All(l => h.RoomNamed(l.room) is Room r && r.Has(l.x, l.z) && l.sx > r.x0 && l.sx < r.x1 && l.sz > r.z0 && l.sz < r.z1), "a lamp and a switch in every room");
+        Ok(h.rooms.All(r => r.below || h.lights.Any(l => l.room == r.name)) && h.lights.All(l => h.RoomNamed(l.room) is Room r && r.Has(l.x, l.z) && (r.below && r.passage || l.sx > r.x0 && l.sx < r.x1 && l.sz > r.z0 && l.sz < r.z1)), "a lamp and a switch in every room");
         Ok(h.furniture.Select(f => f.kind).Distinct().All(k => File.Exists(res + "Models/" + k + ".bytes")), "every piece of furniture has its model");
         Ok(h.RoomAt(h.spawnX, h.spawnZ) == null && h.RoomAt(h.truckX, h.truckZ) == null && !JobSetup.Roofed(h, h.spawnX, h.spawnZ) && !JobSetup.Roofed(h, h.truckX, h.truckZ), "the van and the arrivals are out in the weather");
-        Ok(h.rooms.All(r => JobSetup.Roofed(h, r.CX, r.CZ)), "no rain indoors");
+        Ok(h.rooms.All(r => r.below || JobSetup.Roofed(h, r.CX, r.CZ)), "no rain indoors");
         Ok(h.RoomAt(h.fuseX, h.fuseZ) != null, "the fuse box is indoors");
         Ok(h.windows.All(w => h.rooms.Any(r => w.axis == "x" ? (Math.Abs(w.z - r.z0) < .01f || Math.Abs(w.z - r.z1) < .01f) && w.x > r.x0 && w.x < r.x1 : (Math.Abs(w.x - r.x0) < .01f || Math.Abs(w.x - r.x1) < .01f) && w.z > r.z0 && w.z < r.z1)), "every window is in a wall");
 

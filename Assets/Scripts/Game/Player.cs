@@ -67,12 +67,13 @@ namespace Phasmo
         {
             if (Hiding >= 0) { var h = World.I.Hides[Hiding]; transform.position = Vector3.Lerp(transform.position, h.Inside, dt * 8); hideT += dt; if (free && hideT > .5f && Pad.Interact) { m.Do(new Fx { K = Msg.Hide, A = Hiding }); Place2(h.Out); Hiding = -1; hideT = 0; } return; }
             hideT += dt; var mv = free ? Pad.Move : Vector2.zero; if (free && Pad.Crouch) crouch = !crouch; if (Prefs.S.RunToggle) { if (free && Pad.RunPress) running = !running; if (mv.y <= .3f) running = false; } bool run = free && (Prefs.S.RunToggle ? running : Pad.Run) && mv.y > .3f && stamina > .1f && !crouch; stamina = Mathf.Clamp(stamina + (run ? -dt : dt * .6f), 0, 5); float sp = Dead ? 3.2f : crouch ? .95f : run ? 3.1f : 1.65f;
-            body.height = crouch ? 1.05f : 1.7f; body.center = new Vector3(0, body.height / 2 + .02f, 0); fall = body.isGrounded ? -1 : fall - 12 * dt; go = Vector3.MoveTowards(go, (transform.right * mv.x + transform.forward * mv.y) * sp, dt * (mv.sqrMagnitude > .01f ? 11 : 15));
+            body.height = crouch ? 1.05f : 1.7f; body.center = new Vector3(0, body.height / 2 + .02f, 0); fall = body.isGrounded ? OnStairs() ? -3.2f : -1 : fall - 12 * dt; /* going down, stay on the treads */ go = Vector3.MoveTowards(go, (transform.right * mv.x + transform.forward * mv.y) * sp, dt * (mv.sqrMagnitude > .01f ? 11 : 15));
             // The dead can't work a door handle, so doors and walls stop meaning anything to them.
-            if (Dead) { body.enabled = false; var q = transform.position + go * dt; transform.position = new Vector3(Mathf.Clamp(q.x, -20, 20), Mathf.MoveTowards(q.y, 0, dt), Mathf.Clamp(q.z, -30, 16)); return; }
+            if (Dead) { body.enabled = false; var q = transform.position + go * dt; float level = World.I.House.FloorAt(q.x, q.z); if (q.y > level + House.Over) level = 0; /* drifting through the yard, not the cellar under it */ transform.position = new Vector3(Mathf.Clamp(q.x, -20, 20), Mathf.MoveTowards(q.y, level, dt * 4), Mathf.Clamp(q.z, -30, 26)); return; }
             body.Move(go * dt + Vector3.up * fall * dt); if (transform.position.y < -6) Place2(World.I.VanSpot + Vector3.up);
             int foot = (int)(bob * 2.1f / Mathf.PI); if (foot != (int)step) { step = foot; if (!Dead) Art.Play(Homestead.Step(transform.position), transform.position, crouch ? .07f : run ? .5f : .24f, 6, Random.Range(.9f, 1.1f)); }
         }
+        bool OnStairs() { var r = World.I.Here(transform.position); return r != null && r.rb > r.ra; }
         void Place2(Vector3 p) { body.enabled = false; transform.position = p; body.enabled = true; }
 
         readonly List<Item> mine = new List<Item>();

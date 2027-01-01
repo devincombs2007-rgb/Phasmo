@@ -15,9 +15,17 @@ def put(name,x=0,y=0,z=0,rot=0,sx=1):
     """Unity coordinates and yaw, the way World.cs places things."""
     if name not in meshes: meshes[name]=dam(name)
     o=D.objects.new(name,meshes[name]); o.location=(x,z,y); o.rotation_euler[2]=math.radians(-rot); o.scale.x=sx; sc.collection.objects.link(o); return o
-outdoors=shot.split("_")[0] in("yard","van","porch","barnout","back","swing","station","gear"); barn=shot.startswith("barn")
+outdoors=shot.split("_")[0] in("yard","van","porch","barnout","back","swing","station","gear"); barn=shot.startswith("barn"); under=shot.startswith("cellar")
+LOWER=[r for r in HOUSE["rooms"] if r.get("below")]
+def floor(x,z):   # the height to stand a thing at, as House.FloorAt does
+    for r in LOWER:
+        if r["x0"]<=x<=r["x1"] and r["z0"]<=z<=r["z1"]:
+            if r.get("rb",0)>r.get("ra",0): return r["y"]+(r["y1"]-r["y"])*min(1,max(0,(z-r["ra"])/(r["rb"]-r["ra"])))
+            return r["y"]
+    return 0
 for n in("shell","outside","farm"): put(n)
 if not outdoors: put("dressing")
+if under or shot.startswith("hall"): put("cellar"); put("cellarsteps"); put("cellardress")
 if outdoors and not os.environ.get("LIGHT"): put("grass"); put("corn")      # LIGHT=1 leaves out the fields when memory is short
 put("van",HOUSE["truckX"],-.4,HOUSE["truckZ"],160); put("scarecrow",2.2,-.42,-15.6)
 # the van fittings and the gear laid out on the tables, placed the way VanStation.cs places them
@@ -32,17 +40,17 @@ if shot.split("_")[0] in("van","station","gear"):
         for z in(-.9,1.1): t=vanspot(0,0,z); lamp=D.lights.new("v","POINT"); lamp.energy=26; lamp.color=(1,.87,.68); lamp.shadow_soft_size=.15; o=D.objects.new("v",lamp); o.location=(t[0],t[2],-.4+2.65); sc.collection.objects.link(o)
 for f in HOUSE["furniture"]:
     if outdoors or barn: break
-    put(f["kind"],f["x"],0,f["z"],f["rot"])
+    fy=floor(f["x"],f["z"]); put(f["kind"],f["x"],fy,f["z"],f["rot"])
     if f["hide"]:
         hw,d={"wardrobe":(.69,.325),"pantry":(.54,.3),"closet":(.64,.3)}[f["kind"]]; a=math.radians(f["rot"])
-        for s in(1,-1): lx,lz=-s*hw,d; put(f["kind"]+"_door",f["x"]+lx*math.cos(a)+lz*math.sin(a),.09,f["z"]-lx*math.sin(a)+lz*math.cos(a),f["rot"],s)
+        for s in(1,-1): lx,lz=-s*hw,d; put(f["kind"]+"_door",f["x"]+lx*math.cos(a)+lz*math.sin(a),fy+.09,f["z"]-lx*math.sin(a)+lz*math.cos(a),f["rot"],s)
 for p in HOUSE["props"]:
     if p["kind"]=="clutter" and (outdoors or barn): continue
     put(p["kind"],p["x"],p["y"],p["z"],p["rot"])
 for d in HOUSE["doors"]:
     if d["arch"]: continue
-    x=d["axis"]=="x"; openness={"Front Door":0,"Living Door":.8,"Kitchen Door":.2,"Bedroom Door":.1,"Bathroom Door":.75,"Nursery Door":.6,"Utility Door":.5}[d["name"]]
-    put("door",d["x"]-d["width"]/2+.012 if x else d["x"],.008,d["z"] if x else d["z"]-d["width"]/2+.012,(0 if x else -90)-openness*98)
+    x=d["axis"]=="x"; openness={"Front Door":0,"Living Door":.8,"Kitchen Door":.2,"Bedroom Door":.1,"Bathroom Door":.75,"Nursery Door":.6,"Utility Door":.5,"Cellar Door":.9,"Coal Room Door":.55,"Root Cellar Door":.35}.get(d["name"],0)
+    put("door",d["x"]-d["width"]/2+.012 if x else d["x"],floor(d["x"],d["z"])+.008,d["z"] if x else d["z"]-d["width"]/2+.012,(0 if x else -90)-openness*98)
 for wd in HOUSE["windows"]:
     ax=wd["axis"]; ins=1 if (wd["z"] if ax=="x" else wd["x"])<1 else -1; line=(wd["z"] if ax=="x" else wd["x"])+ins*(HOUSE["wall"]/2+.07); u0=wd["x"] if ax=="x" else wd["z"]
     for s in(-1,1):
@@ -70,9 +78,20 @@ S=dict(station=((10.65,1.25,-4.1),(11.0,.85,-5.7),28,((10.6,1.2,-3.9),(11,.8,-5.
  bedroom=((8.5,1.6,.9),(13,.9,2.8),20,((8.6,1.4,1.0),(12.6,.7,2.6),60)),utility=((11.2,1.6,4.8),(13,.9,6.7),18,((11.25,1.4,4.85),(12.6,.8,6.6),35)),nursery=((8.5,1.6,8.0),(13,.75,10),21,((8.6,1.4,8.1),(12.8,.7,9.6),60)))
 vp=vanspot
 S.update(van_inside=(vp(.55,2.3,-2.9),vp(-.15,1.6,1.6),19,None),van_wall=(vp(.85,2.15,1.0),vp(-1.1,1.35,-1.0),20,None),van_out=(vp(2.9,2.3,-6.2),vp(0,1.3,-1.0),32,None))
+S.update(cellar_door=((7.15,1.62,8.9),(6.95,.55,13.2),20,((7.2,1.4,9.0),(6.95,0,13.0),30)),cellar_stairs=((7.0,1.35,11.35),(7.05,-2.3,16.4),17,((7.15,1.15,11.4),(7.0,-2.2,15.6),30)),
+    cellar_in=((7.0,-1.6,16.25),(7.25,-2.75,20.8),18,((7.2,-1.85,16.3),(7.3,-2.8,20.4),28)),cellar_circle=((5.2,-1.35,17.6),(8.0,-3.1,20.6),19,((5.3,-1.6,17.7),(7.6,-3.2,20.0),24)),
+    cellar_altar=((7.6,-1.55,20.5),(7.1,-2.35,23.0),24,((7.7,-1.8,20.5),(7.15,-2.4,23.0),14)),cellar_west=((7.4,-1.6,21.6),(3.6,-2.4,18.6),20,((7.2,-1.8,21.5),(3.8,-2.5,19.0),28)),
+    cellar_east=((5.6,-1.6,20.6),(11.4,-2.3,17.8),20,((5.8,-1.8,20.5),(11.2,-2.4,18.2),30)),cellar_coal=((11.75,-1.55,19.1),(13.6,-2.7,16.5),17,((11.8,-1.8,19.0),(13.4,-2.7,16.8),24)),
+    cellar_root=((11.75,-1.55,22.1),(13.9,-2.9,19.9),17,((11.8,-1.8,22.0),(12.8,-2.9,20.2),24)),cellar_up=((7.0,-1.55,16.6),(7.0,-.7,12.0),20,((7.15,-1.8,16.5),(7.0,-1.0,12.5),25)),
+    cellar_yard=((2.6,1.55,18.6),(7.4,.4,12.4),24,((2.8,1.35,18.4),(7.0,.6,12.8),200)))
+if shot=="cellar_yard": outdoors=True; put("cellar"); put("grass")
 cam,at,lens,tl=S.get(shot) or S[shot.split("_")[0]]
-if tl: torch(*tl)
-if not outdoors and not barn:
+if tl: torch(tl[0],tl[1],tl[2]*float(os.environ.get("TORCH","1")))
+if under and shot!="cellar_yard":
+    for f in HOUSE["flames"]: point((f["x"],f["y"]+.02,f["z"]),1.1,(1,.56,.22),.012)
+    for l in HOUSE["lights"]:
+        if l["room"].startswith("Cellar") and os.environ.get("LAMPS"): point((l["x"],floor(l["x"],l["z"])+1.95,l["z"]),14)
+if not outdoors and not barn and not under:
     for l in HOUSE["lights"]:
         if l["room"].lower().startswith(shot[:4]) or (shot=="hall" and l["room"]=="Kitchen"): point((l["x"],2.25,l["z"]),14)
 c=D.cameras.new("c"); c.lens=lens; co=D.objects.new("c",c); co.location=(cam[0],cam[2],cam[1]); co.rotation_euler=(Vector((at[0],at[2],at[1]))-co.location).to_track_quat("-Z","Y").to_euler(); sc.collection.objects.link(co); sc.camera=co

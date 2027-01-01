@@ -118,7 +118,7 @@ namespace Harness
             var s = Next(); var smoke = Kind(Gear.Smoke); var l2 = Find(Gear.Lighter, x => x.Holder < 0);
             if (l2 != null && TakeIt(s, l2) && TakeIt(s, smoke)) { int sid = smoke.Id; PutGhost(spot); UseAt(s, spot); Check(ItemOn(Host, sid).Spent, "smoke didn't burn"); Run(2f); Drop(s, sid, .6f); Agree("smoke"); Equip(s, l2.Id); Drop(s, l2.Id, .8f); }
             // things you set down
-            float x = -1;
+            float x = -1.4f;   // the row has to fit between the shelves of the narrowest room it can land in
             foreach (var g in new[] { Gear.Salt, Gear.Ward, Gear.Book, Gear.Motion, Gear.Listener, Gear.Tripod, Gear.Tripod, Gear.Salt })
             {
                 var b = Next(); var i = Kind(g); if (!TakeIt(b, i)) continue; int id = i.Id; x += .3f; UseAt(b, spot + new Vector3(x, 0, 0)); Check(ItemOn(Host, id).Holder < 0, g + " didn't go down"); Run(.5f); Agree(g + " set down");

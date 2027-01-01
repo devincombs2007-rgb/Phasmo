@@ -28,7 +28,7 @@ namespace Phasmo.Core
 
         /// <summary>Ground covered by a roof: the house, its porch and the barn. No rain falls here.</summary>
         public static bool Roofed(float x, float z) =>
-            x > -.6f && x < 14.6f && z > -1 && z < 12 || x > 3 && x < 11 && z > -2.95f && z <= -1 || x > -20 && x < -11 && z > -3 && z < 10;
+            x > -.6f && x < 14.6f && z > -1 && z < 12 || x > 6 && x < 8 && z >= 12 && z < 15.5f || x > 3 && x < 11 && z > -2.95f && z <= -1 || x > -20 && x < -11 && z > -3 && z < 10;
 
         /// <summary>The same for a map that says where its own roofs are.</summary>
         public static bool Roofed(House h, float x, float z) => h.roofs == null || h.roofs.Length == 0 ? Roofed(x, z) : h.Roof(x, z);
