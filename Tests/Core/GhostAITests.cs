@@ -12,7 +12,7 @@ static class GhostAITests
         var root = AppContext.BaseDirectory; while (!Directory.Exists(root + "/Assets")) root = Path.GetDirectoryName(root.TrimEnd('/'));
         var h = JsonSerializer.Deserialize<House>(File.ReadAllText(root + "/Assets/Resources/house.json"), new JsonSerializerOptions { IncludeFields = true }); var nav = new NavGrid(h);
         var spots = GhostBrain.HideSpots(h);
-        ok(spots.Length == 3, "three hiding places");
+        ok(spots.Length == 5, "five hiding places, two of them in the cellar");
         foreach (var s in spots) ok(nav.Walkable(s.Front) && s.Room != null && nav.Path(new P(7, 1), s.Front).Count > 0, "can walk up to hiding place " + s.Index);
         GhostType Kind(string n) => GhostBook.All.First(g => g.Name == n);
         const float Dt = .05f;

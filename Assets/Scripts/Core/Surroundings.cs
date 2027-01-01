@@ -10,10 +10,10 @@ namespace Phasmo.Core
     {
         public const int Variants = 5;
 
-        public static Surface At(House h, float x, float z)
+        public static Surface At(House h, float x, float z, float y = -99)
         {
-            var r = h.RoomAt(x, z);
-            if (r != null) return r.floor == "tile_floor" ? Surface.Tile : r.floor == "concrete" ? Surface.Concrete : Surface.Wood;
+            var r = y < -90 ? h.RoomAt(x, z) : h.RoomAt(x, y, z);
+            if (r != null) return r.floor == "tile_floor" ? Surface.Tile : r.floor == "concrete" ? Surface.Concrete : r.floor == "cellar_earth" ? Surface.Dirt : Surface.Wood;
             // The porch deck and its steps, the barn floor, the road and the path up from it (same shapes Blender built).
             if (x >= 3.3f && x < 10.3f && z >= -2.58f && z < 0 || x >= 6.2f && x < 7.8f && z >= -3.52f && z < -2.58f) return Surface.Porch;
             if (x > -20 && x < -11 && z > -3 && z < 10) return Surface.Dirt;

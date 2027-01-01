@@ -21,7 +21,7 @@ static class JobSetupTests
         ok(Enumerable.Range(1, 200).All(s => JobSetup.Forecast(s) == JobSetup.Sky(s).Kind), "the forecast on the board is the night you get");
         ok(Enumerable.Range(1, 200).Select(JobSetup.Forecast).Distinct().Count() == 6, "every kind of night comes up");
         ok(Enum.GetValues(typeof(WeatherKind)).Cast<WeatherKind>().All(k => JobSetup.Name(k).Length > 0), "every night has a name");
-        ok(house.rooms.All(r => JobSetup.Roofed(r.CX, r.CZ)) && JobSetup.Roofed(7, -2) && JobSetup.Roofed(-15.5f, 3.5f) && !JobSetup.Roofed(7, -8) && !JobSetup.Roofed(11.2f, -7.6f), "rain stays off the floors and porch, not the yard");
+        ok(house.rooms.Where(r => !r.below).All(r => JobSetup.Roofed(r.CX, r.CZ)) && JobSetup.Roofed(7, -2) && JobSetup.Roofed(7, 13) && JobSetup.Roofed(-15.5f, 3.5f) && !JobSetup.Roofed(7, -8) && !JobSetup.Roofed(11.2f, -7.6f) && !JobSetup.Roofed(7.2f, 19.7f), "rain stays off the floors, porch and cellar lean-to, not the yard over the cellar");
         ok(JobSetup.Index(JobSetup.Terms(3)) == 3 && JobSetup.Terms(-4) == Difficulty.Presets[0] && JobSetup.Terms(99) == Difficulty.Presets[3], "difficulty slots are clamped");
     }
 

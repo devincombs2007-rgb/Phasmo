@@ -77,13 +77,15 @@ static class EvidenceTests
         for (float t = 0; t < 900; t += Dt)
         {
             me.Sanity = 100; me.Alive = true; me.Hidden = b.Mood == Mood.Hunting || b.Mood == Mood.Warning;   // this is about reading the house, not surviving it
+            // Some homes give it few doors to touch. Five minutes with no print and a player lays salt in the cold room.
+            if (t > 300 && s.Salt.Count == 0 && want.Contains(Evidence.Handprints) && !found.Contains(Evidence.Handprints)) s.Salt.Add(home);
             if ((ask -= Dt) <= 0) { ask = 7; b.Hear(asked++ % 3 == 2 ? "write something in the book" : "where are you", 0, s); }
             b.Tick(Dt, s); goalAge += Dt;
             foreach (var e in b.Events)
             {
                 if (e.Act == Act.Speak) found.Add(Evidence.SpiritVoice);
                 if (e.Act == Act.Writing) found.Add(Evidence.GraveScript);
-                if (e.Act == Act.Handprint) prints.Add((e.At, t + 60));
+                if (e.Act == Act.Handprint || e.Act == Act.SaltStep && e.Clue) prints.Add((e.At, t + 60));
                 if (e.Act == Act.LightFlip) { flips++; if (!house.lights.Any(l => l.room == e.Word && l.sx == e.At.x && l.sz == e.At.z)) misplaced++; }
                 // Go and look at whatever just happened, as a player would.
                 if (e.Act == Act.Handprint || e.Act == Act.DoorMove || e.Act == Act.LightFlip || e.Act == Act.LightOut || e.Act == Act.Throw || e.Act == Act.Writing || e.Act == Act.TapOn || e.Act == Act.Speak) { goal = e.At; goalAge = 0; repath = 0; }

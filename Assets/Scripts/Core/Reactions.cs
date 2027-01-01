@@ -26,8 +26,8 @@ namespace Phasmo.Core
         /// <summary>The switch in the room it's in. The reading spikes at the switch, and Word says which room's light. The Coal Man never turns one on.</summary>
         void FlipLight()
         {
-            var r = house.RoomAt(Pos.x, Pos.z); var lamp = r == null ? null : house.lights.FirstOrDefault(l => l.room == r.name);
-            var at = lamp == null ? Pos : new P(lamp.sx, lamp.sz); Disturb(at); Emit(Is("Coal Man") ? Act.LightOut : Act.LightFlip, at, r?.name);
+            var r = house.RoomAt(Pos.x, Pos.z); var lamp = r == null ? null : house.lights.OrderBy(l => l.room == r.name ? -1 : P.Dist(Pos, new P(l.sx, l.sz))).First();       // a room with no lamp of its own borrows the nearest switch
+            var at = lamp == null ? Pos : new P(lamp.sx, lamp.sz); Disturb(at); Emit(Is("Coal Man") ? Act.LightOut : Act.LightFlip, at, lamp?.room ?? r?.name);
         }
 
         /// <summary>A light turned on in its room, a door shut in its face, a camera flash: now and then it answers.</summary>

@@ -1,6 +1,8 @@
 # The farmhouse shell, porch, yard, fence, trees and the van. Coordinates are the same metres Unity uses.
 from kit import *; import random
 H=HOUSE; C=H["ceiling"]; W=H["wall"]; DH=H["doorHeight"]; S0=H["windowSill"]; S1=H["windowTop"]
+GROUND=[r for r in H["rooms"] if not r.get("below")]          # the cellar is cellar.py's
+BULK=(6.09,7.91,10.9,15.45)                                    # where the cellar stairs go down through the yard
 def openings(axis,line):
     o=[]
     for d in H["doors"]:
@@ -53,7 +55,7 @@ GRIME=("dc_grime","dc_grime2","dc_grime3")
 def dressing():
     """Years of rot, and what has been living here since."""
     p=Part("dressing"); r=random.Random(21); h=W/2; walls=[]
-    for R in H["rooms"]:
+    for R in GROUND:
         for ax,ln,a,b,f in(("x",R["z0"],R["x0"],R["x1"],1),("x",R["z1"],R["x0"],R["x1"],-1),("z",R["x0"],R["z0"],R["z1"],1),("z",R["x1"],R["z0"],R["z1"],-1)): walls.append((R,ax,ln,a+h,b-h,f,[o for o in openings(ax,ln) if a<o[0]<b]))
     clear=lambda ops,u,w,z,hh:all(abs(u-o[0])>(w+o[1])/2+.1 or z-hh/2>o[3]+.12 or z+hh/2<o[2]-.12 for o in ops); tall=lambda R,ax,ln,u:any(abs((q["x"] if ax=="x" else q["z"])-u)<.75 and abs((q["z"] if ax=="x" else q["x"])-ln)<.55 and q["kind"] in("bookshelf","fireplace","pantry","wardrobe","closet","clock") for q in H["furniture"])
     for R,ax,ln,a,b,f,ops in walls:
@@ -81,7 +83,7 @@ def dressing():
                 def fn(i,j,back=0):
                     q=u+(i-.5)*w*(1-.35*j*r0); s=j*fold; a1=min(s/rad,math.pi*.93); rest=max(0,s-rad*math.pi*.93); d=rad*(1-math.cos(a1))+rest*.10+.006+back; z=top+rad*math.sin(a1)-rest*.99; q+=tw*j*fold; return (q,ln+f*(h+d),z) if ax=="x" else (ln+f*(h+d),q,z)
                 r0=r.uniform(0,1); p.sheet("paper",fn,4,18); stick(p,"dc_bare",ax,ln,f,u,top+fold*.5,w*1.25,fold*1.25,0,.0035)
-    for R in H["rooms"]:
+    for R in GROUND:
         x0,x1,y0,y1=R["x0"]+h,R["x1"]-h,R["z0"]+h,R["z1"]-h
         for cx,cy,sx,sy in((x0,y0,1,1),(x1,y0,-1,1),(x0,y1,1,-1),(x1,y1,-1,-1)):      # cobwebs across the ceiling corners
             if r.random()<.72:
@@ -98,6 +100,7 @@ def dressing():
         for ax,ln,a,b,f in(("y",y0,x0,x1,1),("y",y1,x0,x1,-1)): n=(b-a)/max(1,round((b-a)/1.3)); [p.quad("dc_grime",*([(a+i*n,ln,.0045),(a+(i+1)*n,ln,.0045),(a+(i+1)*n,ln+f*.55,.0045),(a+i*n,ln+f*.55,.0045)] if f>0 else [(a+(i+1)*n,ln,.0045),(a+i*n,ln,.0045),(a+i*n,ln+f*.55,.0045),(a+(i+1)*n,ln+f*.55,.0045)]),uv=1) for i in range(round((b-a)/n))]
         for ax,ln,a,b,f in(("x",x0,y0,y1,1),("x",x1,y0,y1,-1)): n=(b-a)/max(1,round((b-a)/1.3)); [p.quad("dc_grime",*([(ln,a+(i+1)*n,.005),(ln,a+i*n,.005),(ln+f*.55,a+i*n,.005),(ln+f*.55,a+(i+1)*n,.005)] if f>0 else [(ln,a+i*n,.005),(ln,a+(i+1)*n,.005),(ln+f*.55,a+(i+1)*n,.005),(ln+f*.55,a+i*n,.005)]),uv=1) for i in range(round((b-a)/n))]
     # the story
+    floor_(p,"dc_drag",7.02,10.05,.66,1.7,3,.0165)                  # and one that goes to the cellar door
     floor_(p,"dc_drag",10.3,5.0,.8,2.1,90,.013); floor_(p,"dc_drag",12.55,3.75,.72,2.3,180,.0155); floor_(p,"dc_drag",7.35,8.55,.75,2.4,35,.0155); stick(p,"dc_spatter","z",14,-1,5.75,1.45,1.1,1.1); stick(p,"dc_spatter","x",7,1,9.35,1.35,.8,.8)
     stick(p,"dc_scratch","z",8,1,7.9,1.35,.95,.95); stick(p,"dc_scratch","x",4.5,-1,11.3,1.5,.8,.8); stick(p,"dc_tally","x",4.5,1,11.7,1.45,.62,.62,2); stick(p,"dc_tally","z",11,1,6.6,1.5,.55,.55,-3)
     for x,z,w,k,t in((8.75,1.30,.30,0,-4),(9.15,1.52,.27,1,3),(9.5,1.18,.29,1,-7)): stick(p,f"dc_drawing{k}","x",7,1,x,z,w,w,t,.006)
@@ -107,14 +110,14 @@ def grass():
     p=Part("grass"); r=random.Random(31); t={"grass_blade":bmesh.new(),"grass_dry":bmesh.new()}; n=0
     while n<15500:
         x,y=r.gauss(7,9),r.gauss(-2,9)
-        if -1.0<x<15.0 and -3.2<y<12 or abs(x-7)<1.25+.25*math.sin(y*1.7) and y<0 or not(-13<x<27 and -17<y<20) or -20.2<x<-10.8 and -3.2<y<10.2 or abs(x-HOUSE["truckX"])<1.4 and abs(y-HOUSE["truckZ"])<2.7: continue
+        if -1.0<x<15.0 and -3.2<y<12 or abs(x-7)<1.25+.25*math.sin(y*1.7) and y<0 or not(-13<x<27 and -17<y<20) or -20.2<x<-10.8 and -3.2<y<10.2 or abs(x-HOUSE["truckX"])<1.4 and abs(y-HOUSE["truckZ"])<2.7 or BULK[0]-.25<x<BULK[1]+.25 and BULK[2]<y<BULK[3]+.2: continue
         n+=1; tuft=math.sin(x*1.3)*math.cos(y*1.1); H0=r.uniform(.10,.30)*(1.25+.8*tuft); a=r.uniform(0,6.3); w=r.uniform(.004,.009); b=r.uniform(.2,.75)*H0; d=Vector((math.cos(a),math.sin(a),0)); s=Vector((-d.y,d.x,0))*w; g=-.43 if(-4<x<18 and -12<y<14) else -.43+.35*math.sin(x*.21)*math.cos(y*.17)+.012*max(0,abs(x-7)-14)**1.6; o=Vector((x,y,g)); m=o+d*b*.35+Vector((0,0,H0*.62)); e=o+d*b+Vector((0,0,H0)); q=t["grass_dry" if r.random()<.42 else "grass_blade"]; v=[q.verts.new(c) for c in(o-s,o+s,m+s*.7,m-s*.7,e)]; q.faces.new((v[0],v[1],v[2],v[3])); q.faces.new((v[3],v[2],v[4]))
     for k,q in t.items():
         ge=bmesh.ops.duplicate(q,geom=q.verts[:]+q.edges[:]+q.faces[:]); bmesh.ops.reverse_faces(q,faces=[f for f in ge["geom"] if isinstance(f,bmesh.types.BMFace)]); p._add(q,k,Matrix())
     return p
 def shell():
-    p=Part("shell"); X=max(r["x1"] for r in H["rooms"]); Z=max(r["z1"] for r in H["rooms"]); h=W/2
-    for r in H["rooms"]:
+    p=Part("shell"); X=max(r["x1"] for r in GROUND); Z=max(r["z1"] for r in GROUND); h=W/2
+    for r in GROUND:
         a,b,c,d=r["x0"]+h,r["x1"]-h,r["z0"]+h,r["z1"]-h; w=r["wall"]; p.quad(r["floor"],(r["x0"],r["z0"],0),(r["x1"],r["z0"],0),(r["x1"],r["z1"],0),(r["x0"],r["z1"],0)); p.quad("ceiling",(r["x0"],r["z0"],C),(r["x0"],r["z1"],C),(r["x1"],r["z1"],C),(r["x1"],r["z0"],C))
         side(p,w,"x",r["z0"],a,b,1); side(p,w,"x",r["z1"],a,b,-1); side(p,w,"z",r["x0"],c,d,1); side(p,w,"z",r["x1"],c,d,-1)
     side(p,"siding","x",0,-h,X+h,-1,-.4,C+.2,False); side(p,"siding","x",Z,-h,X+h,1,-.4,C+.2,False); side(p,"siding","z",0,-h,Z+h,-1,-.4,C+.2,False); side(p,"siding","z",X,-h,Z+h,1,-.4,C+.2,False)
@@ -145,6 +148,23 @@ def weather(p,X,Z):
         for _ in range(int(L*.7)):
             u=r.uniform(.2,L-.2); z=r.uniform(.7,2.4); hh=r.uniform(.2,.55)
             if all(abs(u-o[0])>o[1]/2+.25 for o in ops): stick(p,"dc_rust",ax,ln,f,u,z,hh*.22,hh,0,.007)
+def ground(p,mat,xs,ys,hg,hole):
+    """The yard as a grid of quads, cut away where the stairs go down."""
+    t=bmesh.new(); V={}
+    def v(x,y,z):
+        k=(round(x,4),round(y,4))
+        if k not in V: V[k]=t.verts.new((x,y,z))
+        return V[k]
+    hx0,hx1,hy0,hy1=hole
+    for y0,y1 in zip(ys,ys[1:]):
+        for x0,x1 in zip(xs,xs[1:]):
+            c=(hg(x0,y0),hg(x1,y0),hg(x1,y1),hg(x0,y1)); Z=lambda x,y:(lambda a,b:(c[0]*(1-a)+c[1]*a)*(1-b)+(c[3]*(1-a)+c[2]*a)*b)((x-x0)/(x1-x0),(y-y0)/(y1-y0))
+            if x1<=hx0 or x0>=hx1 or y1<=hy0 or y0>=hy1: rects=[(x0,x1,y0,y1)]
+            else:
+                m0,m1=max(x0,hx0),min(x1,hx1); rects=[(x0,m0,y0,y1),(m1,x1,y0,y1),(m0,m1,y0,max(y0,hy0)),(m0,m1,min(y1,hy1),y1)]
+            for a,b,d,e in rects:
+                if b-a>.001 and e-d>.001: t.faces.new([v(x,y,Z(x,y)) for x,y in((a,d),(b,d),(b,e),(a,e))])
+    p._add(t,mat,Matrix(),0,True)
 def outside():
     p=Part("outside"); X,Z=14,11; h=W/2; r=random.Random(12); ridge=C+2.6; weather(p,X,Z)
     for s in(-1,1): e=(0-1.0 if s<0 else Z+1.0); a=[(-.6,e,C-.35),(X+.6,e,C-.35),(X+.6,Z/2,ridge),(-.6,Z/2,ridge)]; p.quad("roof",*(a if s<0 else a[::-1])); b=[(x,y,z-.06) for x,y,z in a]; p.quad("old_wood",*(b[::-1] if s<0 else b)); p.box("white_paint",(X/2,e,C-.38),(X+1.2,.04,.18))
@@ -157,7 +177,7 @@ def outside():
     for x0,x1 in((3.5,5.7),(8.3,10.4)): [p.box("white_paint",((x0+x1)/2,-2.45,z),(x1-x0,.05,.05)) for z in(.85,.18)]; [p.box("white_paint",(x0+.2+.16*i,-2.45,.5),(.03,.03,.66),bevel=.003) for i in range(int((x1-x0-.2)/.16))]
     for i in range(3): p.box("old_wood",(7,-2.75-.3*i,-.12-.13*i),(1.6,.32,.05))
     n=26; gx=lambda u:-22+u*58; gy=lambda v:-26+v*56; hg=lambda x,y:-.42 if (-4<x<18 and -12<y<14) else min(-.06 if (-21.5<x<-9.6 and -4.5<y<11.5) else 9,-.42+.35*math.sin(x*.21)*math.cos(y*.17)+.012*max(0,abs(x-7)-14)**1.6)   # kept under the barn floor
-    p.sheet("grass",lambda u,v:(gx(u),gy(v),hg(gx(u),gy(v))),44,44,two=False); p.sheet("gravel",lambda u,v:(7+(u-.5)*(2.0+v*4)+math.sin(v*4)*.4,-3.1-v*22,-.40+.0*u),6,24,two=False)
+    ground(p,"grass",[gx(i/n) for i in range(n+1)],[gy(i/n) for i in range(n+1)],hg,BULK); p.sheet("gravel",lambda u,v:(7+(u-.5)*(2.0+v*4)+math.sin(v*4)*.4,-3.1-v*22,-.40+.0*u),6,24,two=False)
     spots=[]; k=0
     while len(spots)<34 and k<900:
         k+=1; x,y=r.uniform(-20,34),r.uniform(-24,28)
