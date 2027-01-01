@@ -108,13 +108,16 @@ def drowned(X, clip, t):
 
 @quirk
 def mourner(X, clip, t):
-    """Folded over her grief, shoulders jerking with each sob, hands up under the veil."""
+    """Bent with her grief, shoulders jerking with each sob, hands wringing at her breast, and the wet face lifted to you."""
     sob = max(0, wave(t, 5))**3*(.4+.6*max(0, wave(t, 1, .2)))
     if clip in ("crawl", "kill"): return
-    X.turn("Spine1", x=-8-3*sob); X.turn("Spine2", x=-9-4*sob); X.neck(x=-12-3*sob); X.turn("head", x=-4, y=-18, z=3*wave(t, 2))
+    X.turn("Spine1", x=-5-3*sob); X.turn("Spine2", x=-6-4*sob); X.neck(x=-2-3*sob); X.turn("head", x=7-6*sob, y=-22, z=3*wave(t, 2))
     X.turn("R Clavicle", y=7*sob); X.turn("L Clavicle", y=-7*sob)
-    if clip == "stand": hands_to_face(X, -.085-.008*sob, .045, .17, 1.0, 12)
-    elif clip == "walk": hands_to_face(X, -.17, .05, .16, 1.0, 16)
+    if clip not in ("stand", "walk"): return
+    h = X.pos("Spine2"); wring = .012*wave(t, 3)
+    for side, s in (("R", 1), ("L", -1)):
+        X.reach(side+" UpperArm", side+" Forearm", "hand"+side, (h[0]+s*.042+wring, h[1]+.185+.006*s*wave(t, 3, .25), h[2]+.005-.01*s*wring/.012), (s*.9, -.2, -.5))
+        X.aim("hand"+side, (-s*.8, .25, .55)); X.curl(side, 34+8*sob, 18)
 
 @quirk
 def crooked_man(X, clip, t):

@@ -218,18 +218,44 @@ def lace(name, seed):
 def mourner():
     o, J, src = load("Sports_Female_01", {**THIN, "Neck": (1.2, .74)})
     sculpt(o, J, gaunt(1.0, .9))
-    push(o, "LMouthCorner", (0, -.001, -.009)); push(o, "RMouthCorner", (0, -.001, -.009)); push(o, ("LInnerEyebrow", "RInnerEyebrow"), (0, 0, .006))
-    H = Paint(o, J, src, "head", ["head"]); H.dead((.98, .93, .90), 601, warm=.1, vein=.6, mottle=.45)
-    H.sockets(.8, (.06, .012, .016)); H.mul((.86, .55, .55), sum(H.blob((x * .032, .10, .088), (.026, .04, .018)) for x in (-1, 1)) * .7); H.lips((.10, .02, .03), .9)
-    H.tears((.008, .006, .008), 5, .16, 602); H.eyes("milk", (.25, .22, .22)); H.mix((.012, .01, .012), H.scalp() * .92); H.save("true_mourner_head", up=2, mask=True)
+    # the face of somebody in the middle of a sob that has not ended: mouth square and dragged down, brows drawn up
+    push(o, "jaw", (0, .001, -.020)); push(o, "LMouthCorner", (-.003, -.002, -.024)); push(o, "RMouthCorner", (.003, -.002, -.024)); push(o, ("MBottomLip", "LMouthBottom", "RMouthBottom"), (0, .003, -.004))
+    push(o, ("LInnerEyebrow", "RInnerEyebrow"), (0, 0, .011)); push(o, "MMiddleEyebrow", (0, 0, .004)); push(o, ("LOuterEyebrow", "ROuterEyebrow"), (0, 0, -.006)); push(o, ("REyeBlinkTop", "LEyeBlinkTop"), (0, 0, -.001))
+    H = Paint(o, J, src, "head", ["head"]); photo = H.c.copy(); H.dead((.98, .95, .93), 601, warm=.08, vein=.9, mottle=.35)
+    H.c = np.clip(H.c * 1.22 + .07, 0, 1)
+    H.sockets(1.0, (.075, .006, .008), 1.15); H.hollow(1.0); H.creases(.6, 72, 605); H.mul((.80, .40, .40), sum(H.blob((x * .032, .10, .090), (.028, .04, .022)) for x in (-1, 1)) * .8); H.lips((.13, .025, .035), .9)
+    m = (head(J, "MUpperLip") + head(J, "MBottomLip")) / 2 + V(0, -.006, -.004); H.mix((.02, .002, .003), np.clip(H.blob(m, (.021, .04, .010)) * 1.8, 0, 1) * (1 - H.eyeball()))
+    t = teeth_of(H, photo); H.mix((.48, .40, .27), t * .85)
+    for side in (-1, 1):   # the black of the dye, run with it: a broad track from each eye to under the jaw
+        e = head(J, "REye" if side > 0 else "LEye"); H.run(e[0], e[2] - .006, .135, .0062, (.006, .004, .006), .96, 620 + (side > 0)); H.run(e[0] + side * .010, e[2] - .008, .09, .0028, (.006, .004, .006), .9, 630 + (side > 0)); H.run(e[0] - side * .009, e[2] - .008, .06, .0022, (.006, .004, .006), .85, 640 + (side > 0))
+    H.eyes("pale"); H.mix((.26, .012, .016), H.eyeball() * smooth(.007, .024, np.hypot(H.X - .263, H.Y - .931)) * .72); comb = noise3(H.Q * V(9, 1, 1), 110, 606); sc_ = H.scalp()[..., None]; H.c = H.c * (1 - sc_) + (np.array((.022, .018, .020)) * (.3 + 1.9 * comb[..., None])) * sc_; H.h += sc_[..., 0] * (comb - .5) * .0012   # parted and drawn back
+    H.mix((.30, .26, .25), np.exp(-(H.Q[..., 0] / .0018) ** 2) * sc_[..., 0] * smooth(.02, .06, H.Q[..., 1]) * .8)
+    H.r = np.where(H.eyeball() > .5, H.r, np.maximum(H.r, .30)); H.save("true_mourner_head", up=2, mask=True)
     B = Paint(o, J, src, "body", ["body"], hands=HANDS); B.dead((.96, .92, .90), 603, warm=.1, vein=1.0, mottle=.6)
     tips = B.w["hands"] * smooth(.55, .68, B.noise(60, 604)); B.mix((.05, .02, .03), tips * .8); B.save("true_mourner_body", smooth_=.35)
-    grain("true_mourner_dress", (.052, .046, .052), 41, kind="linen", var=.45, meters=0, two=False); grain("true_mourner_crepe", (.040, .036, .042), 42, kind="cloth", meters=.25)
+    grain("true_mourner_dress", (.075, .066, .078), 41, kind="linen", var=.6, meters=0, two=False); grain("true_mourner_crepe", (.066, .058, .070), 42, kind="cloth", meters=.18, var=.6); grain("true_mourner_trim", (.16, .15, .16), 47, kind="knit", meters=.06)
+    flat("true_jet", (.01, .01, .012), .9); flat("true_silver", (.62, .62, .60), .78, .95)
     lace("true_mourner_lace_hair", 43)
     dress(o, {"head": "true_mourner_head", "body": "true_mourner_body"}); opacity(o, J, src, "true_mourner_lash_hair", (.04, .035, .04)); dress(o, {"opacity": "true_mourner_lash_hair"})
     bodice = shell(o, J, lambda P, W: (W(*TORSO, *ARMS) + W("Neck") * (P[:, 2] < at(J, "Neck")[2] + .03) > .55) & (P[:, 2] > at(J, "hips")[2] - .03), "true_mourner_crepe", gap=.007, wrinkle=.006, seed=44, name="bodice")
     G = shroud(o, J, 45, .012, cols=96, rows=72, flare=.25, mat="true_mourner_dress", tear=.22)
     rig_extras([(G, 0)], o, J)
+    P_ = verts(G); P_[:, 2] = np.maximum(P_[:, 2], .004); put(G, P_)
+    # a high collar, a row of jet buttons and the brooch with his hair in it
+    sf = surface(o); neck = at(J, "Neck"); h = at(J, "head")
+    p = Part("collar")
+    for z_ in (h[2] - .058, h[2] - .047): p.tube("true_mourner_trim", [tuple(hit(sf, (neck[0], neck[1] + .012, z_), (math.cos(a), math.sin(a), 0), .008, far=.10)) for a in np.linspace(0, 2 * math.pi, 40)], .0058, 7)
+    br = hit(sf, (0, neck[1], neck[2] - .065), (0, 1, 0), .014, far=.22); p.ball("true_silver", tuple(br), .018, (.82, .32, 1.15), n=24); p.ball("true_jet", tuple(br + V(0, .0045, 0)), .0135, (.82, .34, 1.15), n=24)
+    brooch = rigid(p.obj(), "Spine2")
+    buttons = []
+    for i in range(9):
+        z_ = neck[2] - .105 - i * .036; p = Part("button"); p.ball("true_jet", tuple(hit(sf, (0, at(J, "Spine1")[1] * .6, z_), (0, 1, 0), .017, far=.24)), .0085, (1, .6, 1), n=14); buttons.append(rigid(p.obj(), "Spine2" if z_ > at(J, "Spine2")[2] else "Spine1" if z_ > at(J, "Spine")[2] + .03 else "hips"))
+    cuffs = []
+    for q_, bone in (("R", "R Forearm"), ("L", "L Forearm")):
+        a_, b_ = at(J, bone), at(J, "hand" + q_); ax = (b_ - a_) / np.linalg.norm(b_ - a_); u_ = np.cross(ax, (0, 1, 0)); u_ /= np.linalg.norm(u_); v_ = np.cross(ax, u_); p = Part("cuff")
+        for k_, rr in ((.90, .030), (.945, .032)):
+            c_ = a_ + (b_ - a_) * k_; p.tube("true_mourner_trim", [tuple(hit(sf, tuple(c_), u_ * math.cos(a) + v_ * math.sin(a), .010, far=.06)) for a in np.linspace(0, 2 * math.pi, 28)], .0052, 6)
+        cuffs.append(rigid(p.obj(), bone))
     # the veil: from the crown to her breast, longer down her back
     top = crown(o, J)[2]; h = at(J, "head"); r = random.Random(46)
     def veil(u, v):
@@ -237,10 +263,12 @@ def mourner():
         fold = 1 + .09 * math.sin(a * 11 + 1.3) * v + .06 * math.sin(a * 23) * v
         x = math.cos(a) * (.006 + (.112 + .10 * v * v) * k) * fold; y = .022 + front * (.006 + (.128 + (.015 if front > 0 else .10) * v * v) * k) * fold
         low = (.245 if front > 0 else .40) + .02 * math.sin(a * 5)
-        return (h[0] + x, h[1] + y, top + .012 - (top + .012 - (h[2] - low + .10)) * v ** 1.25)
+        open_ = float(smooth(.28, .74, front)); end = h[2] - low + .10; end += (h[2] + .168 + .007 * math.sin(a * 31) - end) * open_
+        x *= 1 + .12 * v * (1 - open_); return (h[0] + x, h[1] + y - .012 * open_ * v, top + .016 - (top + .016 - end) * v ** 1.25)
     p = Part("veil"); p.sheet("true_mourner_lace_hair", veil, 64, 22, two=False); V_ = p.obj()
-    blend_weights(V_, lambda q: (lambda t: {"head": 1 - t, "Neck": .35 * t, "Spine2": .65 * t})(float(np.clip((h[2] + .03 - q[2]) / .2, 0, 1))))
-    finish("true_mourner", o, J, [bodice, G, V_])
+    p = Part("hem"); p.tube("true_mourner_trim", [veil(i / 96, 1.0) for i in range(97)], .0036, 6); hem_ = p.obj()
+    for q_ in (V_, hem_): blend_weights(q_, lambda q: (lambda t: {"head": 1 - t, "Neck": .35 * t, "Spine2": .65 * t})(float(np.clip((h[2] + .03 - q[2]) / .2, 0, 1))))
+    finish("true_mourner", o, J, [bodice, G, V_, hem_, brooch, *buttons, *cuffs])
 
 # ------------------------------------------------------------------ Crooked Man: too tall for the doorways
 def crooked_man():
