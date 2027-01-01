@@ -155,7 +155,7 @@ namespace Phasmo
     }
 
     /// <summary>A piece of ghost-hunting gear, in the world or in someone's hand.</summary>
-    public class ItemView : MonoBehaviour
+    public partial class ItemView : MonoBehaviour
     {
         Item it; Renderer rend; Light glow; AudioSource loop; TextMesh text; Transform needle; float beepT, puff, swing; Cloud smoke; GameObject flame, led, idle; Transform head, legs; float askT, tripT, blipT, falling = 1; Vector3 fallFrom, fallTo; static readonly string[] Models = { "emf", "thermometer", "radio", "uvlight", "camcorder", "book", "candle", "salt", "smoke", "ward" }; public int EmfNow; public float TempNow = 15; /// <summary>Carried but not in the hand: it gives off no light.</summary>
         public bool Stowed; string answer = ""; float answerT; /// <summary>The word it just said, on the spirit radio's own screen.</summary>
@@ -180,7 +180,7 @@ namespace Phasmo
             if (i.Kind == Gear.Listener) v.led = Props.Ball(g.transform, "led_green", new Vector3(-.012f, .128f, 0), Vector3.one * .012f);
             if (i.Kind == Gear.Tripod) { v.head = g.transform.Find("head"); v.legs = g.transform.Find("legs"); v.led = Props.Ball(v.head, "led_red", new Vector3(0, .095f, .04f), Vector3.one * .012f); }
             if (i.Kind == Gear.Photo) v.Label(new Vector3(-.018f, -.002f, -.027f), Quaternion.identity, .0032f);
-            if (v.led) v.led.SetActive(false); if (v.idle) v.idle.SetActive(false); v.Changed(-1, false); return v;
+            if (v.led) v.led.SetActive(false); if (v.idle) v.idle.SetActive(false); v.Kindle(); v.Changed(-1, false); return v;
         }
         void Label(Vector3 p, Quaternion r, float s) { var g = new GameObject("text"); g.transform.SetParent(transform, false); g.transform.localPosition = p; g.transform.localRotation = r; text = g.AddComponent<TextMesh>(); text.characterSize = s; text.fontSize = 48; text.anchor = TextAnchor.MiddleCenter; text.alignment = TextAlignment.Center; text.color = new Color(.55f, 1, .62f); text.font = App.I.Type; g.GetComponent<MeshRenderer>().sharedMaterial = text.font.material; }
         Light Lamp(LightType t, Color c, float power, float range) { var g = new GameObject("lamp"); g.transform.SetParent(transform, false); return Gfx.Lamp(g, t, c, power, range, true, .012f); }
@@ -207,7 +207,7 @@ p = new Vector3(.16f, -.14f, .42f); r = Quaternion.identity; switch (it.Kind) { 
                 // It leaves your hand and lands, instead of jumping to the floor.
                 if (old >= 0 && !gone && !stand && !(it.Kind == Gear.Salt && it.Spent) && Vector3.Distance(from, transform.position) < 3) { fallFrom = from; fallTo = transform.position; falling = 0; transform.position = from; Tumble.Begin(gameObject, it, turned); }
             }
-            if (old >= 0 != held && World.I != null) Art.Play("pickup", transform.position, .35f, 6); if (glow) glow.enabled = it.On; if (flame) flame.SetActive(it.On); if (it.On != was && it.Kind != Gear.Salt) Art.Play(it.Kind == Gear.Candle ? it.On ? "match" : "blow" : it.Kind == Gear.Smoke || it.Kind == Gear.Lighter && it.On ? "match" : "switch", transform.position, .5f, 7); if (loop) { if (it.On && !loop.isPlaying) loop.Play(); if (!it.On) loop.Stop(); } if (smoke) { if (it.On && !was) { smoke.Play(); puff = 6; } }
+            if (old >= 0 != held && World.I != null) Art.Play("pickup", transform.position, .35f, 6); if (glow) glow.enabled = it.On; if (flame) flame.SetActive(it.On); if (it.On != was && it.Kind != Gear.Salt) Art.Play(it.Kind == Gear.Candle ? it.On ? "match" : "blow" : it.Kind == Gear.Smoke || it.Kind == Gear.Lighter && it.On ? "match" : "switch", transform.position, .5f, 7); if (loop) { if (it.On && !loop.isPlaying) loop.Play(); if (!it.On) loop.Stop(); } if (smoke) { if (it.On && !was) { smoke.Play(); puff = 6; burnt = 0; } }
             if (it.Kind == Gear.Salt && it.Spent && !held) { GetComponent<MeshFilter>().sharedMesh = Art.MeshOf("saltpile"); rend.sharedMaterials = new[] { Art.Mat("enamel") }; transform.position = it.Pos + Vector3.up * .004f; if (it.On) transform.localScale = new Vector3(1.45f, .4f, 1.45f); if (old >= 0) Art.Play("salt", it.Pos, .6f, 6); }
             if (it.Kind == Gear.Ward && it.Spent) rend.sharedMaterials = rend.sharedMaterials.Select(_ => Art.Mat("bark")).ToArray(); if (it.Kind == Gear.Book && it.Spent && scrawl == null) Scrawl();
         }
@@ -260,6 +260,7 @@ p = new Vector3(.16f, -.14f, .42f); r = Quaternion.identity; switch (it.Kind) { 
                 case Gear.Photo: if (textKey != m.Album.Left) { textKey = m.Album.Left; text.text = textKey.ToString(); } break;
                 case Gear.Uv: if (glow) glow.enabled = it.On && !Stowed && (!wild || Mathf.PerlinNoise(Time.time * 20, 7) > .5f); break;
             }
+            Shine(dt, m, wild);
         }
     }
 

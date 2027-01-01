@@ -123,6 +123,20 @@ namespace Phasmo
         {
             Kindle(w.Van, new Vector3(0, 2.65f, -.9f), LightType.Point, new Color(1, .87f, .68f), 1.1f, 3.8f, false, 0, 20, .2f, false);           // the van's ceiling strip
             Kindle(w.Van, new Vector3(0, 2.65f, 1.1f), LightType.Point, new Color(1, .87f, .68f), 1.1f, 3.8f, false, 0, 20, .2f, false);           // the van's ceiling strip
+            SmallLights();
+        }
+
+        /// <summary>Everything else that is drawn glowing: the truck's screens, marker lamps and headlamps, and the heater's pilot flame.</summary>
+        void SmallLights()
+        {
+            Kindle(w.Van, new Vector3(0, 1.92f, 1.8f), LightType.Point, new Color(.5f, 1, .58f), .09f, 1.9f, false, .12f, 0, 0, false);            // the screens over the desk
+            for (int s = -1; s <= 1; s += 2)
+            {
+                Kindle(w.Van, new Vector3(s * 1.29f, 2.74f, -2.56f), LightType.Point, new Color(1, .07f, .04f), .05f, 1.8f, false, 0, 0, 0, false);    // marker lamps
+                Kindle(w.Van, new Vector3(s * .9f, 1.02f, 3.86f), LightType.Point, new Color(1, .86f, .62f), .10f, 2.2f, false, 0, 0, .25f, false);    // headlamps, left on side
+            }
+            foreach (var f in w.House.furniture)
+                if (f.kind == "heater") Kindle(transform, w.OnFloor(f.x, f.z) + Quaternion.Euler(0, f.rot, 0) * new Vector3(.05f, .4f, .32f), LightType.Point, new Color(1, .3f, .06f), .035f, 1.3f, false, .45f, 0, 0, false);
         }
 
         void Voices()
