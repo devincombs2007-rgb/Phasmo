@@ -6,14 +6,14 @@ namespace Phasmo.Core
         public float CX => (x0 + x1) / 2; public float CZ => (z0 + z1) / 2;
         public bool Has(float x, float z) => x >= x0 && x < x1 && z >= z0 && z < z1; }
     [Serializable] public class DoorDef { public string name, axis, a, b; public float x, z, width; public bool arch; }
-    [Serializable] public class WindowDef { public string axis; public float x, z, width; }
-    [Serializable] public class Furniture { public string kind; public float x, z, rot, sx, sz; public bool hide; }
+    [Serializable] public partial class WindowDef { public string axis; public float x, z, width; }
+    [Serializable] public partial class Furniture { public string kind; public float x, z, rot, sx, sz; public bool hide; }
     [Serializable] public class LightDef { public string room; public float x, z, sx, sz, sr; }
     /// <summary>A model set down or hung up somewhere that isn't furniture the ghost has to walk round.</summary>
     [Serializable] public class Prop { public string kind; public float x, y, z, rot; }
     /// <summary>An unseen box you can't walk through: centre and size.</summary>
     [Serializable] public class Block { public float x, y, z, sx, sy, sz; }
-    [Serializable] public class House
+    [Serializable] public partial class House
     {
         public float ceiling, wall, doorHeight, windowSill, windowTop, spawnX, spawnZ, truckX, truckZ, fuseX, fuseZ;
         public Room[] rooms; public DoorDef[] doors; public WindowDef[] windows; public Furniture[] furniture; public LightDef[] lights; public Prop[] props; public Block[] blocks;

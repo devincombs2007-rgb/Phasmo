@@ -1,3 +1,4 @@
+using System.Linq;
 using Phasmo.Core;
 using UnityEngine;
 using Random = UnityEngine.Random;
@@ -12,14 +13,17 @@ namespace Phasmo
         /// <summary>Anyone who gets in later than this is joining a job, not arriving at it.</summary>
         public const float Latest = 40;
         const float Drive = 3.4f, House = 2.8f, Ramp = 2.6f, Ground = -.4f;
-        static readonly Vector3 Verge = new Vector3(4.75f, Ground, -15.2f), Pane = new Vector3(2.9f, 0, .45f);
-        Puppet figure; Light left, right, behind; float crunch, step;
+        static readonly Vector3 Verge = new Vector3(4.75f, Ground, -15.2f);
+        /// <summary>Along the front of the building from where the farm has it, and the front window somebody stands in.</summary>
+        Vector3 shift, pane; Puppet figure; Light left, right, behind; float crunch, step;
 
         public static void Play(Match match)
         {
             var s = Begin<ArrivalScene>(match, Drive, House, Ramp);
             s.figure = s.Figure(GhostView.Model); s.left = s.Headlight(); s.right = s.Headlight(); s.behind = s.Glow(LightType.Point, new Color(1, .66f, .34f), 2.2f, 4.5f);
-            s.Title = match.Contract != null ? match.Contract.Place : "The farmhouse"; s.Under = match.Terms.Name + ", " + JobSetup.Name(match.Sky).ToLowerInvariant();
+            s.shift = Vector3.right * s.w.FrontShift;
+            var front = s.w.House.windows.Where(q => q.axis == "x" && q.z < 1).OrderBy(q => Mathf.Abs(q.x - (2.9f + s.shift.x))).FirstOrDefault(); s.pane = new Vector3(front != null ? front.x : 2.9f + s.shift.x, 0, .45f);
+            s.Title = match.Contract != null ? match.Contract.Place : s.w.Map.Name; s.Under = match.Terms.Name + ", " + JobSetup.Name(match.Sky).ToLowerInvariant();
             var van = s.w.Van.position + Vector3.up * 1.2f;
             s.reel.At(0, () => s.Sound("engine", Vector3.zero, .55f, 9, .62f, true)).At(2.4f, () => s.Sound("engine", Vector3.zero, .4f, 9, .55f, true))
                 .At(2.3f, () => s.Sound("sting", Vector3.zero, .22f, 9, .7f, true))
@@ -43,24 +47,24 @@ namespace Phasmo
             if (shot == 0)
             {
                 HideTruck();
-                var at = Vector3.Lerp(new Vector3(7.25f, 1.2f, -23.5f), new Vector3(7, 1.15f, -17.2f), Reel.Ease(u));
+                var at = shift + Vector3.Lerp(new Vector3(7.25f, 1.2f, -23.5f), new Vector3(7, 1.15f, -17.2f), Reel.Ease(u));
                 float rough = Mathf.PerlinNoise(t * 7, .5f) - .5f; at.y += rough * .045f * Prefs.S.Bob;
-                LookFrom(at, new Vector3(6.9f, 1.05f, 0), 50, .002f * (1 - u));
+                LookFrom(at, shift + new Vector3(6.9f, 1.05f, 0), 50, .002f * (1 - u));
                 Beam(left, at, -.55f); Beam(right, at, .55f);
                 // It is there while the lamps are on it. They stutter once, and it isn't.
                 bool stutter = t > 2.2f && t < 2.42f; if (stutter) left.enabled = right.enabled = Mathf.PerlinNoise(t * 40, 3) > .62f;
-                if (t > .5f && t < 2.32f) Stand(figure, Verge, Yaw(Verge, at));
+                if (t > .5f && t < 2.32f) Stand(figure, Verge + shift, Yaw(Verge + shift, at));
                 if ((crunch -= dt) <= 0) { crunch = .24f + u * .12f; Sound("step_gravel" + Random.Range(0, 5), Vector3.zero, .34f * (1 - u * .4f), 9, Random.Range(.55f, .7f), true); }
             }
             else if (shot == 1)
             {
                 HideTruck();
-                var at = Vector3.Lerp(new Vector3(3.4f, .8f, -8.1f), new Vector3(4.05f, .95f, -6.9f), Reel.Ease(u));
-                LookFrom(at, Vector3.Lerp(new Vector3(6.2f, 1.3f, 0), new Vector3(5.4f, 1.3f, 0), Reel.Ease(u)), 50);
+                var at = shift + Vector3.Lerp(new Vector3(3.4f, .8f, -8.1f), new Vector3(4.05f, .95f, -6.9f), Reel.Ease(u));
+                LookFrom(at, shift + Vector3.Lerp(new Vector3(6.2f, 1.3f, 0), new Vector3(5.4f, 1.3f, 0), Reel.Ease(u)), 50);
                 // A lamp stutters on behind the front window, with somebody in front of it.
                 float into = reel.Into; bool lit = into > .9f && into < 1.75f && (into > 1.15f || Mathf.PerlinNoise(t * 31, 1) > .5f);
-                behind.enabled = lit; behind.transform.position = Pane + new Vector3(0, 1.9f, 1.1f);
-                if (into > .9f && into < 1.75f) Stand(figure, Pane, 180);
+                behind.enabled = lit; behind.transform.position = pane + new Vector3(0, 1.9f, 1.1f);
+                if (into > .9f && into < 1.75f) Stand(figure, pane, 180);
             }
             else
             {

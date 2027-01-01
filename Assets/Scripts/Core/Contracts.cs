@@ -58,6 +58,14 @@ namespace Phasmo.Core
                     BonusText = bonus == BonusRule.EverySideJob ? "Finish every side job" : bonus == BonusRule.EveryoneOut ? "Bring everyone home alive" : "Name the right thing"
                 });
             }
+            // Where each one is. The softest sheet stays the farmhouse; of the other two at least one is somewhere else.
+            int sure = 1 + rng.Next(2), elsewhere = MapBook.All.Count - 1; var said = Shuffle(rng, MapBook.At(MapBook.EastWard).Calls.Length); var where = Shuffle(rng, MapBook.At(MapBook.EastWard).Places.Length);
+            for (int i = 1; i < 3 && elsewhere > 0; i++)
+            {
+                if (i != sure && rng.Next(2) == 0) continue;
+                var map = MapBook.At(1 + rng.Next(elsewhere)); var p = list[i];
+                p.Map = map.Id; p.Place = map.Places[where[i % where.Length] % map.Places.Length]; p.Call = map.Calls[said[i % said.Length]];
+            }
             return list;
         }
         static int[] Shuffle(Random rng, int n)

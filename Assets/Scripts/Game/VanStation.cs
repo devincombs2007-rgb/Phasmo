@@ -72,7 +72,8 @@ namespace Phasmo
                 float w = (r.x1 - r.x0) * mapScale, h = (r.z1 - r.z0) * mapScale;
                 Bar("led_green", OnMap(r.CX, r.z0, 0), new Vector3(w, .0025f, .001f)); Bar("led_green", OnMap(r.CX, r.z1, 0), new Vector3(w, .0025f, .001f));
                 Bar("led_green", OnMap(r.x0, r.CZ, 0), new Vector3(.0025f, h, .001f)); Bar("led_green", OnMap(r.x1, r.CZ, 0), new Vector3(.0025f, h, .001f));
-                var name = Words(OnMap(r.CX, r.CZ, .002f), .0014f, new Color(.55f, 1, .62f), TextAnchor.MiddleCenter); name.text = r.name.Replace(" ", "\n");
+                var label = r.name.Replace(" ", "\n"); float longest = r.name.Split(' ').Max(q => q.Length);          // small rooms on a big map get small lettering
+                var name = Words(OnMap(r.CX, r.CZ, .002f), Mathf.Min(.0014f, w / Mathf.Max(1, longest) * .14f), new Color(.55f, 1, .62f), TextAnchor.MiddleCenter); name.text = label;
             }
             Words(MapAt + new Vector3(-.28f, .235f, -.002f), .0022f, new Color(.55f, 1, .62f), TextAnchor.UpperLeft).text = "SITE  red: cameras  yellow: sensors";
         }

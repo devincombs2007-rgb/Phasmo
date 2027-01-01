@@ -23,6 +23,7 @@ Left stick move, right stick look, press left stick to run, B crouch, A use/take
 - `Assets/Scripts/Game`: everything you see and hear.
 - `Assets/Scripts/Game/Gfx.cs`: all HDRP lighting, fog and camera effects.
 - `Assets/Editor/Build.cs`: makes materials, graphics settings and the scene, then builds.
+- Maps: `Core/Maps.cs` lists them. Each is a layout file (`Tools/make_house.py`, `Tools/make_ward.py`) and its models (`blender/build_house.py`, `blender/build_ward.py`; `blender/ward_preview.py` renders the ward). Only the one being played is loaded.
 - `Tools/`: `make_house.py` (layout), `blender/` (textures, models, ghost), `sounds.py`.
 
 ## Limits right now

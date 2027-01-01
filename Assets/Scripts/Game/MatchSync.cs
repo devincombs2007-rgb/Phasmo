@@ -19,7 +19,7 @@ namespace Phasmo
 
         public void Begin(int difficulty)
         {
-            if (!Hosting || Running) return; jobSeed = NextSeed > 0 ? NextSeed : UnityEngine.Random.Range(1, int.MaxValue); NextSeed = 0; var start = new Fx { K = Msg.Start, A = jobSeed, B = difficulty, S = CrewKit() };
+            if (!Hosting || Running) return; jobSeed = NextSeed > 0 ? NextSeed : UnityEngine.Random.Range(1, int.MaxValue); NextSeed = 0; var start = new Fx { K = Msg.Start, A = jobSeed, B = difficulty, Y = NextMap, S = CrewKit() }; NextMap = 0;
             inJob.Clear(); inJob.Add(MeId); if (Net != null) foreach (var id in Mates.Keys) if (ready.Contains(id)) { inJob.Add(id); Net.Send(Pack(start), true, id); }
             Apply(start);                               // anyone not ready yet is caught up the moment they are
             if (BoardSeed != 0) Emit(ContractFx());
@@ -41,7 +41,7 @@ namespace Phasmo
         {
             var w = World.I; void Tell(Fx f) => Net.Send(Pack(f), true, to);
             Fx Seen(Act a, P at, string word = null) => new Fx { K = Msg.Ghost, A = (int)a, B = -1, X = at.x, Y = -1, Z = at.z, W = 1, S = word };
-            Tell(new Fx { K = Msg.Start, A = jobSeed, B = Difficulty, X = Clock, S = JobSetup.PackKit(kit) });
+            Tell(new Fx { K = Msg.Start, A = jobSeed, B = Difficulty, X = Clock, Y = MapId, S = JobSetup.PackKit(kit) });
             Tell(new Fx { K = Msg.Power, A = w.Power ? 1 : 0, W = 1 });
             for (int i = 0; i < w.Doors.Count; i++) if (!w.Doors[i].Def.arch && w.Doors[i].Open > .01f) Tell(new Fx { K = Msg.DoorSet, A = i, X = w.Doors[i].Open, W = 1 });
             for (int i = 0; i < w.Lights.Count; i++) if (w.Lights[i].On) Tell(new Fx { K = Msg.LightSet, A = i, B = 1, W = 1 });

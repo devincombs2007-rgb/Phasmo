@@ -333,7 +333,7 @@ namespace Phasmo
             switch (howPage)
             {
                 case 0:
-                    Say("Something is haunting an empty farmhouse in eastern Kentucky. Work out what kind of thing it is, then get everyone back to the van.");
+                    Say("Something is haunting an empty building in eastern Kentucky. Work out what kind of thing it is, then get everyone back to the van.");
                     Say("Take gear off the shelves in the van, find the room it likes, and gather clues. Circle your answer in the journal before you leave.");
                     Say("A right answer pays more, and more again on harder jobs. Each job also has three side jobs listed in your journal."); break;
                 case 1:

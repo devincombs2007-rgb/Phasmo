@@ -50,7 +50,7 @@ namespace Phasmo
             Show(PlayerPrefs.GetInt("welcomed", 0) == 0 ? Page.Welcome : Page.Title); Health.Ready();
         }
 
-        void TitleView() { Player.I.PutAway(); Player.I.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity); Cam.transform.SetPositionAndRotation(new Vector3(4.4f, 1.2f, -7.8f), Quaternion.Euler(-3, 12, 0)); World.I.Power = true; World.I.Lights[1].On = true; World.I.Lights[6].On = true; }
+        void TitleView() { Player.I.PutAway(); Player.I.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity); Cam.transform.SetPositionAndRotation(new Vector3(4.4f, 1.2f, -7.8f), Quaternion.Euler(-3, 12, 0)); World.I.Power = true; if (World.I.House.Farm) { World.I.Lights[1].On = true; World.I.Lights[6].On = true; } }
         void Show(Page p) { page = p; pick = 0; pageT = 0; LetGo(); }
         public void Toast(string s) { toast = s; toastT = 4.5f; }
         void Blip(string clip, float volume) { var c = Art.Clip(clip); if (c) ui.PlayOneShot(c, volume * Prefs.S.Effects); }

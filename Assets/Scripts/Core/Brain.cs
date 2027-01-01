@@ -46,7 +46,7 @@ namespace Phasmo.Core
         public bool Has(Evidence e) => Type.Clues.Contains(e) && !withheld.Contains(e);
         /// <summary>The ghost changed rooms (the host says so).</summary>
         public void MoveLair(Room r) => Lair = r;
-        Room PickRoom(Room not) { Room r; do r = house.rooms[rng.Next(house.rooms.Length)]; while (r == not || r.name == "Hallway"); return r; }
+        Room PickRoom(Room not) { Room r; do r = house.rooms[rng.Next(house.rooms.Length)]; while (r == not || r.name == "Hallway" || house.Passage(r)); return r; }
         P InRoom(Room r) { for (int i = 0; i < 60; i++) { var p = new P(r.x0 + .4f + Rnd(0, 1) * (r.x1 - r.x0 - .8f), r.z0 + .4f + Rnd(0, 1) * (r.z1 - r.z0 - .8f)); if (Nav.Walkable(p)) return p; } return Nav.Nearest(new P(r.CX, r.CZ)); }
         float Rnd(float a, float b) => a + (float)rng.NextDouble() * (b - a);
         bool Chance(int percent) => rng.Next(100) < percent;

@@ -53,7 +53,7 @@ namespace Phasmo.Core
     /// <summary>Small UDP layer: one player hosts, up to three join. Reliable messages arrive in order; "latest" messages drop anything older than what already came; voice is fire and forget.</summary>
     public class Net : IDisposable
     {
-        public const int Port = 47777, MaxPlayers = 4, Version = 5, MaxReliable = 60000, Channels = 4, MaxName = 16; const uint Magic = 0x50534D31; const double Silence = 10, Resend = .15;
+        public const int Port = 47777, MaxPlayers = 4, Version = 6, MaxReliable = 60000, Channels = 4, MaxName = 16; const uint Magic = 0x50534D31; const double Silence = 10, Resend = .15;
         // Everything after the handshake carries the session number, so leftovers from an earlier connection can't touch the new one.
         enum K : byte { Find, Found, Join, Welcome, Refuse, Raw, Rel, Ack, Bye, Ping, Latest }
         enum Why : byte { Full, Closed, Version }
