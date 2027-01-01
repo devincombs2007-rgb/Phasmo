@@ -362,14 +362,42 @@ def head_band(o, J, mat, axis, width, gap=.004, n=64, start=0, sweep=2 * math.pi
             p.quad(mat, pts[i][j], pts[i + 1][j], pts[i + 1][j + 1], pts[i][j + 1], uv=True)
     ob = p.obj(); return rigid(ob, "head")
 
-def hair(o, J, name, col, seed, n=170, length=.5, curtain=14, rad=(.080, .100, .115), crown=.198, y=.015, wet=.5, width=1.0):
-    """Long hair from the crown, in our own colour."""
-    src = np.asarray(Image.open(f"{TEX}/ghost_hair.png").convert("RGBA"), float) / 255
-    c = src.copy(); l = src[..., :3] @ LUM; c[..., :3] = np.clip(l[..., None] / max(l[src[..., 3] > .5].mean(), 1e-3) * np.array(col), 0, 1)
-    leafmat(name, c, wet)
+def wisps(name, col, seed, per=30, smooth_=.25, n=512):
+    """A hair card of our own: four columns of separate fine hairs that thin out to nothing, not a ribbon."""
+    r = np.random.default_rng(seed); rgba = np.zeros((n, n, 4)); w = n // 4; y = np.linspace(0, 1, n)
+    rgba[..., :3] = np.array(col)
+    for c in range(4):
+        for i in range(per):
+            x0 = r.uniform(.08, .92) * w; bend = r.uniform(-.14, .14) * w; ph = r.uniform(0, 6.3); amp = r.uniform(1.0, 9.0); L = r.uniform(.45, 1.0); tone = r.uniform(.45, 1.35); th = r.uniform(.55, 1.25)
+            x = x0 + bend * y * y + amp * np.sin(y * r.uniform(4, 13) + ph) * y; rows = np.nonzero(y < L)[0]
+            for row in rows:
+                half = th * (1 - .75 * (y[row] / L) ** 3); a, b = int(max(c * w + 1, c * w + x[row] - half)), int(min((c + 1) * w - 1, c * w + x[row] + half + 1.6))
+                if b > a: rgba[row, a:b, :3] = np.clip(np.array(col) * tone, 0, 1); rgba[row, a:b, 3] = 1
+    return leafmat(name, rgba, smooth_)
+
+def hair(o, J, name, col, seed, n=170, length=.5, curtain=14, rad=(.080, .100, .115), crown=.198, y=.015, wet=.5, width=1.0, fine=False):
+    """Long hair from the crown, in our own colour. fine: separate hairs of our own instead of the dyed card."""
+    if fine: wisps(name, col, seed + 1, smooth_=wet)
+    else:
+        src = np.asarray(Image.open(f"{TEX}/ghost_hair.png").convert("RGBA"), float) / 255
+        c = src.copy(); l = src[..., :3] @ LUM; c[..., :3] = np.clip(l[..., None] / max(l[src[..., 3] > .5].mean(), 1e-3) * np.array(col), 0, 1)
+        leafmat(name, c, wet)
     h = J["head"][1].to_translation(); H = strands((0, h.y + y, h.z + crown), rad, n, seed, length, curtain, 5, surface_outside(o)); H.data.materials.clear(); H.data.materials.append(material(name))
     return H
 def surface_outside(o): return shell_of(o)
+def unveil(H, J, y=.045, z=.150):
+    """Takes away whole locks that would fall in front of the face (given from the head bone)."""
+    h = at(J, "head"); bm = bmesh.new(); bm.from_mesh(H.data); seen = set(); gone = []
+    for f0 in bm.faces:
+        if f0 in seen: continue
+        island = [f0]; seen.add(f0)
+        for f in island:
+            for e in f.edges:
+                for g in e.link_faces:
+                    if g not in seen: seen.add(g); island.append(g)
+        if any(v.co.y - h[1] > y and v.co.z - h[2] < z for f in island for v in f.verts): gone += island
+    bmesh.ops.delete(bm, geom=gone, context="FACES"); bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS"); bm.to_mesh(H.data); bm.free(); H.data.update(); return H
+
 def hair_weights(H, J):
     """Near the crown it moves with the head; the ends hang from the neck and back."""
     hz = J["head"][1].to_translation().z

@@ -781,25 +781,53 @@ def landlady():
 # ------------------------------------------------------------------ Night Hag (demon): sits on sleepers
 def night_hag():
     fingers = {f"{q} Finger{f}{e}": (1.55 if f != "0" else 1.25, .7) for q in "LR" for f in "01234" for e in ("", "1", "2")}
-    o, J, src = load("Sports_Female_01", {**THIN, **both("UpperArm", (1.22, .58)), **both("Forearm", (1.34, .55)), **both("Thigh", (1.04, .58)), **both("Calf", (1.06, .54)), "Spine1": (1, .68), "Spine2": (1, .76), "Neck": (1.3, .6), "handL": (1.25, .8), "handR": (1.25, .8), **fingers})
+    o, J, src = load("Sports_Female_01", {**THIN, **both("UpperArm", (1.22, .58)), **both("Forearm", (1.34, .55)), **both("Thigh", (1.04, .58)), **both("Calf", (1.06, .54)), "Spine1": (1, .68), "Spine2": (1, .76), "Neck": (1.3, .6), "handL": (1.25, .8), "handR": (1.25, .8), **fingers}, cut=("opacity",))
     sculpt(o, J, gaunt(1.8, 1.9))
-    push(o, "jaw", (0, .016, -.010)); push(o, "LMouthCorner", (-.002, -.006, -.008)); push(o, "RMouthCorner", (.002, -.006, -.008)); push(o, ("MUpperLip", "LUpperlip", "RUpperlip"), (0, -.008, .001))
-    nose = head(J, "MNose"); dent(o, J, tuple(nose), (.015, .02, .022), (0, .013, -.014)); dent(o, J, (0, .112, -.012), (.018, .022, .016), (0, .018, -.006))
-    H = Paint(o, J, src, "head", ["head"]); photo = H.c.copy(); H.dead((.72, .74, .58), 1201, warm=.08, vein=1.3, mottle=1.3, contrast=1.55)
-    H.sockets(.85, (.04, .018, .01), 1.25); H.hollow(1.6); H.creases(1.25, 58, 1202); H.lips((.08, .035, .03), .9)
-    for x0, y0, z0, rad in ((.030, .112, .045, .0042), (-.018, .126, .01, .0032), (-.046, .09, .10, .0036)): w_ = H.blob((x0, y0, z0), (rad, rad, rad)); H.mix((.10, .06, .04), np.clip(w_ * 2, 0, 1)); H.h += w_ * .002
-    t = teeth_of(H, photo); H.mix((.48, .36, .14), t * .85); H.eyes("pale"); H.mix((.78, .55, .10), H.eyeball() * smooth(.007, .011, np.hypot(H.X - .263, H.Y - .931)) * .7)
-    H.mix((.34, .34, .30), H.scalp() * .5); H.save("true_hag_head", up=2, mask=True)
-    B = Paint(o, J, src, "body", ["body"], hands=HANDS, feet=FEET); B.dead((.70, .72, .57), 1203, warm=.08, vein=1.5, mottle=1.3, contrast=1.5); B.creases(.8, 40, 1204)
-    B.mix((.07, .05, .025), np.clip(B.w["hands"] + B.w["feet"], 0, 1) * smooth(.35, .68, B.noise(24, 1205)) * .85); B.save("true_hag_body", smooth_=.34)
-    grain("true_hag_shift", (.22, .185, .125), 101, kind="linen", var=.65, meters=.3); flat("true_hag_nail", (.40, .31, .10), .6)
-    dress(o, {"head": "true_hag_head", "body": "true_hag_body"}); opacity(o, J, src, "true_hag_lash_hair", (.30, .30, .27)); dress(o, {"opacity": "true_hag_lash_hair"})
+    # delighted to find you lying there: a mouth far too wide, the corners drawn up, eyes stretched open
+    push(o, "jaw", (0, .012, -.018)); push(o, "LMouthCorner", (-.017, -.010, .010)); push(o, "RMouthCorner", (.017, -.010, .010)); push(o, ("MUpperLip", "LUpperlip", "RUpperlip"), (0, -.004, .006)); push(o, ("MBottomLip", "LMouthBottom", "RMouthBottom"), (0, -.003, -.003))
+    push(o, ("REyeBlinkTop", "LEyeBlinkTop"), (0, 0, .0055)); push(o, ("REyeBlinkBottom", "LEyeBlinkBottom"), (0, 0, -.003)); push(o, ("LOuterEyebrow", "ROuterEyebrow"), (0, 0, .008)); push(o, "MMiddleEyebrow", (0, .004, -.006))
+    nose = head(J, "MNose"); dent(o, J, tuple(nose), (.014, .02, .022), (0, .022, -.017)); dent(o, J, tuple(nose + V(0, 0, .018)), (.010, .02, .010), (0, .008, 0)); dent(o, J, (0, .112, -.012), (.018, .022, .016), (0, .022, -.012))
+    mc = (head(J, "LMouthCorner") + head(J, "RMouthCorner")) / 2; mid = (head(J, "MUpperLip") + head(J, "MBottomLip")) / 2
+    H = Paint(o, J, src, "head", ["head"]); photo = H.c.copy(); H.bald(1206); H.dead((.78, .74, .60), 1201, warm=.07, vein=1.1, mottle=1.0, contrast=1.4)
+    H.sockets(1.0, (.035, .012, .008), 1.35); H.hollow(1.5); H.creases(.55, 95, 1202)
+    for i, (x0, y0, z0, rad) in enumerate(((.030, .112, .045, .0045), (-.012, .140, .024, .0036), (-.046, .09, .10, .0036), (.018, .10, .155, .005), (-.035, .095, .15, .0028))):
+        w_ = H.blob((x0, y0, z0), (rad, rad, rad)); H.mix((.09, .05, .03), np.clip(w_ * 2, 0, 1)); H.h += w_ * .0025
+    m = mid + V(0, -.012, -.006); gape = np.exp(-((H.Q[..., 0] / .036) ** 4 + ((H.Q[..., 2] - m[2] - 5.0 * H.Q[..., 0] ** 2) / .0095) ** 4)) * smooth(.055, .075, H.Q[..., 1]) * (1 - H.eyeball())
+    H.mix((.045, .004, .006), np.clip(gape * 1.4, 0, 1))
+    H.eyes("pale"); H.mix((.66, .50, .14), H.eyeball() * smooth(.0055, .0085, np.hypot(H.X - .263, H.Y - .931)) * .62); H.mix((.30, .03, .01), H.eyeball() * smooth(.022, .040, np.hypot(H.X - .263, H.Y - .931)) * .7)
+    H.mix((.20, .19, .17), H.scalp() * .6); H.r = np.where(H.eyeball() > .5, H.r, np.maximum(H.r, .42)); H.save("true_hag_head", up=2, mask=True)
+    B = Paint(o, J, src, "body", ["body"], hands=HANDS, feet=FEET); B.dead((.74, .71, .58), 1203, warm=.07, vein=1.2, mottle=1.0, contrast=1.35); B.creases(.4, 70, 1204)
+    B.mix((.07, .05, .025), np.clip(B.w["hands"] + B.w["feet"], 0, 1) * smooth(.35, .68, B.noise(24, 1205)) * .85); B.save("true_hag_body", smooth_=.3)
+    grain("true_hag_shift", (.25, .215, .155), 101, kind="linen", var=.7, meters=.3); flat("true_hag_nail", (.13, .095, .05), .55); grain("true_hag_tooth", (.60, .47, .22), 106, kind="linen", var=.6, meters=.02, two=False, smooth_=.55)
+    dress(o, {"head": "true_hag_head", "body": "true_hag_body"})
+    # long crooked teeth, top and bottom, that do not meet
+    sf = surface(o); h = at(J, "head"); r = random.Random(1207); p = Part("teeth")
+    def face_(x, z):
+        q = sf.ray_cast(Vector((h[0] + x, h[1] + .4, h[2] + z)), Vector((0, -1, 0)), .6)[0]
+        return None if q is None or q.y - h[1] < .05 else np.array(q)
+    for row in (1, -1):
+        x = -.031 + (.002 if row < 0 else 0)
+        while x < .032:
+            line = m[2] + 5.0 * x * x; half = .0095 * max(.2, 1 - (x / .040) ** 4); root = face_(x, line + row * (half + .0015))
+            if root is not None and r.random() > .12:
+                L = half * r.uniform(.8, 1.7) + (.007 if r.random() < .22 else 0); root = root + V(0, -.002, 0)
+                tip = root + V(r.uniform(-.0025, .0025), r.uniform(.002, .006), -row * L); cone(p, "true_hag_tooth", root, tip, r.uniform(.0018, .0031), 7)
+            x += r.uniform(.0048, .0072)
+    teeth = rigid(p.obj(), "head")
     hip = at(J, "hips")[2]; neck = at(J, "Neck")[2]; knee = at(J, "L Calf")[2]
     bodice = shell(o, J, lambda P, W: (W(*TORSO, "L UpperArm", "R UpperArm") > .55) & (P[:, 2] > hip - .03) & (P[:, 2] < neck - .05 - .06 * np.exp(-((P[:, 0] - .04) / .07) ** 2)), "true_hag_shift", gap=.010, wrinkle=.012, tear=.13, seed=103, name="bodice", ragged=.26, hang=.03)
     low = skirt(J, o, "true_hag_shift", hip + .07, knee * .9, (.128, .100), (.165, .140), 104, depth=.03, folds=12, ragged=.34, tear=.3)
     drape_weights([low], o, J)
-    locks = hair(o, J, "true_hag_hair", (.62, .61, .55), 105, n=105, length=.60, curtain=6, wet=.3, width=.55); hair_weights(locks, J)
-    finish("true_night_hag", o, J, [bodice, low, locks, *claws(J, "true_hag_nail", .052, .0050, .55)])
+    # thin grey hair, matted at the back and hanging in strings, none of it hiding the face
+    locks = hair(o, J, "true_hag_hair", (.52, .51, .46), 105, n=330, length=.58, curtain=0, rad=(.073, .092, .104), crown=.192, y=.006, wet=.22, width=.75, fine=True); unveil(locks, J, .040, .165); hair_weights(locks, J)
+    flat("true_hag_wire", (.30, .29, .26), .25); p = Part("wire"); mid_ = h + V(0, .035, .095)
+    for i in range(70):   # the few wiry hairs left on the dome
+        a = r.uniform(0, 2 * math.pi); el = r.uniform(.55, 1.5); d = V(math.cos(el) * math.sin(a), math.cos(el) * math.cos(a), math.sin(el))
+        q = hit(sf, tuple(mid_), d, -.001, far=.16); back_ = V(d[0] * .6 + r.uniform(-.3, .3), -.9, r.uniform(-.1, .5)); back_ = back_ - d * min(0, back_ @ d); L = r.uniform(.018, .048)
+        k1 = q + d * L * .35 + back_ * L * .25; k2 = k1 + back_ * L * .5 + V(r.uniform(-.015, .015), 0, -L * .15); k3 = k2 + back_ * L * .25 + V(r.uniform(-.02, .02), 0, -L * .45)
+        p.tube("true_hag_wire", [tuple(q), tuple(k1), tuple(k2), tuple(k3)], .00028, 3, .00006)
+    wire = rigid(p.obj(), "head")
+    finish("true_night_hag", o, J, [bodice, low, locks, teeth, wire, *claws(J, "true_hag_nail", .056, .0062, .55)])
 
 FORMS = dict(hurler=hurler, magpie=magpie, landlady=landlady, night_hag=night_hag, mourner=mourner, crooked_man=crooked_man, hollow_child=hollow_child, haint=haint, wailer=wailer, coal_man=coal_man, listener=listener, drowned=drowned)
 if __name__ == "__main__":
