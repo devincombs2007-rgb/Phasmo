@@ -31,6 +31,21 @@ def rim(o):
     """True for the vertices on a torn or cut edge."""
     bm = bmesh.new(); bm.from_mesh(o.data); k = np.array([v.is_boundary for v in bm.verts]); bm.free(); return k
 
+def drifts(src, picks, mat, seed, lo=.005, hi=.010, name="drift"):
+    """Clumps of snow lying on a surface: soft flattened lumps, a few to a place."""
+    rnd = random.Random(seed)
+    def one(p, i, at_, n):
+        n = Vector(n).normalized(); u = n.orthogonal().normalized(); w = n.cross(u)
+        for k in range(rnd.randint(2, 4)):
+            R = rnd.uniform(lo, hi); c = Vector(at_) + u * rnd.uniform(-hi, hi) * 1.2 + w * rnd.uniform(-hi, hi) * 1.2 - n * R * .10
+            turn = rnd.uniform(0, 1); tip = c + n * R * .34
+            ring = [c + (u * math.cos(a) + w * math.sin(a)) * R * rnd.uniform(.75, 1.25) - n * R * .06 for a in [2 * math.pi * (j + turn) / 6 for j in range(6)]]
+            mid = [c.lerp(q, .62) + n * R * .24 for q in ring]
+            for j in range(6):
+                jj = (j + 1) % 6; p.quad(mat, ring[j], ring[jj], mid[jj], mid[j]); p.quad(mat, mid[j], mid[jj], tip, tip.lerp(mid[j], .02))
+    o_ = grow(src, picks, mat, one, name)
+    bm = bmesh.new(); bm.from_mesh(o_.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=.0004); bm.to_mesh(o_.data); bm.free(); [setattr(f, "use_smooth", True) for f in o_.data.polygons]; return o_
+
 def icicles(src, picks, mat, seed, lo=.015, hi=.06, r=.0036, name="ice"):
     rnd = random.Random(seed)
     def one(p, i, at_, n):
@@ -54,11 +69,14 @@ def winter_widow():
         H.mix((.09, .04, .11), H.blob((x * .078, .01, .075), (.014, .03, .035)) * .8)
     H.eyes("milk", iris=(.50, .60, .72))
     # frozen tears, then rime: heaviest on the brows, the lashes, the lips and the tip of the nose
-    H.tears((.80, .87, .95), 3, .075, 305, .75)
+    rt = random.Random(305)
+    for side_ in ("REye", "LEye"):
+        e = head(J, side_)
+        for i in range(4): H.run(e[0] + rt.uniform(-.013, .013), e[2] - .006, rt.uniform(.025, .085), rt.uniform(.0007, .0015), (.72, .82, .95), .68, 305 + i * 7 + (side_ == "LEye") * 31)
     brow = H.blob((0, .11, .103), (.06, .03, .008)); lash = H.blob(head(J, "REye") + V(0, .016, .008), (.018, .02, .0045)) + H.blob(head(J, "LEye") + V(0, .016, .008), (.018, .02, .0045))
     lipm = H.blob((head(J, "MUpperLip") + head(J, "MBottomLip")) / 2 + V(0, .004, .006), (.022, .02, .006))
     speck = smooth(.56, .70, H.noise(420, 306, 2)); patch = smooth(.46, .68, H.noise(34, 307))
-    rime = np.clip((brow + lash * .9 + lipm * .55 + nose * .5) * (.35 + speck) + speck * patch * .55 + smooth(.35, .9, H.N[..., 2]) * speck * .5, 0, 1) * (1 - H.eyeball())
+    rime = np.clip((brow + lash * .9 + lipm * .55 + nose * .5) * (.35 + speck) + speck * patch * .28 + smooth(.35, .9, H.N[..., 2]) * speck * .35, 0, 1) * (1 - H.eyeball())
     H.mix((.86, .91, .98), rime * .9); H.r = np.clip(H.r * (1 - rime) + .22 * rime, 0, 1); H.h += rime * H.noise(500, 308, 2) * .0007
     H.save("true_winter_widow_head", up=2, mask=True)
     B = Paint(o, J, src, "body", ["body"], skin=HANDS + NECK, hands=HANDS)
@@ -79,7 +97,7 @@ def winter_widow():
     B.save("true_winter_widow_body", smooth_=.35)
     grain("true_winter_widow_wool", (.050, .052, .064), 314, kind="wool", var=.5)
     grain("true_winter_widow_shawl", (.165, .175, .205), 315, kind="knit", var=.6, meters=.22)
-    grain("true_winter_widow_snow", (.80, .85, .93), 316, kind="burlap", var=.35, meters=.12, smooth_=.42)
+    grain("true_winter_widow_snow", (.74, .79, .88), 316, kind="wool", var=.22, meters=.05, smooth_=.38)
     flat("true_winter_widow_ice", (.62, .76, .90), .94, two=True)
     flat("true_winter_widow_iron", (.055, .05, .048), .45, .7)
     flat("true_winter_widow_glass", (.30, .36, .40), .9)
@@ -96,12 +114,13 @@ def winter_widow():
     back = skirt(J, o, "true_winter_widow_shawl", at(J, "Neck")[2] - .05, at(J, "Spine")[2] - .03, (.185, .135), (.235, .175), 319, cols=48, rows=20, folds=11, depth=.022, ragged=.20, arc_=(math.pi * .93, math.pi * 2.07))
     # her long black dress
     gown = skirt(J, o, "true_winter_widow_wool", at(J, "Spine")[2] + .045, .055, (.128, .108), (.27, .24), 320, cols=80, rows=34, folds=13, depth=.045, tear=.12, ragged=.07, trail=.05)
-    # caked snow round the hem
-    hem = skirt(J, o, "true_winter_widow_snow", .30, .075, (.236, .208), (.283, .252), 320, cols=80, rows=8, folds=13, depth=.045, tear=1.05, ragged=.14, trail=.05)
-    drape_weights([gown, hem], o, J); drape_weights([back], o, J)
-    # snow lying on her, wherever it could settle
-    snow = shell(o, J, lambda P, W: over(P, W) & (N0[:, 2] > .50) & (fbm3(P, 26, 321, 3) > .40), "true_winter_widow_snow", gap=.030, wrinkle=.010, seed=322, name="snow")
+    drape_weights([gown], o, J); drape_weights([back], o, J)
     sleeves = shell(o, J, lambda P, W: W(*ARMS) > .6, "true_winter_widow_wool", gap=.007, wrinkle=.008, seed=323, name="sleeves", ragged=.22)
+    # snow lying on her, wherever it could settle, and caked round the hem
+    S_ = verts(shawl); Ns_ = normals(shawl)
+    by_face = (S_[:, 1] > at(J, "head")[1] + .02) & (S_[:, 2] < at(J, "head")[2] + .175) & (S_[:, 2] > at(J, "head")[2] - .06)
+    snow = drifts(shawl, scatter(shawl, (Ns_[:, 2] > .50) & ~by_face & (fbm3(S_, 14, 321, 3) > .44), 190, 322, .012), "true_winter_widow_snow", 323, .0045, .0095, "snow")
+    G_ = verts(gown); hem = drifts(gown, scatter(gown, G_[:, 2] < .075 + .11 * fbm3(G_, 13, 334, 3), 190, 332, .012), "true_winter_widow_snow", 333, .005, .011, "hem")
     # icicles from the edges of the shawl, the sleeves, the dress and her chin
     S = verts(shawl); edge = rim(shawl) & ~((S[:, 2] > at(J, "head")[2] + .03) & (S[:, 1] > at(J, "head")[1] + .02))
     ice1 = icicles(shawl, scatter(shawl, edge & (S[:, 2] < at(J, "head")[2] - .03), 70, 324, .016), "true_winter_widow_ice", 325, .018, .065)
