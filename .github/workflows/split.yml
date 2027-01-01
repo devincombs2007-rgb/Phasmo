@@ -1,0 +1,13 @@
+name: Split Xbox files
+on: { push: { branches: [split-files] } }
+permissions: { contents: read, actions: read }
+jobs:
+  split:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: PHASMO-Xbox, run-id: 53119798394, github-token: "${{ github.token }}", path: out }
+      - uses: actions/upload-artifact@v7
+        with: { path: out/PHASMO.msix, archive: false, compression-level: 0 }
+      - uses: actions/upload-artifact@v7
+        with: { path: out/Microsoft.VCLibs.x64.14.00.appx, archive: false }
