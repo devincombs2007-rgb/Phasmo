@@ -25,8 +25,12 @@ namespace Phasmo
             Step(Time.deltaTime, calm, looking, looking && Clear(cam.transform.position), to.magnitude);
         }
 
-        /// <summary>Nothing solid between you and it (its own box does not count).</summary>
-        bool Clear(Vector3 from) => !Physics.Linecast(from, transform.position + Vector3.up * 1.2f, out var hit, 1 << World.SolidLayer, QueryTriggerInteraction.Ignore) || (hit.collider != null && hit.collider.gameObject == gameObject);
+        /// <summary>Nothing solid between you and it. Its own box is a separate object, so a hit right at the clock counts as seeing it.</summary>
+        bool Clear(Vector3 from)
+        {
+            var at = transform.position + Vector3.up * 1.2f;
+            return !Physics.Linecast(from, at, out var hit, 1 << World.SolidLayer, QueryTriggerInteraction.Ignore) || (hit.point - at).sqrMagnitude < .36f;
+        }
 
         void Step(float dt, bool calm, bool looking, bool sees, float far)
         {

@@ -229,7 +229,8 @@ namespace Phasmo
                 rockWait -= dt; if (rockWait > 0 || !calm || looking || to.magnitude > 9) return;
                 rockWait = Random.Range(90, 200); rockTime = Random.Range(8, 14); Art.Play("amb_creak0", chair.position + Vector3.up * .3f, .45f, 9, .8f);
             }
-            bool stop = looking && !Physics.Linecast(cam.transform.position, chair.position + Vector3.up * .9f, 1 << World.SolidLayer, QueryTriggerInteraction.Ignore);
+            var seat = chair.position + Vector3.up * .9f; // a hit right at the chair is its own box
+            bool stop = looking && (!Physics.Linecast(cam.transform.position, seat, out var hit, 1 << World.SolidLayer, QueryTriggerInteraction.Ignore) || (hit.point - seat).sqrMagnitude < .5f);
             if (stop) rockTime = 0; else rockTime -= dt;
             rockAmp = Mathf.MoveTowards(rockAmp, rockTime > 0 ? 7 : 0, dt * (rockTime > 0 ? 5 : 3.5f));
             chair.localRotation = chairRest * Quaternion.Euler(Mathf.Sin(clock * 3.1f) * rockAmp, 0, 0);
