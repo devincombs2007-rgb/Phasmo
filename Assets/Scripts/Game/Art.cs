@@ -11,7 +11,7 @@ namespace Phasmo
         class Model { public Dam Data; public Mesh Mesh; public Material[] Mats; }
         static readonly Dictionary<string, Model> models = new Dictionary<string, Model>(); static readonly Dictionary<string, Material> mats = new Dictionary<string, Material>(); static readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
         // Big scenery that nothing collides with or reads back, so only the graphics card needs a copy. Never add a model that gets a MeshCollider.
-        static readonly HashSet<string> drawnOnly = new HashSet<string> { "corn", "grass", "dressing", "yard", "barnstuff", "clutter" };
+        static readonly HashSet<string> drawnOnly = new HashSet<string> { "corn", "grass", "dressing", "cellardress", "cellarsteps", "yard", "barnstuff", "clutter" };
         public static Material Mat(string n) { if (!mats.TryGetValue(n, out var m)) mats[n] = m = Resources.Load<Material>("Mat/" + n); if (m == null) Debug.LogError("Missing material " + n); return m; }
         public static AudioClip Clip(string n) { if (!clips.TryGetValue(n, out var c)) clips[n] = c = Resources.Load<AudioClip>("Audio/" + n); if (c == null) Debug.LogWarning("Missing sound " + n); return c; }
 

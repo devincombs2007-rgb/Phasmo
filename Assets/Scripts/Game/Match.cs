@@ -12,7 +12,7 @@ namespace Phasmo
     public struct Fx { public Msg K; public int A, B; public float X, Y, Z, W; public string S; }
 
     public class Item { public int Id, Holder = -1; public Gear Kind; public bool On, Spent; public Vector3 Pos; public float Yaw; public ItemView View; }
-    public class Mate { public int Id; public string Name; public Vector3 Pos; public float Yaw, Pitch, Noise, Sanity = 100, Seen; public bool Crouch, Run, Torch = true, Hidden, Talking, Walkie; public bool Alive = true; public int Held = -1, Guess = -1; public MateView View; public bool Inside => World.I != null && World.I.House.RoomAt(Pos.x, Pos.z) != null; }
+    public class Mate { public int Id; public string Name; public Vector3 Pos; public float Yaw, Pitch, Noise, Sanity = 100, Seen; public bool Crouch, Run, Torch = true, Hidden, Talking, Walkie; public bool Alive = true; public int Held = -1, Guess = -1; public MateView View; public bool Inside => World.I != null && World.I.Here(Pos) != null; }
 
     /// <summary>One job. The host runs the ghost and decides what happens; everyone else sends what they do and shows what comes back.</summary>
     public partial class Match : MonoBehaviour
@@ -95,8 +95,8 @@ namespace Phasmo
             if (UseGear(it, m, f)) return;
             switch (it.Kind)
             {
-                case Gear.Smoke: if (it.Spent || it.Holder != m.Id) return; it.Spent = it.On = true; SendItem(it); Brain.Repel(new P(m.Pos.x, m.Pos.z)); break;
-                case Gear.Salt: if (it.Spent || it.Holder != m.Id) return; it.Spent = true; it.Holder = -1; it.Pos = new Vector3(f.X, f.Y, f.Z); it.Yaw = f.W; SendItem(it); senses.Salt.Add(new P(f.X, f.Z)); break;
+                case Gear.Smoke: if (it.Spent || it.Holder != m.Id) return; it.Spent = it.On = true; SendItem(it); if (!World.I.House.Above(m.Pos.x, m.Pos.y, m.Pos.z)) Brain.Repel(new P(m.Pos.x, m.Pos.z)); break;
+                case Gear.Salt: if (it.Spent || it.Holder != m.Id) return; it.Spent = true; it.Holder = -1; it.Pos = new Vector3(f.X, f.Y, f.Z); it.Yaw = f.W; SendItem(it); if (!World.I.House.Above(f.X, f.Y, f.Z)) senses.Salt.Add(new P(f.X, f.Z)); break;
                 case Gear.Ward: case Gear.Book: if (it.Holder != m.Id) return; it.Holder = -1; it.On = true; it.Pos = new Vector3(f.X, f.Y, f.Z); it.Yaw = f.W; SendItem(it); break;
                 default: it.On = !it.On; SendItem(it); break;
             }
@@ -108,10 +108,10 @@ namespace Phasmo
         void Sense()
         {
             var w = World.I; senses.PowerOn = w.Power; Watch(w); senses.Candles.Clear(); senses.Wards.Clear(); senses.BookNear = false; Stolen.Tick(Time.unscaledTime); senses.Voices = Stolen.Known;
-            foreach (var i in Items) { var hold = i.Holder >= 0 && Mates.TryGetValue(i.Holder, out var hm) ? hm.Pos : i.Pos; var p = new P(hold.x, hold.z); if (i.Kind == Gear.Candle && i.On && (i.Holder < 0 || Mates.TryGetValue(i.Holder, out var cm) && cm.Held == i.Id)) senses.Candles.Add(p); if (i.Holder >= 0) continue; if (i.Kind == Gear.Ward && i.On) senses.Wards.Add(p); if (i.Kind == Gear.Book && i.On && !i.Spent) { senses.BookNear = true; senses.Book = p; } }
+            foreach (var i in Items) { var hold = i.Holder >= 0 && Mates.TryGetValue(i.Holder, out var hm) ? hm.Pos : i.Pos; var p = new P(hold.x, hold.z); if (w.House.Above(hold.x, hold.y, hold.z)) continue; /* in the yard, over the cellar */ if (i.Kind == Gear.Candle && i.On && (i.Holder < 0 || Mates.TryGetValue(i.Holder, out var cm) && cm.Held == i.Id)) senses.Candles.Add(p); if (i.Holder >= 0) continue; if (i.Kind == Gear.Ward && i.On) senses.Wards.Add(p); if (i.Kind == Gear.Book && i.On && !i.Spent) { senses.BookNear = true; senses.Book = p; } }
             foreach (var m in Mates.Values)
             {
-                var s = SoulOf(m.Id); if (s == null) senses.Souls.Add(s = new Soul { Id = m.Id, Sanity = m.Sanity }); s.At = new P(m.Pos.x, m.Pos.z); s.Inside = m.Inside; s.Hidden = m.Hidden; s.Alive = m.Alive; s.Noise = Mathf.Max(m.Noise, m.Run ? .3f : 0) * (s.Inside ? 1 : 1 - VoiceMask); s.RoomLit = w.Lit(w.House.RoomAt(m.Pos.x, m.Pos.z)); s.Torch = m.Torch; s.Low = m.Crouch; s.Yaw = m.Yaw;
+                var s = SoulOf(m.Id); if (s == null) senses.Souls.Add(s = new Soul { Id = m.Id, Sanity = m.Sanity }); s.At = new P(m.Pos.x, m.Pos.z); s.Inside = m.Inside; s.Hidden = m.Hidden; s.Alive = m.Alive; s.Noise = Mathf.Max(m.Noise, m.Run ? .3f : 0) * (s.Inside ? 1 : 1 - VoiceMask); s.RoomLit = w.Lit(w.Here(m.Pos)); s.Torch = m.Torch; s.Low = m.Crouch; s.Yaw = m.Yaw;
                 var held = m.Held >= 0 && m.Held < Items.Count ? Items[m.Held] : null; s.Radio = RadioBy(m); s.Gear = held != null && held.On && held.Kind != Gear.Candle && held.Kind != Gear.Book && held.Kind != Gear.Smoke && held.Kind != Gear.Lighter; m.Sanity = s.Sanity;
             }
             for (int i = senses.Souls.Count - 1; i >= 0; i--) if (!Mates.ContainsKey(senses.Souls[i].Id)) senses.Souls.RemoveAt(i);
@@ -138,7 +138,7 @@ namespace Phasmo
         void React(Happening e)
         {
             Goals?.See(e); Chronicle(e);
-            var w = World.I; var at = new Vector3(e.At.x, 0, e.At.z);
+            var w = World.I; var at = w.OnFloor(e.At.x, e.At.z);
             switch (e.Act)
             {
                 case Act.DoorMove: int d = w.Doors.FindIndex(v => v.Def.name == e.Word); if (d >= 0) Emit(new Fx { K = Msg.DoorSet, A = d, X = Mathf.Clamp01(w.Doors[d].Open > .5f ? UnityEngine.Random.Range(0, .4f) : UnityEngine.Random.Range(.3f, 1f)), B = 1 }); break;

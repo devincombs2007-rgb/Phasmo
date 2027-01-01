@@ -58,7 +58,7 @@ namespace Phasmo
             float wait = torchOut - .1f; yield return new WaitForSeconds(wait); if (!p || p.Dead || figure || Random.value > .55f) yield break;
             var f = p.Cam.transform.forward; f.y = 0; f.Normalize(); var w = World.I; var here = p.transform.position; var to = here + f * 1.7f; var a = new P(here.x, here.z); var b = new P(to.x, to.z);
             if (!w.Nav.Walkable(b) || !w.Nav.Sees(a, b, w.DoorClosed)) yield break;
-            Mix.Private = true; Spawn(GhostView.Model, new Vector3(to.x, 0, to.z), "stand", "turn", 1.5f); Mix.Private = false;
+            Mix.Private = true; Spawn(GhostView.Model, w.OnFloor(to.x, to.z), "stand", "turn", 1.5f); Mix.Private = false;
         }
         /// <summary>Somebody leaning round a doorframe, watching. Look straight at it and it isn't there.</summary>
         void Peek(Player p, Vector3 f)
@@ -66,7 +66,7 @@ namespace Phasmo
             var w = World.I; var pos = p.transform.position;
             foreach (var d in w.Doors.Where(x => x.Def.b != "Outside" && !x.Closed).OrderBy(_ => Random.value))
             {
-                var mid = new Vector3(d.Def.x, 0, d.Def.z); float far = Vector3.Distance(mid, pos); if (far < 2.8f || far > 9 || Vector3.Angle(f, mid - pos) > 70) continue;
+                var mid = w.OnFloor(d.Def.x, d.Def.z); float far = Vector3.Distance(mid, pos); if (far < 2.8f || far > 9 || Vector3.Angle(f, mid - pos) > 70) continue;
                 var along = d.Def.axis == "x" ? Vector3.right : Vector3.forward; var from = d.Def.axis == "x" ? Vector3.forward * Mathf.Sign(d.Def.z - pos.z) : Vector3.right * Mathf.Sign(d.Def.x - pos.x);
                 float s = Random.value < .5f ? 1 : -1; var at = mid + along * (s * (d.Def.width / 2 - .06f)) + from * .22f; var head = at + Vector3.up * 1.7f;
                 if (Physics.Linecast(p.Head, head, 1 << World.SolidLayer, QueryTriggerInteraction.Ignore)) continue;
