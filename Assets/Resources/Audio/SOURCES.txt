@@ -11,7 +11,9 @@ prompts in Tools/audio/sfx_plan.json, imported by Tools/audio/import_sfx.py (eac
   step_grass0, step_grass1, step_grass2, step_grass3, step_grass4, step_gravel0, step_gravel1, step_gravel2,
   step_gravel3, step_gravel4, step_porch0, step_porch1, step_porch2, step_porch3, step_porch4, step_tile0,
   step_tile1, step_tile2, step_tile3, step_tile4, switch, tap, thud, tick, whisper0, whisper1, whisper2,
-  whisper3, whisper4, whisper5, wind
+  whisper3, whisper4, whisper5, wind,
+  emf_static, heart_deep, hunt_hit, insect_cricket, insect_frogs, insect_katydid, and step_metal, step_mud,
+  step_rug, step_snow, step_straw, step_water (0 to 4 each). step_concrete0 to 4 were made again (a heavier clunk).
 Ghost box words (say_f_*, say_m_*), AI-generated speech, ElevenLabs (model eleven_v4) on the owner's paid account, not CC0;
   voices from its voice library: "Autumn" (say_f_) and "Vaughan" (say_m_); put through the radio effect by import_sfx.py.
 
@@ -27,3 +29,6 @@ mus_arrival.wav: AI-generated music, ElevenLabs Music (eleven_music_v2_5) on the
 sting.wav: AI-generated music, ElevenLabs Music (eleven_music_v2_5) on the owner's paid account; imported by Tools/audio/music_import.py. Not CC0.
 hunt_rush.wav: AI-generated music, ElevenLabs Music (eleven_music_v2_5) on the owner's paid account; imported by Tools/audio/music_import.py. Not CC0.
 hunt_close.wav: AI-generated music, ElevenLabs Music (eleven_music_v2_5) on the owner's paid account; imported by Tools/audio/music_import.py. Not CC0.
+
+Levels: Tools/audio/loudness.py brings each group of sounds to the level in Tools/audio/levels.json (gain, and a smooth peak
+limit where needed). Run it after adding or replacing a sound. It never touches vo_*.

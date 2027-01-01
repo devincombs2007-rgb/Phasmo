@@ -23,7 +23,7 @@ namespace Phasmo.Core
     {
         public struct Levels { public float Bed, Rush, Peak, Beat, Gap; }
         /// <summary>Metres: at Near or less it is as loud as it gets, from Far on as quiet.</summary>
-        public const float Near = 2, Far = 15, Opening = 2.5f, StepDuck = .45f;
+        public const float Near = 2, Far = 15, Opening = 2.5f, StepDuckFar = .35f, StepDuckNear = .7f;
 
         public static float Closeness(float distance) => float.IsNaN(distance) ? 0 : Math.Max(0, Math.Min(1, (Far - distance) / (Far - Near)));
 
@@ -33,10 +33,10 @@ namespace Phasmo.Core
             if (!f.Hunting || !f.Alive) return o;
             float c = Closeness(f.Distance);
             o.Bed = .22f + .18f * c;
-            o.Rush = .2f + .45f * c;
-            float t = Math.Max(0, Math.Min(1, (c - .55f) / .4f)); o.Peak = .55f * t * t * (3 - 2 * t);
+            o.Rush = .12f + .46f * c;
+            float t = Math.Max(0, Math.Min(1, (c - .55f) / .4f)); o.Peak = .5f * t * t * (3 - 2 * t);
             o.Beat = .3f + .6f * c; o.Gap = 1.0f - .64f * c;
-            if (f.Since < Opening) o.Rush = Math.Max(o.Rush, .55f);           // the first rush, however far off it is
+            if (f.Since < Opening) o.Rush = Math.Max(o.Rush, .5f);            // the first rush, however far off it is
             if (!f.Inside) { o.Bed *= .5f; o.Rush *= .35f; o.Peak = 0; o.Beat *= .4f; }
             if (f.Listening) { o.Bed = Math.Min(o.Bed, .08f); o.Rush = Math.Min(o.Rush, .05f); o.Peak = 0; }
             if (f.Hidden)
@@ -45,7 +45,8 @@ namespace Phasmo.Core
                 if (f.Distance < 2.5f) { o.Beat = 1; o.Gap = .4f; o.Bed *= .5f; o.Rush *= .5f; o.Peak *= .5f; }
             }
             float under = f.Clue ? .4f : f.Speaking ? .6f : 1;
-            if (f.Stepping) under = Math.Min(under, StepDuck);
+            // Far off, its steps are faint and need the room; on top of you they carry by themselves and the music can stay big.
+            if (f.Stepping) under = Math.Min(under, StepDuckFar + (StepDuckNear - StepDuckFar) * c);
             o.Bed *= under; o.Rush *= under; o.Peak *= under;
             if (f.Stepping) o.Beat *= .75f;
             return o;

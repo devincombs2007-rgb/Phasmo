@@ -32,7 +32,7 @@ namespace Phasmo.Core
             if (!(loudness > 0) || float.IsInfinity(loudness)) return;
             switch (cue)
             {
-                case Cue.GhostSteps: stride = .3f; break;
+                case Cue.GhostSteps: stride = .55f; break;
                 case Cue.Evidence: clue = 1.25f; break;
                 case Cue.Voice:
                 case Cue.Radio: speech = .4f; break;

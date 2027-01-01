@@ -63,7 +63,7 @@ static class SoundscapeTests
         var far = HuntMix.At(F(14)); var mid = HuntMix.At(F(8)); var near = HuntMix.At(F(2));
         ok(far.Bed > 0 && far.Rush > 0 && far.Peak == 0 && far.Beat > 0, "a hunt is heard from the first second");
         ok(near.Rush > mid.Rush && mid.Rush > far.Rush && near.Bed > far.Bed && near.Peak > 0 && near.Beat > far.Beat && near.Gap < mid.Gap && mid.Gap < far.Gap, "the closer, the louder and the faster the heart");
-        var step = F(2); step.Stepping = true; var s = HuntMix.At(step); ok(s.Rush < near.Rush * .5f && s.Peak < near.Peak * .5f && s.Beat > 0, "the music gets out of the way of its footsteps");
+        var step = F(2); step.Stepping = true; var s = HuntMix.At(step); var off = F(11); off.Stepping = true; var o = HuntMix.At(off); ok(s.Rush < near.Rush && s.Peak < near.Peak && s.Beat > 0 && o.Rush < HuntMix.At(F(11)).Rush * .55f, "the music gets out of the way of its footsteps, most when they are faint");
         var quiet = F(2); quiet.Listening = true; var q = HuntMix.At(quiet); ok(q.Rush <= .05f && q.Peak == 0 && q.Beat == near.Beat, "it listens: the music drops, your heart doesn't");
         var hid = F(2); hid.Hidden = true; var h = HuntMix.At(hid); ok(h.Beat == 1 && h.Gap < .5f && h.Rush < near.Rush, "at the doors, your heart is the loudest thing");
         var first = F(14); first.Since = .5f; ok(HuntMix.At(first).Rush > far.Rush, "the first rush");
@@ -114,7 +114,7 @@ static class SoundscapeTests
     static void Rules(Action<bool, string> ok)
     {
         var mix = new SoundRules(); ok(!mix.Stepping && !mix.Speaking && !mix.Clue, "quiet to start");
-        mix.Heard(Cue.GhostSteps, 1); ok(mix.Stepping && mix.Gain(Cue.GhostSteps) == 1, "a step is noted"); mix.Tick(.5f, true, false, 3); ok(!mix.Stepping, "briefly");
+        mix.Heard(Cue.GhostSteps, 1); ok(mix.Stepping && mix.Gain(Cue.GhostSteps) == 1, "a step is noted"); mix.Tick(.6f, true, false, 3); ok(!mix.Stepping, "briefly");
         mix.Heard(Cue.Voice, 1); mix.Heard(Cue.Evidence, 1); ok(mix.Speaking && mix.Clue, "voices and clues");
     }
 }
