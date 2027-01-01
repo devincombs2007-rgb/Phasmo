@@ -23,14 +23,20 @@ namespace Phasmo
             if (I != null) return; var g = new GameObject("health"); DontDestroyOnLoad(g); I = g.AddComponent<Health>(); I.useGUILayout = false;
             Application.logMessageReceived += Heard; Application.lowMemory += RunningShort;
             // Left behind if the console closed the game before it finished loading, which shows no error of any kind.
-            I.closedLastTime = PlayerPrefs.GetString("booting", "") == "1"; I.lastStage = PlayerPrefs.GetString("stage", ""); I.lastTrail = PlayerPrefs.GetString("trail", ""); I.lastErrors = PlayerPrefs.GetString("errors", ""); I.lastPeak = PlayerPrefs.GetInt("peak", 0);
-            // A start that never settled down means the console closed the game, so this one asks less of it. A new build starts fresh.
-            // The build's own id, because the version number is the same from one build to the next.
+            // Only this build's own trouble counts: a new one starts fresh. By the build's id, as the version number never changes.
             bool same = PlayerPrefs.GetString("safeFor", "") == Application.buildGUID;
+            I.closedLastTime = same && PlayerPrefs.GetString("booting", "") == "1"; I.lastStage = PlayerPrefs.GetString("stage", ""); I.lastTrail = PlayerPrefs.GetString("trail", ""); I.lastErrors = PlayerPrefs.GetString("errors", ""); I.lastPeak = PlayerPrefs.GetInt("peak", 0);
+            // A start that never settled down means the console closed the game, so this one asks less of it.
             Plan = StartPlan.Next(same ? PlayerPrefs.GetInt("safe", 0) : 0, same ? PlayerPrefs.GetString("off", "") : "", I.closedLastTime, same ? PlayerPrefs.GetString("during", "") : ""); Safe = Plan.Safe;
+            Memory(out _, out long limit); I.asApp = TroubleLog.RunningAsApp(limit); peak = 0; errorsSaved = 0;
+            // Nothing is written over while a screen is waiting to be read, so closing there and starting again shows the same one.
+            if (!Holding) Mark();
+        }
+        /// <summary>From here on, a start that never settles is counted against the console.</summary>
+        static void Mark()
+        {
             PlayerPrefs.SetString("safeFor", Application.buildGUID); PlayerPrefs.SetInt("safe", Safe); PlayerPrefs.SetString("off", Plan.Saved); PlayerPrefs.SetString("during", "");
-            PlayerPrefs.SetString("trail", ""); PlayerPrefs.SetString("errors", ""); PlayerPrefs.SetInt("peak", 0); PlayerPrefs.SetString("booting", "1"); peak = 0; errorsSaved = 0; Stage("starting");
-            Memory(out _, out long limit); I.asApp = TroubleLog.RunningAsApp(limit);
+            PlayerPrefs.SetString("trail", ""); PlayerPrefs.SetString("errors", ""); PlayerPrefs.SetInt("peak", 0); PlayerPrefs.SetString("booting", "1"); Stage("starting");
         }
 
         /// <summary>The first and second half of starting up got to their ends.</summary>
@@ -93,7 +99,7 @@ namespace Phasmo
                 else { settled = true; PlayerPrefs.SetString("booting", ""); PlayerPrefs.Save(); }
             }
             var g = Gamepad.current; if (g == null) { held = 0; return; }
-            if (g.buttonSouth.wasPressedThisFrame) { if (Holding) accepted = true; else if (Log.BootFailed(Now)) dismissed = true; }
+            if (g.buttonSouth.wasPressedThisFrame) { if (Holding) { accepted = true; Mark(); } else if (Log.BootFailed(Now)) dismissed = true; }
             bool both = g.leftStickButton.isPressed && g.rightStickButton.isPressed;
             if (!both) { held = 0; latched = false; }
             else if (!latched && (held += dt) > 1) { latched = true; readout = !readout; fresh = 0; }
@@ -145,12 +151,12 @@ namespace Phasmo
                 Prepare();
                 Box(-400, -200, 2720, 1480, Color.black);
                 var pale = new Color(.93f, .91f, .85f); var warm = new Color(1, .42f, .34f);
-                Say("PHANTOMIA closed last time", 120, 50, 1680, 70, 50, warm);
-                Say("Take a photo of this whole screen. Then press A to carry on.", 120, 125, 1680, 45, 30, pale);
-                Say("It got as far as: " + lastStage, 120, 185, 1680, 80, 32, Color.white);
-                Say(lastTrail + (lastPeak > 0 ? "\nMost memory seen: " + lastPeak + " MB" : ""), 120, 280, 1680, 420, 26, pale);
-                Say(lastErrors.Length > 0 ? "Errors:\n" + lastErrors : "No errors were reported before it closed.", 120, 710, 1680, 180, 26, pale);
-                Say("This start: " + Plan.Describe() + "\n" + Device(), 120, 895, 1680, 180, 24, pale);
+                Say("PHANTOMIA closed last time", 120, 40, 1680, 70, 50, warm);
+                Say("Take a photo of this whole screen. Then press A to carry on.", 120, 110, 1680, 45, 30, pale);
+                Say("It got as far as: " + lastStage, 120, 165, 1680, 80, 30, Color.white);
+                Say(lastTrail + (lastPeak > 0 ? "\nMost memory seen: " + lastPeak + " MB" : ""), 120, 250, 1680, 350, 24, pale);
+                Say(lastErrors.Length > 0 ? "Errors:\n" + lastErrors : "No errors were reported before it closed.", 120, 610, 1680, 200, 24, pale);
+                Say("This start: " + Plan.Describe() + "\n" + Device(), 120, 830, 1680, 200, 24, pale);
                 return;
             }
             double now = Now; bool failed = !dismissed && Log.BootFailed(now); var stuck = Log.Repeating(now); var note = Log.Note(now);
@@ -163,7 +169,7 @@ namespace Phasmo
             {
                 Say("PHANTOMIA couldn't finish starting", 160, 90, 1600, 90, 60, red);
                 Say("Take a photo of this screen. Then check in Dev Home that PHANTOMIA's App type is Game, and start it again. A hides this and carries on.", 160, 200, 1600, 90, 30, white_);
-                Say(Problems(), 160, 310, 1600, 470, 28, white_); Say(Device(), 160, 800, 1600, 200, 26, white_);
+                Say("It got as far as: " + PlayerPrefs.GetString("stage", "") + "\n\n" + Problems(), 160, 310, 1600, 470, 28, white_); Say(Device(), 160, 800, 1600, 200, 26, white_);
             }
             else if (Holding)
             {
@@ -173,7 +179,7 @@ namespace Phasmo
             }
             else if (readout)
             {
-                Box(60, 40, 1800, 1000, new Color(0, 0, 0, .9f)); Say(report, 96, 70, 1730, 900, 26, white_); Say("Hold both sticks in to close this.", 96, 975, 1000, 40, 26, red);
+                Box(60, 40, 1800, 1000, new Color(0, 0, 0, .9f)); Say(report, 96, 60, 1730, 910, 23, white_); Say("Hold both sticks in to close this.", 96, 975, 1000, 40, 26, red);
             }
             else if (stuck != null) { Box(96, 54, 1100, 110, new Color(0, 0, 0, .85f)); Say("Something keeps going wrong. Hold both sticks in to see it.\n" + stuck.Text, 112, 62, 1070, 96, 26, red); }
             else if (note != null) { Box(96, 54, 820, 44, new Color(0, 0, 0, .7f)); Say("Something went wrong. Hold both sticks in to see it.", 112, 60, 800, 36, 26, white_); }

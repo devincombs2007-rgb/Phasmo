@@ -25,8 +25,12 @@ namespace Harness
             // Closed while one part of the picture was coming on: only that part is left off next time, and the photo says which.
             var third = Boot("Cat", mic: true, before: () => { PlayerPrefs.SetString("booting", "1"); PlayerPrefs.SetString("safeFor", Application.buildGUID); PlayerPrefs.SetString("during", StartPlan.Mirrors); PlayerPrefs.SetString("stage", "turning on room mirrors"); Watch("Watch"); });
             Check(Health.Holding && Health.Safe == 0 && !Health.Plan.Allows(StartPlan.Mirrors) && Health.Plan.Allows(StartPlan.Bounce), "only the part that was coming on should be left off: " + Health.Plan.Describe());
+            Check((string)third.Sim.Prefs["stage"] == "turning on room mirrors", "the last run's notes were written over before they were read");
             A(third); Run(8f); Switch(third); Check(Page(third) == "Title", "a lighter start should carry on to the title");
             Check(World.I.GetComponentsInChildren<UnityEngine.Rendering.HighDefinition.HDAdditionalReflectionData>(true).All(p => !p.gameObject.activeSelf), "mirrors were left on though they had closed the game");
+
+            var fresh = Boot("Eve", before: () => { PlayerPrefs.SetString("booting", "1"); PlayerPrefs.SetString("safeFor", "an older build"); PlayerPrefs.SetInt("safe", 2); Watch("Watch"); });
+            Check(Health.Safe == 0 && !Health.Holding, "a new build should start with the full picture: " + Health.Plan.Describe());
 
             // A model to a frame still gets to the title.
             var slow = Boot("Dee", before: () => Warmup.BudgetMs = 0); Run(8f); Switch(slow); Check(Page(slow) == "Title", "loading a little at a time never finished, page is " + Page(slow));
