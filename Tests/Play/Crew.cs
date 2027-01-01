@@ -35,11 +35,11 @@ namespace Harness
         public static void Ready(bool on = true) { foreach (var b in Crew.Skip(1)) { Switch(b); Set(App, "ready", on); } Run(.7f); }
 
         /// <summary>The host starts and everybody goes in. With a seed, the night is chosen; without, the job board's.</summary>
-        public static void Drive(int difficulty, int seed = 0, bool watch = false)
+        public static void Drive(int difficulty, int seed = 0, bool watch = false, int map = 0)
         {
             Ready(); Switch(Host); Set(App, "diff", difficulty);
-            if (seed == 0) { Call(App, "TryStart"); }
-            else { M.Starting(); Run(.6f); Switch(Host); M.NextSeed = seed; M.Begin(difficulty); }
+            if (seed == 0) { M.Posting = 0; Run(.2f); Switch(Host); Call(App, "TryStart"); }      // the softest sheet on the board is always the farm
+            else { M.Starting(); Run(.6f); Switch(Host); M.NextSeed = seed; M.NextMap = map; M.Begin(difficulty); }
             Until(() => Crew.All(x => { Switch(x); return M != null && M.Running && Page(x) == "Play"; }), 12, "everyone to load into the job", Host);
             Run(1.3f);
             foreach (var b in Crew) { Switch(b); if (Get<object>(App, "card") != null) A(b); }
