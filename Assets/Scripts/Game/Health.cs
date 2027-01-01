@@ -65,7 +65,7 @@ namespace Phasmo
 
         string Device()
         {
-            return "PHASMO " + Application.version + "   Unity " + Application.unityVersion + "\n" +
+            return "PHANTOMIA " + Application.version + "   Unity " + Application.unityVersion + "\n" +
                 SystemInfo.deviceModel + "   " + SystemInfo.operatingSystem + "\n" +
                 SystemInfo.graphicsDeviceName + "   " + SystemInfo.graphicsDeviceType + "   shader " + SystemInfo.graphicsShaderLevel + (SystemInfo.supportsComputeShaders ? "" : "   NO COMPUTE SHADERS") + "\n" +
                 "Picture " + Screen.width + " x " + Screen.height + MemoryLine();
@@ -105,14 +105,14 @@ namespace Phasmo
             if (failed || Holding) Box(-400, -200, 2720, 1480, Color.black);
             if (failed)
             {
-                Say("PHASMO couldn't finish starting", 160, 90, 1600, 90, 60, red);
-                Say("Take a photo of this screen. Then check in Dev Home that PHASMO's App type is Game, and start it again. A hides this and carries on.", 160, 200, 1600, 90, 30, white_);
+                Say("PHANTOMIA couldn't finish starting", 160, 90, 1600, 90, 60, red);
+                Say("Take a photo of this screen. Then check in Dev Home that PHANTOMIA's App type is Game, and start it again. A hides this and carries on.", 160, 200, 1600, 90, 30, white_);
                 Say(Problems(), 160, 310, 1600, 470, 28, white_); Say(Device(), 160, 800, 1600, 200, 26, white_);
             }
             else if (Holding)
             {
-                Say("PHASMO is running as an app, not a game", 160, 180, 1600, 90, 56, red);
-                Say("The Xbox gives an app 1 GB of memory, which is not enough for the house.\n\nClose PHASMO. In Dev Home, highlight it, press View, choose View details, set App type to Game, and start it again. It can be reset after each install.\n\nPress A to try anyway.", 160, 320, 1600, 500, 34, white_);
+                Say("PHANTOMIA is running as an app, not a game", 160, 180, 1600, 90, 56, red);
+                Say("The Xbox gives an app 1 GB of memory, which is not enough for the house.\n\nClose PHANTOMIA. In Dev Home, highlight it, press View, choose View details, set App type to Game, and start it again. It can be reset after each install.\n\nPress A to try anyway.", 160, 320, 1600, 500, 34, white_);
                 Say(Device(), 160, 850, 1600, 160, 24, white_);
             }
             else if (readout)

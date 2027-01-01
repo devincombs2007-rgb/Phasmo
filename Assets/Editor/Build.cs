@@ -65,12 +65,12 @@ public static class PhasmoBuild
     }
     static void Player_()
     {
-        PlayerSettings.companyName = "Dev"; PlayerSettings.productName = "PHASMO"; PlayerSettings.colorSpace = ColorSpace.Linear; PlayerSettings.bundleVersion = "0.1.0"; PlayerSettings.runInBackground = true;
+        PlayerSettings.companyName = "Dev"; PlayerSettings.productName = "PHANTOMIA"; PlayerSettings.colorSpace = ColorSpace.Linear; PlayerSettings.bundleVersion = "0.1.0"; PlayerSettings.runInBackground = true;
         // The one scene is empty and everything is made by code, so the build can't see what is used. Stripping would cut things the game asks for
         // at run time (the sphere collider CreatePrimitive adds, for one), and the fields JsonUtility fills.
         PlayerSettings.stripEngineCode = false; PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.WindowsStoreApps, ManagedStrippingLevel.Minimal); var ps = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset")[0]); var ih = ps.FindProperty("activeInputHandler"); if (ih != null) { ih.intValue = 1; ps.ApplyModifiedPropertiesWithoutUndo(); }
         var icon = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Icon.png"); if (icon != null) PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
-        PlayerSettings.WSA.packageName = "PHASMO.Private"; PlayerSettings.WSA.applicationDescription = "A private ghost hunting game"; PlayerSettings.WSA.tileShortName = "PHASMO"; PlayerSettings.WSA.packageVersion = new Version(0, 1, Math.Max(0, int.TryParse(Environment.GetEnvironmentVariable("GITHUB_RUN_NUMBER"), out int n) ? n : 0), 0);
+        PlayerSettings.WSA.packageName = "PHASMO.Private"; PlayerSettings.WSA.applicationDescription = "A private ghost hunting game"; PlayerSettings.WSA.tileShortName = "PHANTOMIA"; PlayerSettings.WSA.packageVersion = new Version(0, 1, Math.Max(0, int.TryParse(Environment.GetEnvironmentVariable("GITHUB_RUN_NUMBER"), out int n) ? n : 0), 0);
         foreach (var c in new[] { PlayerSettings.WSACapability.InternetClient, PlayerSettings.WSACapability.InternetClientServer, PlayerSettings.WSACapability.PrivateNetworkClientServer, PlayerSettings.WSACapability.Microphone }) PlayerSettings.WSA.SetCapability(c, true);
     }
     static void Check(BuildReport r) { if (r.summary.result != BuildResult.Succeeded) { foreach (var s in r.steps) foreach (var m in s.messages) if (m.type == LogType.Error || m.type == LogType.Exception) Debug.LogError(m.content); throw new Exception("Build failed: " + r.summary.result); } Debug.Log("Built " + r.summary.outputPath); }

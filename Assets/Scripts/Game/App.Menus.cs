@@ -174,7 +174,7 @@ namespace Phasmo
         {
             if (Event.current.type != EventType.Repaint) return; GUI.depth = -10;   // above the name tags
             float k = Mathf.Min(Screen.width / 1920f, Screen.height / 1080f), nudge = Arrive(); GUI.matrix = Matrix4x4.TRS(new Vector3((Screen.width - 1920 * k) / 2 + nudge * k, (Screen.height - 1080 * k) / 2), Quaternion.identity, new Vector3(k, k, 1));
-            if (page == Page.Boot) { Ui.Fade = 1; Ui.Black(1); Ui.Centre("PHASMO", 500, 110, Ui.Bone); Ui.Centre("Opening the house...", 640, 30, Ui.Dim); return; }
+            if (page == Page.Boot) { Ui.Fade = 1; Ui.Black(1); Ui.Centre("PHANTOMIA", 500, 110, Ui.Bone); Ui.Centre("Opening the house...", 640, 30, Ui.Dim); return; }
             if (calibrating) DrawCalibrate(); else if (panel == Panel.Settings) DrawSettings(); else if (panel == Panel.HowTo) DrawHowTo(); else if (panel == Panel.Credits) DrawCredits(); else if (Cutscene.Showing && !paused) DrawCutscene(); else if (page == Page.Play) DrawPlay(); else if (page != Page.Lobby || !DrawHideout()) DrawFront();
             if (keys != null) DrawKeys();
             if (confirm != null) DrawConfirm();
@@ -202,7 +202,7 @@ namespace Phasmo
         }
         string Help(int at) => at >= 0 && at < rows.Count ? rows[at].Help : null;
         /// <summary>Steady, with the odd stutter, like a bulb on a bad circuit.</summary>
-        void Logo(float y) { bool dip = Mathf.PerlinNoise(Time.time * .7f, 5) > .68f && Mathf.PerlinNoise(Time.time * 17, 1) < .42f; Ui.Text("PHASMO", 124, y, 900, 170, dip ? Ui.Faint : Ui.Bone); Ui.Box(130, y + 188, 560, 3, Ui.Red); }
+        void Logo(float y) { bool dip = Mathf.PerlinNoise(Time.time * .7f, 5) > .68f && Mathf.PerlinNoise(Time.time * 17, 1) < .42f; Ui.Text("PHANTOMIA", 124, y, 1400, 140, dip ? Ui.Faint : Ui.Bone); Ui.Box(130, y + 188, 720, 3, Ui.Red); }
         void Meter(float x, float y, float w)
         {
             var v = VoiceChat.I;
