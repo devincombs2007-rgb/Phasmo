@@ -12,7 +12,7 @@ namespace Phasmo
         const int Groups = 3; const float Power = .75f;
         World w; Prop[] flames; Transform[] tips; int[] group;
         readonly Light[] glow = new Light[Groups]; readonly float[] dark = new float[Groups], gutter = new float[Groups], lit = new float[Groups];
-        Match heard; AudioSource drip, breath; AudioReverbZone echo; float flare, stir = 20; bool stepped, snuffed;
+        Match heard; AudioSource drip, breath; float flare, stir = 20; bool stepped, snuffed;
 
         public static Cellar Create(World world)
         {
@@ -40,8 +40,6 @@ namespace Phasmo
         void Sound(House h)
         {
             drip = Loop("amb_drip", new Vector3(10.6f, -1.0f, 22.4f), 6, 1); breath = Loop("amb_draught", new Vector3(7, .3f, 11.4f), 4, .62f);
-            var z = new GameObject("echo"); z.transform.SetParent(transform, false); z.transform.position = new Vector3(8.8f, -2.0f, 19.3f);
-            echo = z.AddComponent<AudioReverbZone>(); echo.minDistance = 6; echo.maxDistance = 8.5f; echo.reverbPreset = AudioReverbPreset.Stoneroom; echo.enabled = false;
         }
         AudioSource Loop(string clip, Vector3 at, float range, float pitch)
         {
@@ -97,7 +95,6 @@ namespace Phasmo
 
             float duck = w.Hush * Mix.Gain(Cue.Ambience);
             Keep(drip, under ? .55f * duck : 0, dt); Keep(breath, indoors ? .3f * duck : 0, dt);
-            if (echo.enabled != under) echo.enabled = under;
             if (under && !hunt && w.Hush > .6f && (stir -= dt) <= 0) { stir = Random.Range(18f, 55f); Stir(ear); }
         }
         static void Keep(AudioSource s, float want, float dt) { s.volume = Mathf.MoveTowards(s.volume, want, dt * 1.2f); if (s.volume > .002f) { if (!s.isPlaying) s.Play(); } else if (s.isPlaying) s.Stop(); }

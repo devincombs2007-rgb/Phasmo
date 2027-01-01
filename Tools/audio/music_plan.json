@@ -139,6 +139,44 @@
       "loudness": { "measure": "lufs", "target": -22.0, "peak_db": -3.0 },
       "highpass_hz": 60,
       "lowpass_hz": null
+    },
+    {
+      "name": "hunt_rush",
+      "priority": 1,
+      "replaces": null,
+      "needs_code": false,
+      "where": "Assets/Scripts/Game/HuntScore.cs",
+      "when": "During a hunt, for a living player: swells as it closes on you",
+      "prompt": "Sinister horror chase music for being hunted by a demon: fast relentless low string ostinato, deep taiko and war drums pounding like a racing heartbeat, menacing low brass swells, dissonant high strin",
+      "duration_seconds": 30,
+      "instrumental": true,
+      "loop": true,
+      "crossfade_seconds": 2.0,
+      "volume": 0.65,
+      "volume_note": "HuntMix: .2 far to .65 near, x Effects",
+      "cue": "its own: HuntMix ducks it under footsteps, voices and clues",
+      "loudness": { "measure": "rms", "target": -18.0, "peak_db": -3.0 },
+      "highpass_hz": 70,
+      "lowpass_hz": null
+    },
+    {
+      "name": "hunt_close",
+      "priority": 1,
+      "replaces": null,
+      "needs_code": false,
+      "where": "Assets/Scripts/Game/HuntScore.cs",
+      "when": "Only when it is within about 8 m",
+      "prompt": "Climax horror music, the monster is right behind you: frantic shrieking violins and screeching string clusters over hammering percussion and distorted sub bass pulses, unbearable tension, instrumental",
+      "duration_seconds": 20,
+      "instrumental": true,
+      "loop": true,
+      "crossfade_seconds": 1.5,
+      "volume": 0.55,
+      "volume_note": "HuntMix: up to .55 when it is nearly on you, x Effects",
+      "cue": "its own: HuntMix ducks it under footsteps, voices and clues",
+      "loudness": { "measure": "rms", "target": -19.0, "peak_db": -3.0 },
+      "highpass_hz": 180,
+      "lowpass_hz": null
     }
   ]
 }

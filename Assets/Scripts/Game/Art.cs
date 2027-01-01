@@ -49,12 +49,18 @@ namespace Phasmo
         /// <summary>One-shot 3D sound that cleans up after itself. What it means decides how loud it may be, see Mix.</summary>
         public static AudioSource Play(string clip, Vector3 at, float vol = 1, float range = 14, float pitch = 1, bool flat = false)
         {
-            var c = Clip(clip); if (c == null) return null; var go = new GameObject("snd " + clip); go.transform.position = at; var s = go.AddComponent<AudioSource>(); s.clip = c; s.pitch = pitch; s.spatialBlend = flat ? 0 : 1; s.rolloffMode = AudioRolloffMode.Logarithmic; s.minDistance = range * .12f; s.maxDistance = range * 2; s.dopplerLevel = 0; var o = go.AddComponent<OneShot>(); o.Set(s, Mix.CueOf(clip), vol, flat);
+            var c = Clip(clip); if (c == null) return null; var go = new GameObject("snd " + clip); go.transform.position = at; var s = go.AddComponent<AudioSource>(); s.clip = c; s.pitch = pitch; s.spatialBlend = flat ? 0 : 1; s.rolloffMode = AudioRolloffMode.Logarithmic; s.minDistance = range * .12f; s.maxDistance = range * 2; s.dopplerLevel = 0; var o = go.AddComponent<OneShot>(); o.Set(s, Mix.CueOf(clip), vol, flat, range);
             s.Play(); Captions.Sound(clip, at, range, flat); UnityEngine.Object.Destroy(go, c.length / Mathf.Max(.1f, Mathf.Abs(pitch)) + .2f); return s;
         }
-        /// <summary>Walls and closed doors take the highs out of a sound.</summary>
-        public static float Muffle(Vector3 at) { var cam = Camera.main; if (cam == null) return 22000; return Physics.Linecast(cam.transform.position, at + Vector3.up * .1f, 1 << World.SolidLayer | 1 << World.UsableLayer, QueryTriggerInteraction.Ignore) ? 1300 : 22000; }
-        public static AudioSource Loop(GameObject on, string clip, float vol, bool flat, float range = 10) { var s = on.AddComponent<AudioSource>(); s.clip = Clip(clip); s.loop = true; s.volume = vol; s.spatialBlend = flat ? 0 : 1; s.minDistance = range * .12f; s.maxDistance = range * 2; s.dopplerLevel = 0; s.playOnAwake = false; return s; }
+        /// <summary>Walls, doors, floors and your own back take the highs out of a sound.</summary>
+        public static float Muffle(Vector3 at, float range = 14, bool important = false) { Soundscape.Shape(at, range, important, out float cutoff, out _); return cutoff; }
+        /// <summary>One of its footfalls: the heavy thud that says it is the ghost, over whatever it is treading on.</summary>
+        public static void GhostStep(Vector3 at, float vol, float range, float pitch = 1)
+        {
+            Play("ghoststep" + Random.Range(0, 4), at, vol, range, pitch);
+            Mix.As = Cue.GhostSteps; Play(Homestead.Step(at), at, vol * .5f, range, pitch * .74f); Mix.As = null;
+        }
+        public static AudioSource Loop(GameObject on, string clip, float vol, bool flat, float range = 10) { var s = on.AddComponent<AudioSource>(); s.clip = Clip(clip); s.loop = true; s.volume = vol; s.spatialBlend = flat ? 0 : 1; s.minDistance = range * .12f; s.maxDistance = range * 2; s.dopplerLevel = 0; s.playOnAwake = false; s.bypassReverbZones = flat; return s; }
         public static int Pick(int n) => Random.Range(0, n);
     }
 
@@ -62,16 +68,31 @@ namespace Phasmo
     public static class Mix
     {
         static SoundRules rules = new SoundRules(); public static bool Private, Warning; /* set round a Play whose sound tells you how to live */ public static void Reset() => rules = new SoundRules(); public static float Gain(Cue c) => rules.Gain(c) * Prefs.Volume(c); public static bool Allow(Cue c) => rules.Allow(c); public static void Heard(Cue c, float loud) => rules.Heard(c, loud); public static void Still(float seconds) => rules.Still(seconds); public static void Break() => rules.Break();
+        public static bool Stepping => rules.Stepping; public static bool Speaking => rules.Speaking; public static bool Clue => rules.Clue;
+        /// <summary>Set round a Play whose sound stands for something else, such as the floor under one of the ghost's steps.</summary>
+        public static Cue? As;
         public static void Tick() { var m = Match.I; bool on = m != null && m.Running && !m.Over && Player.I; rules.Tick(Time.deltaTime, on && m.Hunting, on && Player.I.Hiding >= 0, on && m.Ghost && m.Ghost.Seen ? Vector3.Distance(m.Ghost.transform.position, Player.I.transform.position) : 99); }
         public static Cue CueOf(string clip)
         {
-            if (Private) return Cue.PrivateScare; if (Warning) return Cue.HuntWarning; if (clip.StartsWith("mus_")) return Cue.Music; if (clip.StartsWith("amb_")) return Cue.Ambience; if (clip.StartsWith("vo_")) return Cue.House; if (clip.StartsWith("say_") || clip == "beep5") return Cue.Evidence; if (clip.StartsWith("ghoststep")) return Cue.GhostSteps; if (clip.StartsWith("step")) return Cue.OwnSteps; if (clip.StartsWith("beep")) return Cue.Tool; if (clip.StartsWith("whisper")) return Cue.GhostNear;
+            if (Private) return Cue.PrivateScare; if (Warning) return Cue.HuntWarning; if (As.HasValue) return As.Value; if (clip.StartsWith("mus_")) return Cue.Music; if (clip.StartsWith("amb_")) return Cue.Ambience; if (clip.StartsWith("vo_")) return Cue.House; if (clip.StartsWith("say_") || clip == "beep5") return Cue.Evidence; if (clip.StartsWith("ghoststep")) return Cue.GhostSteps; if (clip.StartsWith("step")) return Cue.OwnSteps; if (clip.StartsWith("beep")) return Cue.Tool; if (clip.StartsWith("whisper")) return Cue.GhostNear;
             switch (clip) { case "riser": case "scream": case "kill": case "slam": case "hum": return Cue.HuntWarning; case "cry": case "heart": case "breath": return Cue.GhostNear; case "salt": case "match": case "blow": case "scribble": case "pickup": return Cue.Tool; default: return Cue.House; }
         }
     }
     public class OneShot : MonoBehaviour
     {
-        AudioSource s; Cue cue; float vol, t; AudioLowPassFilter lp; public void Set(AudioSource a, Cue c, float v, bool flat) { s = a; cue = c; vol = v; s.volume = v * Mix.Gain(c); if (!flat) { lp = gameObject.AddComponent<AudioLowPassFilter>(); lp.cutoffFrequency = Art.Muffle(transform.position); } if (c == Cue.Evidence) Mix.Heard(c, v); }
-        void Update() { s.volume = vol * Mix.Gain(cue); if (cue == Cue.Evidence && s.isPlaying) Mix.Heard(cue, vol); if (lp && (t += Time.deltaTime) > .15f) { t = 0; lp.cutoffFrequency = Mathf.Lerp(lp.cutoffFrequency, Art.Muffle(transform.position), .6f); } }
+        AudioSource s; Cue cue; float vol, t, range, shade = 1; AudioLowPassFilter lp;
+        bool Important => cue == Cue.GhostSteps || cue == Cue.HuntWarning || cue == Cue.Evidence;
+        public void Set(AudioSource a, Cue c, float v, bool flat, float reach)
+        {
+            s = a; cue = c; vol = v; range = reach;
+            if (flat) s.bypassReverbZones = true;   // menus and stingers aren't in the room with you
+            else { lp = gameObject.AddComponent<AudioLowPassFilter>(); Soundscape.Shape(transform.position, range, Important, out float cut, out shade); lp.cutoffFrequency = cut; s.reverbZoneMix = Soundscape.Send(transform.position); }
+            s.volume = v * shade * Mix.Gain(c); if (c == Cue.Evidence || c == Cue.GhostSteps) Mix.Heard(c, v);
+        }
+        void Update()
+        {
+            s.volume = vol * shade * Mix.Gain(cue); if (cue == Cue.Evidence && s.isPlaying) Mix.Heard(cue, vol);
+            if (lp && (t += Time.deltaTime) > .15f) { t = 0; Soundscape.Shape(transform.position, range, Important, out float cut, out float g); lp.cutoffFrequency = Mathf.Lerp(lp.cutoffFrequency, cut, .6f); shade = Mathf.Lerp(shade, g, .6f); }
+        }
     }
 }

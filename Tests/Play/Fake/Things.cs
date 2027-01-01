@@ -82,6 +82,7 @@ namespace UnityEngine
         }
         static MeshCollider Floor() { if (Sim.Cur.Ground == null || !Sim.Cur.Ground) { var g = new GameObject("floor"); g.layer = 8; Sim.Cur.Ground = g.AddComponent<MeshCollider>(); } return (MeshCollider)Sim.Cur.Ground; }
         public static bool Linecast(Vector3 a, Vector3 b, int mask = 0, QueryTriggerInteraction q = 0) { var d = b - a; float m = d.magnitude; return m > 1e-5f && Raycast(a, d, out _, m, mask, q); }
+        public static bool Linecast(Vector3 a, Vector3 b, out RaycastHit hit, int mask = 0, QueryTriggerInteraction q = 0) { var d = b - a; float m = d.magnitude; hit = default; return m > 1e-5f && Raycast(a, d, out hit, m, mask, q); }
     }
 
     public enum LightType { Spot, Directional, Point } public enum LightShadows { None, Hard, Soft }
@@ -124,11 +125,11 @@ namespace UnityEngine
     public enum AudioRolloffMode { Logarithmic, Linear }
     public class AudioSource : Behaviour
     {
-        public AudioClip clip; public float volume = 1, pitch = 1, spatialBlend, minDistance, maxDistance, dopplerLevel; public int priority; public bool loop, playOnAwake, isPlaying; public int timeSamples; public AudioRolloffMode rolloffMode; public bool ignoreListenerPause;
+        public AudioClip clip; public float volume = 1, pitch = 1, spatialBlend, minDistance, maxDistance, dopplerLevel; public int priority; public bool loop, playOnAwake, isPlaying; public int timeSamples; public AudioRolloffMode rolloffMode; public bool ignoreListenerPause, bypassReverbZones; public float reverbZoneMix = 1;
         public void PlayOneShot(AudioClip c, float v) { Alive(); } public void Play() { Alive(); isPlaying = true; } public void Stop() { Alive(); isPlaying = false; }
     }
     public class AudioLowPassFilter : Behaviour { public float cutoffFrequency; }
-    public enum AudioReverbPreset { Off, Generic, PaddedCell, Room, Bathroom, Livingroom, Stoneroom } public class AudioReverbZone : Behaviour { public float minDistance, maxDistance; public AudioReverbPreset reverbPreset; }
+    public enum AudioReverbPreset { Off, Generic, PaddedCell, Room, Bathroom, Livingroom, Stoneroom, User = 27 } public class AudioReverbZone : Behaviour { public float minDistance, maxDistance, decayTime, decayHFRatio, reflectionsDelay, reverbDelay, HFReference, LFReference, diffusion, density; public int room, roomHF, roomLF, reflections, reverb; public AudioReverbPreset reverbPreset; }
     public static class AudioSettings { public static int outputSampleRate => 48000; public delegate void AudioConfigurationChangeHandler(bool deviceWasChanged); public static event AudioConfigurationChangeHandler OnAudioConfigurationChanged; }
 
     public class TextMesh : Component

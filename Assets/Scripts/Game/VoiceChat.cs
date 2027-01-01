@@ -124,11 +124,11 @@ namespace Phasmo
     public class Speaker : MonoBehaviour
     {
         readonly JitterBuffer near = new JitterBuffer(), far = new JitterBuffer(); float[] thin = new float[VoiceCodec.Frame];
-        AudioSource room, radio; VoiceFeed feed; int beat; float beatAt = -9; AudioLowPassFilter wall; float last, lp, hp, wallT; System.Random rng = new System.Random(); public bool Active => Time.time - last < .3f;
+        AudioSource room, radio; VoiceFeed feed; VoiceReverb echo; int beat; float beatAt = -9; AudioLowPassFilter wall; float last, lp, hp, wallT; System.Random rng = new System.Random(); public bool Active => Time.time - last < .3f;
         public static void Rebuild() { if (ones) Destroy(ones); ones = null; }
         public static Speaker Create(int id, bool mirror = false)
         {
-            var g = new GameObject("voice " + id); var s = g.AddComponent<Speaker>(); var a = new GameObject("room"); a.transform.SetParent(g.transform, false); s.room = Src(a, s.near, 1); s.room.rolloffMode = AudioRolloffMode.Linear; s.room.minDistance = 1; s.room.maxDistance = 15; s.feed = a.GetComponent<VoiceFeed>(); s.wall = a.AddComponent<AudioLowPassFilter>(); var b = new GameObject("walkie"); b.transform.SetParent(g.transform, false); s.radio = Src(b, s.far, 0); s.radio.volume = .75f; s.room.ignoreListenerPause = mirror; return s;   // the mic test plays while a solo game is paused
+            var g = new GameObject("voice " + id); var s = g.AddComponent<Speaker>(); var a = new GameObject("room"); a.transform.SetParent(g.transform, false); s.room = Src(a, s.near, 1); s.room.rolloffMode = AudioRolloffMode.Linear; s.room.minDistance = 1; s.room.maxDistance = 15; s.feed = a.GetComponent<VoiceFeed>(); s.wall = a.AddComponent<AudioLowPassFilter>(); s.echo = new VoiceReverb(AudioSettings.outputSampleRate); s.feed.Echo = s.echo; var b = new GameObject("walkie"); b.transform.SetParent(g.transform, false); s.radio = Src(b, s.far, 0); s.radio.volume = .75f; s.room.ignoreListenerPause = mirror; return s;   // the mic test plays while a solo game is paused
         }
         // A streamed clip makes Unity read half a second ahead. Instead each source loops a clip of ones, and VoiceFeed
         // multiplies the voice in at the last moment: the engine still does distance and direction, delay stays short.
@@ -136,7 +136,7 @@ namespace Phasmo
         static AudioSource Src(GameObject g, JitterBuffer p, float blend)
         {
             int rate = AudioSettings.outputSampleRate; if (!ones) { ones = AudioClip.Create("voice carrier", rate, 1, rate, false); var d = new float[rate]; for (int i = 0; i < d.Length; i++) d[i] = 1; ones.SetData(d, 0); }
-            var a = g.AddComponent<AudioSource>(); a.playOnAwake = false; a.clip = ones; a.loop = true; a.spatialBlend = blend; a.dopplerLevel = 0; a.priority = 0;
+            var a = g.AddComponent<AudioSource>(); a.playOnAwake = false; a.clip = ones; a.loop = true; a.spatialBlend = blend; a.dopplerLevel = 0; a.priority = 0; a.bypassReverbZones = true;   // a voice gets its echo from VoiceReverb
             g.AddComponent<VoiceFeed>().Set(p, rate); a.Play(); return a;          // the filter must be on before anything sounds, and before the wall's low-pass
         }
         public void Forget() { near.Reset(); far.Reset(); last = -9; }
@@ -154,14 +154,22 @@ namespace Phasmo
             float mess = .02f; var m = Match.I; if (m != null && m.Ghost && Player.I) { float d = Mathf.Min(Vector3.Distance(m.Ghost.transform.position, pos), Vector3.Distance(m.Ghost.transform.position, Player.I.transform.position)); mess += Mathf.Clamp01(1 - d / 8) * (m.Hunting ? 1 : .35f); } bool cut = rng.NextDouble() < mess * .55f;
             if (thin.Length != pcm.Length) thin = new float[pcm.Length]; for (int i = 0; i < pcm.Length; i++) { float v = pcm[i]; lp += (v - lp) * .62f; hp += (lp - hp) * .16f; float x = (lp - hp) * 3.2f; x = Mathf.Round(Mathf.Clamp(x, -1, 1) * 24) / 24 * (cut ? .1f : 1); thin[i] = Mathf.Clamp(x + ((float)rng.NextDouble() - .5f) * (mess * .8f + .015f), -1, 1) * .8f; } far.Push(seq, thin);
         }
-        void Update() { if ((wallT -= Time.deltaTime) > 0) return; wallT = .12f; wall.cutoffFrequency = Mathf.Lerp(wall.cutoffFrequency, room.spatialBlend < .5f ? 22000 : Art.Muffle(transform.position), .6f); }
+        void Update()
+        {
+            if ((wallT -= Time.deltaTime) > 0) return; wallT = .12f; bool near = room.spatialBlend >= .5f;
+            wall.cutoffFrequency = Mathf.Lerp(wall.cutoffFrequency, near ? Art.Muffle(transform.position, 12, true) : 22000, .6f);
+            // The echo is of the room they are standing in. Nobody echoes from beyond the grave or on the walkie.
+            if (!near) { echo.Set(0, .5f); return; }
+            var tone = Soundscape.ToneAt(transform.position); echo.Set(tone.Wet * (Camera.main && Soundscape.Together(Camera.main.transform.position, transform.position) ? 1 : .7f), tone.Decay);
+        }
     }
 
     /// <summary>Audio-thread end of a Speaker.</summary>
     public class VoiceFeed : MonoBehaviour
     {
-        VoiceTap tap; int rate; public VoiceTap Tap => tap;
+        VoiceTap tap; int rate; public VoiceTap Tap => tap; /// <summary>The room round the voice, if it is heard in one.</summary>
+        public VoiceReverb Echo;
         public void Set(JitterBuffer from, int outRate) { rate = outRate; tap = new VoiceTap(from); }
-        void OnAudioFilterRead(float[] data, int channels) { if (tap != null) tap.Apply(data, channels, rate); else Array.Clear(data, 0, data.Length); }
+        void OnAudioFilterRead(float[] data, int channels) { if (tap != null) tap.Apply(data, channels, rate); else Array.Clear(data, 0, data.Length); Echo?.Process(data, channels); }
     }
 }
