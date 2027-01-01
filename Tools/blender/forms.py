@@ -333,63 +333,195 @@ def cutlery(p, mat, q, out, kind, L=.11):
             p.quad(mat, mid, ring[i], ring[i + 1], mid); p.quad(mat, mid - v * .0012, ring[i + 1] - v * .0012, ring[i] - v * .0012, mid - v * .0012)
         p.tube(mat, [tuple(x) for x in ring], .0013, 5)
 
+def sack_head(o, J, eyes, mouth):
+    """A flour sack pulled over the head and roped at the neck: its own loose shape with gathered folds and two sewn
+    corners, never closer to the skin than a finger, with the eyes and mouth torn out of it."""
+    h = at(J, "head"); axis_y = .030; sf = surface(o); cols, rows = 168, 126
+    Z = np.array((-.100, -.058, -.030, .020, .075, .140, .190, .215, .238))
+    RX = np.array((.112, .064, .080, .100, .104, .106, .100, .100, .106))
+    RY = np.array((.112, .068, .098, .116, .120, .118, .100, .062, .004))
+    zs = np.linspace(Z[0], Z[-1], rows + 1); ang = np.linspace(0, 2 * math.pi, cols, endpoint=False)
+    def skin(a, z):
+        d = Vector((math.sin(a), math.cos(a), 0)); o_ = Vector(h.tolist()) + Vector((0, axis_y, float(z))); p = o_.copy(); best = 0.0
+        for _ in range(6):
+            q = sf.ray_cast(p, d, .17 - (p - o_).length)[0]
+            if q is None: break
+            best = (q - o_).length; p = q + d * .0008
+        return best
+    least = np.array([[skin(a, z) for a in ang] for z in zs])
+    R = np.empty((rows + 1, cols))
+    for j, z in enumerate(zs):
+        rx = np.interp(z, Z, RX); ry = np.interp(z, Z, RY)
+        gather = math.exp(-((z + .056) / .034) ** 2); slack = smooth(-.03, .05, z) * smooth(.22, .17, z)
+        fold = 1 + gather * .13 * np.sin(ang * 17 + 2.0 * np.sin(ang * 3)) + .045 * slack * np.sin(ang * 7 + z * 38 + 1.7 * np.sin(ang * 2 + 1)) + .030 * np.sin(ang * 13 - z * 70) * slack
+        R[j] = 1 / np.sqrt((np.sin(ang) / rx) ** 2 + (np.cos(ang) / max(ry, .004)) ** 2) * fold
+    R = np.maximum(R, least + .006)
+    for _ in range(10): R[1:-1] = (R[:-2] + R[2:] + 2 * R[1:-1] + np.roll(R[1:-1], 1, 1) + np.roll(R[1:-1], -1, 1)) / 6
+    R = np.maximum(R, least + .004)
+    P = np.empty((rows + 1, cols, 3))
+    for j, z in enumerate(zs):
+        X = np.sin(ang) * R[j]; Y = axis_y + np.cos(ang) * R[j]; Zz = np.full(cols, z)
+        ear = smooth(.17, .238, z) * np.abs(np.sin(ang)) ** 7; X = X * (1 + .24 * ear); Zz = Zz + np.where(np.sin(ang) > 0, .020, -.012) * ear - .020 * smooth(.19, .238, z) * (1 - np.abs(np.sin(ang)))
+        P[j] = np.stack([X, Y, Zz], -1)
+    P += ((noise3(P, 34, 915) - .5) * .010 + (noise3(P, 90, 916) - .5) * .004)[..., None] * np.stack([np.sin(ang), np.cos(ang), 0 * ang], -1)[None]
+    P[0, :, 2] += (noise3(P[0], 60, 917) - .5) * .05                      # the raw edge round the shoulders
+    front = lambda y: y > axis_y + .04
+    def field(x, z, y, Pn):
+        """Below 1 is torn away: two eyes and a wide mouth."""
+        out = np.full(np.shape(x), 9.0)
+        for i, e in enumerate(eyes):
+            d = ((x - e[0] * 1.08) / (.021 + .004 * i)) ** 2 + ((z - e[2] + .003 * i) / (.0165 - .002 * i)) ** 2 + .9 * (noise3(Pn, 150, 905 + i) - .5)
+            out = np.minimum(out, d)
+        d = np.abs(z - mouth[2] - 5.0 * x * x - .007 * (noise3(Pn, 110, 907) - .5)) / (.0135 * np.maximum(.25, 1 - (x / .054) ** 2) ** .5)
+        out = np.minimum(out, np.maximum(d, (x / .052) ** 2))
+        return np.where(front(y), out, 9.0)
+    F = field(P[..., 0], P[..., 2], P[..., 1], P)
+    keep = [[field(*[(P[j, i] + P[j + 1, (i + 1) % cols])[k] / 2 for k in (0, 2, 1)], (P[j, i] + P[j + 1, (i + 1) % cols]) / 2) >= 1 for i in range(cols)] for j in range(rows)]
+    n = 1024; m = n / 1.0
+    U, Vt = np.meshgrid((np.arange(n) + .5) / n * cols, (1 - (np.arange(n) + .5) / n) * rows)
+    i0 = np.floor(U).astype(int) % cols; j0 = np.clip(np.floor(Vt).astype(int), 0, rows - 1); fu = (U - np.floor(U))[..., None]; fv = np.clip(Vt - j0, 0, 1)[..., None]
+    Q = (P[j0, i0] * (1 - fu) + P[j0, (i0 + 1) % cols] * fu) * (1 - fv) + (P[j0 + 1, i0] * (1 - fu) + P[j0 + 1, (i0 + 1) % cols] * fu) * fv
+    d = field(Q[..., 0], Q[..., 2], Q[..., 1], Q)
+    u = U / cols * .70; v = Q[..., 2]; w = (noise3(Q, 260, 921) - .5) * .9
+    warp = np.sin(2 * math.pi * (u / .0052 + w)); weft = np.sin(2 * math.pi * (v / .0052 + (noise3(Q, 230, 922) - .5) * .9))
+    weave = np.where((np.floor(u / .0052 + w) + np.floor(v / .0052)) % 2 > 0, np.abs(warp), np.abs(weft))
+    slub = noise3(Q * V(1, 1, 7), 120, 923) * .5 + noise3(Q * V(7, 7, 1), 120, 924) * .5
+    col = np.array((.46, .375, .245)) * (.50 + .50 * weave + .50 * (slub - .5))[..., None]
+    mix = lambda c, k: col + (np.array(c) - col) * np.clip(k, 0, 1)[..., None]
+    col = col * (1 - .55 * smooth(.48, .72, fbm3(Q, 17, 925)))[..., None]                       # old wet, dried in rings
+    col = mix((.10, .045, .025), smooth(.56, .70, fbm3(Q, 24, 926)) * .8)
+    col = mix((.025, .012, .008), smooth(3.6, 1.0, d + 1.8 * (fbm3(Q, 70, 927) - .5)) * .93)     # black round what was torn
+    drip = smooth(.52, .66, noise3(Q * V(1, 1, .09), 85, 928)) * smooth(mouth[2] + .004, mouth[2] - .02, Q[..., 2]) * smooth(mouth[2] - .11, mouth[2] - .03, Q[..., 2]) * smooth(.06, .03, np.abs(Q[..., 0])) * front(Q[..., 1])
+    col = mix((.07, .012, .008), drip * .85)
+    col = col * (1 - .5 * smooth(-.035, -.075, Q[..., 2]) * noise3(Q, 45, 929))[..., None]
+    height = weave * 1.0 + slub * .6
+    gx = ndi.sobel(height, 1) * .16; gy = ndi.sobel(height, 0) * .16
+    tex("true_hurler_sack", col, np.dstack([.5 - gx, .5 + gy, np.ones((n, n))])); MATS["true_hurler_sack"].update(smooth=.05, two=1); ADD["true_hurler_sack"].update(smooth=.05, two=1)
+    bm = bmesh.new(); uv = bm.loops.layers.uv.new("UVMap"); V_ = [[bm.verts.new(tuple(h + P[j, i])) for i in range(cols)] for j in range(rows + 1)]
+    edge = set()
+    for j in range(rows):
+        for i in range(cols):
+            if not keep[j][i]:
+                edge.update([(j, i), (j, (i + 1) % cols), (j + 1, i), (j + 1, (i + 1) % cols)]); continue
+            f = bm.faces.new((V_[j][i], V_[j][(i + 1) % cols], V_[j + 1][(i + 1) % cols], V_[j + 1][i])[::-1]); f.smooth = True
+            for l in f.loops:
+                jj = j if l.vert in (V_[j][i], V_[j][(i + 1) % cols]) else j + 1; ii = i if l.vert in (V_[j][i], V_[j + 1][i]) else i + 1
+                l[uv].uv = (ii / cols, jj / rows)
+    for j, i in edge:   # draw the torn edge in to the line of the tear, so it is ragged and not stepped
+        v = V_[j][i]
+        if not v.link_faces: continue
+        c = np.array(v.co) - h
+        for _ in range(4):
+            e = .0015; Pn = c[None]
+            f0 = field(c[None, 0], c[None, 2], c[None, 1], Pn)[0]; fx = field(c[None, 0] + e, c[None, 2], c[None, 1], Pn + V(e, 0, 0))[0]; fz = field(c[None, 0], c[None, 2] + e, c[None, 1], Pn + V(0, 0, e))[0]
+            g = V((fx - f0) / e, 0, (fz - f0) / e); gg = g @ g
+            if gg < 1e-6 or f0 > 2.5: break
+            c = c + np.clip((1.05 - f0) * g / gg, -.003, .003)
+        v.co = tuple(h + c)
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    me = bpy.data.meshes.new("sack"); bm.to_mesh(me); bm.free(); q = bpy.data.objects.new("sack", me); bpy.context.collection.objects.link(q)
+    me.materials.append(material("true_hurler_sack"))
+    blend_weights(q, lambda v: (lambda t: {"head": 1 - t, "Neck": .4 * t, "Spine2": .6 * t})(float(np.clip((h[2] - .035 - v[2]) / .05, 0, 1))))
+    def ring(z, k=1.0): return [tuple(h + P[int(np.argmin(np.abs(zs - z))), i] * V(k, 1, 1) + V(math.sin(a) * .006, math.cos(a) * .006, 0)) for i, a in list(enumerate(ang))[::4]]
+    return q, ring
+
+def plate(p, q, out, up, R, seed):
+    """Half a dinner plate driven edge first into something: white china, a blue line round the rim, a broken edge."""
+    r = random.Random(seed); out = V(*out) / np.linalg.norm(out); side = np.cross(out, up); side /= max(np.linalg.norm(side), 1e-6); n = np.cross(side, out)
+    c = V(*q) + out * R * .45
+    def pt(a, k): return c + (out * math.cos(a) + side * math.sin(a)) * R * k + n * (.012 * k * k)
+    A = np.linspace(-1.9, 1.9, 22); jag = [r.uniform(.0, .16) for _ in range(23)]
+    for i in range(21):
+        a0, a1 = A[i], A[i + 1]
+        for k0, k1, mat in ((0, .66, "true_china"), (.66, .80, "true_china"), (.80, .88, "true_blue"), (.88, 1.0, "true_china")):
+            for off, flip in ((n * .002, False), (-n * .002, True)):
+                quad = [pt(a0, k0) + off, pt(a0, k1) + off, pt(a1, k1) + off, pt(a1, k0) + off]; p.quad(mat, *(quad[::-1] if flip else quad))
+        p.quad("true_china", pt(a0, 1) + n * .002, pt(a0, 1) - n * .002, pt(a1, 1) - n * .002, pt(a1, 1) + n * .002)
+    for end in (A[0], A[-1]):   # where it snapped
+        mid = c - out * R * (.25 + jag[int(end > 0)])
+        for off in (n * .002, -n * .002): p.quad("true_china", c + off, pt(end, 1) + off, mid + off, c + off)
+    for off, k in ((n * .002, 1), (-n * .002, -1)):
+        tri = [pt(A[0], 1) + off, c + off, pt(A[-1], 1) + off, c - out * R * .3 + off]; p.quad("true_china", *(tri[::k]))
+
+def knife(p, q, out, up, L=.16):
+    """A kitchen knife, in to half its blade: the handle stands out."""
+    out = V(*out) / np.linalg.norm(out); side = np.cross(out, up); side /= max(np.linalg.norm(side), 1e-6); n = np.cross(side, out)
+    a = V(*q) - out * .01; b = a + out * L * .45; c = b + out * L * .55
+    for off in (n * .0012, -n * .0012):
+        quad = [a - side * .010 + off, b - side * .014 + off, b + side * .014 + off, a + side * .002 + off]; p.quad("true_tin", *(quad if off @ n > 0 else quad[::-1]))
+    p.tube("true_tin", [tuple(b - out * .004), tuple(b + out * .008)], .016, 8)
+    p.tube("true_wood", [tuple(b + out * .006), tuple((b + c) / 2), tuple(c)], .012, 10, .0135)
+    for k in (.35, .7): p.ball("true_tin", tuple(b + (c - b) * k + n * .0115), .0032, n=8)
+
 def hurler():
     fingers = {f"{q} Finger{f}{e}": (1.35 if f != "0" else 1.15, 1.0) for q in "LR" for f in "01234" for e in ("", "1", "2")}
     o, J, src = load("Sports_Male_01", {**THIN, "Neck": (1.05, .95), **both("Clavicle", (1.12, 1)), **both("UpperArm", (1.28, .9)), **both("Forearm", (1.40, .95)), "handL": (1.30, 1.15), "handR": (1.30, 1.15), "Spine1": (1.02, .86), "Spine2": (1.04, .98), **fingers}, cut=("opacity",))
     sculpt(o, J, gaunt(.8, .8))
+    eyes = [head(J, "REye"), head(J, "LEye")]; mouth = (head(J, "MUpperLip") + head(J, "MBottomLip")) / 2
     H = Paint(o, J, src, "head", ["head"]); H.dead((.80, .78, .74), 901, warm=.1, vein=.5)
-    for side in ("REye", "LEye"): H.mix((.006, .004, .004), np.clip(H.blob(head(J, side), (.030, .05, .024)) * 2, 0, 1) * (1 - H.eyeball()))
-    H.mix((.008, .004, .004), np.clip(H.blob((head(J, "MUpperLip") + head(J, "MBottomLip")) / 2, (.036, .05, .022)) * 2, 0, 1) * (1 - H.eyeball())); H.eyes("pale"); H.save("true_hurler_head", mask=True)
-    B = Paint(o, J, src, "body", ["body"], hands=HANDS); B.dead((.76, .74, .70), 902, warm=.12, vein=1.1)
-    B.mul((.55, .40, .55), smooth(.6, .72, B.noise(12, 903)) * .8); B.mix((.09, .07, .05), np.clip(smooth(.5, .75, B.noise(20, 904)) * .6 + B.w["hands"] * .35, 0, 1)); B.save("true_hurler_body", smooth_=.3)
-    grain("true_hurler_sack", (.40, .31, .19), 71, kind="burlap", meters=.22, var=.6); grain("true_hurler_rag", (.10, .085, .07), 72, kind="cloth")
-    flat("true_rope", (.30, .24, .14), .15); flat("true_china", (.78, .77, .70), .86); flat("true_tin", (.42, .41, .38), .66, .92); flat("true_blue", (.07, .11, .30), .85)
+    inside = smooth(-.03, .0, H.Q[..., 2]) * (1 - H.eyeball()); H.mix((.006, .004, .004), inside * .985)   # under the sack there is only dark
+    H.eyes("pale"); H.save("true_hurler_head", mask=True)
+    B = Paint(o, J, src, "body", ["body"], hands=HANDS); B.dead((.76, .74, .70), 902, warm=.1, vein=1.1, mottle=.45)
+    B.mix((.09, .07, .05), np.clip(smooth(.5, .75, B.noise(20, 904)) * .5 + B.w["hands"] * .45, 0, 1)); B.save("true_hurler_body", smooth_=.24)
+    grain("true_hurler_rag", (.085, .072, .06), 72, kind="cloth"); grain("true_wood", (.17, .095, .045), 78, kind="linen", meters=.08, two=False, smooth_=.35)
+    flat("true_rope", (.30, .24, .14), .15); flat("true_twine", (.035, .025, .018), .1); flat("true_china", (.72, .70, .62), .8); flat("true_tin", (.38, .37, .34), .6, .9); flat("true_blue", (.05, .09, .28), .8)
     dress(o, {"head": "true_hurler_head", "body": "true_hurler_body"})
-    h = at(J, "head"); eyes = [head(J, "REye"), head(J, "LEye")]; mouth = (head(J, "MUpperLip") + head(J, "MBottomLip")) / 2
-    def sack_keep(P, W):
-        Q = P - h; k = (W(*FACE) > .45) | ((W("Neck") > .3) & (Q[:, 2] > -.075))
-        for i, e in enumerate(eyes):   # two holes torn with fingers, not cut
-            d = ((Q[:, 0] - e[0]) / (.021 + .004 * i)) ** 2 + ((Q[:, 2] - e[2] + .004 * i) / (.017 - .002 * i)) ** 2; k &= ~((d < 1 + .6 * (noise3(Q, 160, 905 + i) - .5)) & (Q[:, 1] > .05))
-        slit = np.abs(Q[:, 2] - mouth[2] - 3.5 * Q[:, 0] ** 2 - .006 * (noise3(Q, 120, 907) - .5)) < .0075 + .008 * (noise3(Q, 90, 908) > .6); k &= ~(slit & (np.abs(Q[:, 0]) < .043) & (Q[:, 1] > .06))
-        return k
-    sack = shell(o, J, sack_keep, "true_hurler_sack", gap=.011, wrinkle=.0055, seed=73, name="sack")
-    P = verts(sack); Q = P - h
-    for x in (-1, 1):   # the corners of the sack stand up
-        g = np.exp(-(((Q - V(x * .070, .025, .205)) / V(.04, .05, .04)) ** 2).sum(1)); P = P + g[:, None] * V(x * .035, -.004, .045)
-    # a sack hangs loose: over the face it is drawn part of the way out to its own shape, and creases where it falls
-    c = h + V(0, .028, .085); d = P - c; rad = np.maximum(np.linalg.norm(d, axis=1), 1e-6); n_ = d / rad[:, None]; full = 1 / np.sqrt(((n_ / V(.100, .122, .140)) ** 2).sum(1))
-    loose = np.maximum(rad, rad + (full - rad) * .8) + (noise3(P, 38, 915) - .5) * .016 + (noise3(P * V(2.6, 2.6, .5), 40, 916) - .5) * .010
-    drop = smooth(h[2] - .02, h[2] + .035, P[:, 2]); P = c + n_ * (rad + (loose - rad) * drop)[:, None]
-    put(sack, P); rigid(sack, "head")
-    neck = at(J, "Neck"); nz = h[2] - .055; sf = surface(o)
-    p = Part("rope")
-    for k, off in enumerate((0, .011)):
-        p.tube("true_rope", [tuple(hit(sf, (neck[0], neck[1] + .012, nz - off), (math.cos(a), math.sin(a), .0), .012, far=.115)) for a in np.linspace(0, 2 * math.pi, 40)], .0058, 7)
-    knot = hit(sf, (neck[0], neck[1] + .012, nz - .005), (.35, 1, 0), .018, far=.115); p.ball("true_rope", tuple(knot), .012, n=8); p.tube("true_rope", [tuple(knot), tuple(knot + V(.012, .016, -.09)), tuple(knot + V(.004, .022, -.22))], .0060, 7, .0045)
-    rope = p.obj(); blend_weights(rope, lambda q: {"Neck": 1} if q[2] > nz - .06 else {"Spine2": 1})
-    r = random.Random(906); p = Part("stuck")
-    top = h + V(0, .03, .09)
-    for i in range(9):
-        d = V(r.uniform(-1, 1), r.uniform(-.8, .5), r.uniform(.1, 1)); q = hit(surface(sack), top, d, -.002, far=.2)
-        if i % 3 == 0: cutlery(p, "true_tin", q, d, "fork" if i % 2 else "spoon", r.uniform(.05, .10))
-        else: shard(p, "true_china" if i % 4 else "true_blue", q, d, r.uniform(.028, .055), 910 + i)
+    h = at(J, "head"); sack, ring = sack_head(o, J, eyes, mouth); sb = surface(sack)
+    def onsack(x, z, lift=.0): 
+        q = sb.ray_cast(Vector((h[0] + x, h[1] + .4, h[2] + z)), Vector((0, -1, 0)), .6)[0]
+        return None if q is None else np.array(q) + V(0, lift, 0)
+    r = random.Random(906); p = Part("rope")
+    for dz, k in ((-.052, 1.05), (-.064, 1.03)):
+        loop_ = ring(dz, k); p.tube("true_rope", loop_ + loop_[:1], .0060, 7)
+    knot = V(*ring(-.058)[2]) + V(0, .004, 0); p.ball("true_rope", tuple(knot), .013, n=10)
+    for dx, L in ((.012, .22), (-.008, .16)): p.tube("true_rope", [tuple(knot), tuple(knot + V(dx, .030, -.06)), tuple(knot + V(dx * 1.6, .026, -L))], .0056, 7, .0035)
+    rope = p.obj(); blend_weights(rope, lambda q: {"Neck": 1} if q[2] > h[2] - .10 else {"Spine2": 1})
+    # the mouth: broken china for teeth, and what is left of the stitching that once held it shut
+    p = Part("mouth")
+    for k, x in enumerate(np.linspace(-.042, .042, 13)):
+        mz = mouth[2] + 5.0 * x * x; half = .0135 * max(.25, 1 - (x / .054) ** 2) ** .5
+        for s_ in (1, -1):
+            if r.random() < .16: continue
+            root = onsack(x, mz + s_ * (half + .006))
+            if root is None: continue
+            root = root + V(0, -.006, 0); tip = root + V(r.uniform(-.003, .003), r.uniform(0, .003), -s_ * (half + .006) * r.uniform(.75, 1.45))
+            cone(p, "true_china", root, tip, r.uniform(.0030, .0048), 5)
+    for x in (-.030, -.004, .027):
+        mz = mouth[2] + 5.0 * x * x; a_, b_ = onsack(x - .006, mz + .021, .003), onsack(x + .006, mz - .021, .003)
+        if a_ is None or b_ is None: continue
+        mid = (a_ + b_) / 2 + V(0, .010, 0)
+        if x == -.004: p.tube("true_twine", [tuple(a_), tuple(a_ + V(.002, .012, -.014)), tuple(a_ + V(.007, .008, -.034))], .0016, 5); p.tube("true_twine", [tuple(b_), tuple(b_ + V(-.003, .008, -.018))], .0016, 5)
+        else: p.tube("true_twine", [tuple(a_), tuple(mid), tuple(b_)], .0017, 5)
+    for i in range(9):   # the seam down one side of the face
+        z = .185 - i * .024; a_, b_ = onsack(.066, z + .006, .002), onsack(.082, z - .004, .002)
+        if a_ is not None and b_ is not None: p.tube("true_twine", [tuple(a_), tuple(b_)], .0015, 5)
+    maw = rigid(p.obj(), "head")
+    sf = surface(o); p = Part("stuck")
+    plate(p, h + V(.055, .02, .195), (.5, -.05, .85), (0, 1, .1), .070, 909)
+    shard(p, "true_china", h + V(-.085, .05, .17), V(-.8, .4, .45), .055, 911); cutlery(p, "true_tin", h + V(-.05, 0, .21), (-.4, .1, .9), "fork", .085)
     stuck = rigid(p.obj(), "head")
     more = []
-    for bone, n_ in (("R UpperArm", 5), ("L UpperArm", 4), ("Spine2", 6), ("R Forearm", 3), ("L Forearm", 2)):
+    def limb(bone, nxt, t, d, far=.085):
+        a_, b_ = at(J, bone), at(J, nxt); c = a_ + (b_ - a_) * t; d = V(*d) / np.linalg.norm(d); return hit(sf, tuple(c), d, -.004, far=far), d
+    p = Part("knife"); q, d = limb("R UpperArm", "R Forearm", .10, (.55, .35, .75)); knife(p, q, d, V(0, 1, 0), .19); more.append(rigid(p.obj(), "R UpperArm"))
+    p = Part("plate"); q, d = limb("L UpperArm", "L Forearm", .18, (-.8, .25, .55)); plate(p, q, d, V(0, 1, 0), .078, 912); more.append(rigid(p.obj(), "L UpperArm"))
+    p = Part("chest"); q = hit(sf, tuple(at(J, "Spine2") + V(.06, 0, .02)), (.15, 1, .15), -.004, far=.24); knife(p, q, (.25, 1, .25), V(0, 0, 1), .15)
+    q = hit(sf, tuple(at(J, "Spine1") + V(-.07, 0, .04)), (-.3, 1, .05), -.004, far=.24); plate(p, q, (-.35, 1, .1), V(0, 0, 1), .055, 913); more.append(rigid(p.obj(), "Spine2"))
+    for bone, n_ in (("R UpperArm", 4), ("L UpperArm", 3), ("Spine2", 7), ("R Forearm", 3), ("L Forearm", 3)):
         p = Part("more")
         nxt = {"R UpperArm": "R Forearm", "L UpperArm": "L Forearm", "Spine2": "Neck", "R Forearm": "handR", "L Forearm": "handL"}[bone]; a_, b_ = at(J, bone), at(J, nxt)
         for i in range(n_):
             c = a_ + (b_ - a_) * r.uniform(.15, .85); axis = (b_ - a_) / np.linalg.norm(b_ - a_)
             d = V(r.uniform(-1, 1), r.uniform(-1, 1), r.uniform(-.2, 1)); d = d - axis * (d @ axis) if bone != "Spine2" else V(r.uniform(-1, 1), r.choice((-1, 1)) * r.uniform(.4, 1), r.uniform(0, .8))
             d = d / max(np.linalg.norm(d), 1e-6); q = hit(sf, tuple(c), d, -.002, far=.2 if bone == "Spine2" else .085)
-            if i % 2: cutlery(p, "true_tin", q, d, "fork" if r.random() < .6 else "spoon", r.uniform(.05, .10))
-            else: shard(p, "true_china" if i % 3 else "true_blue", q, d, r.uniform(.03, .06), 930 + i + n_ * 11)
+            if i % 2: cutlery(p, "true_tin", q, d, "fork", r.uniform(.06, .11))
+            else: shard(p, "true_china" if i % 4 else "true_blue", q, d, r.uniform(.035, .065), 930 + i + n_ * 11)
         more.append(rigid(p.obj(), bone))
     hip = at(J, "hips")[2]
     trousers = shell(o, J, lambda P, W: (W("hips", *LEGS, "Spine") > .6) & (P[:, 2] < hip + .08) & (P[:, 2] > at(J, "L Foot")[2] + .07), "true_hurler_rag", gap=.009, wrinkle=.012, tear=.08, seed=74, name="trousers", ragged=.26)
-    grain("true_hurler_shirt", (.44, .39, .30), 75, kind="linen", var=.5)
-    shirt = shell(o, J, lambda P, W: (W("Spine", "Spine1", "Spine2", "hips", "R Clavicle", "L Clavicle", "R UpperArm", "L UpperArm") > .55) & (P[:, 2] > hip - .02), "true_hurler_shirt", gap=.008, wrinkle=.009, tear=.09, seed=76, name="shirt", ragged=.3)
-    finish("true_hurler", o, J, [trousers, shirt, sack, rope, stuck, *more])
+    grain("true_hurler_shirt", (.235, .215, .185), 75, kind="linen", var=.4)
+    shirt = shell(o, J, lambda P, W: (W("Spine", "Spine1", "Spine2", "hips", "R Clavicle", "L Clavicle", "R UpperArm", "L UpperArm") > .55) & (P[:, 2] > hip - .02), "true_hurler_shirt", gap=.012, wrinkle=.011, tear=.04, seed=76, name="shirt", ragged=.22)
+    finish("true_hurler", o, J, [trousers, shirt, sack, rope, maw, stuck, *more])
 
 # ------------------------------------------------------------------ Magpie (poltergeist): everything that shines comes home with it
 def feather_tex(name):
