@@ -30,6 +30,9 @@ namespace Phasmo.Core
         public static bool Roofed(float x, float z) =>
             x > -.6f && x < 14.6f && z > -1 && z < 12 || x > 3 && x < 11 && z > -2.95f && z <= -1 || x > -20 && x < -11 && z > -3 && z < 10;
 
+        /// <summary>The same for a map that says where its own roofs are.</summary>
+        public static bool Roofed(House h, float x, float z) => h.roofs == null || h.roofs.Length == 0 ? Roofed(x, z) : h.Roof(x, z);
+
         // ---------- the difficulty ----------
         public static Difficulty Terms(int index) => Difficulty.Presets[Math.Clamp(index, 0, Difficulty.Presets.Count - 1)];
         public static int Index(Difficulty d)
@@ -53,8 +56,11 @@ namespace Phasmo.Core
             (.4f, .925f, 7.3f), (6.25f, .805f, 5.35f), (9.05f, .46f, 10.6f), (.4f, .91f, 1.4f)
         };
         public static IReadOnlyList<Keepsake> Spots => spots.Select(s => new Keepsake { X = s.x, Y = s.y, Z = s.z }).ToList();
-        public static Keepsake[] Keepsakes(int seed)
+        public static Keepsake[] Keepsakes(int seed) => Keepsakes(seed, null);
+        /// <summary>The same two, set down on this map's own shelves when it lists any.</summary>
+        public static Keepsake[] Keepsakes(int seed, House map)
         {
+            var spots = map?.keeps != null && map.keeps.Length > 0 ? map.keeps.Select(k => (x: k.x, y: k.y, z: k.z)).ToArray() : JobSetup.spots;
             var rng = new Random(unchecked(seed * 13 + 0xC0FE));
             var items = Enumerable.Range(0, Enum.GetValues(typeof(CursedItem)).Length).OrderBy(_ => rng.Next()).ToList();
             var places = Enumerable.Range(0, spots.Length).OrderBy(_ => rng.Next()).ToList();

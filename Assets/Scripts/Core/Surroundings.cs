@@ -13,7 +13,8 @@ namespace Phasmo.Core
         public static Surface At(House h, float x, float z)
         {
             var r = h.RoomAt(x, z);
-            if (r != null) return r.floor == "tile_floor" ? Surface.Tile : r.floor == "concrete" ? Surface.Concrete : Surface.Wood;
+            if (r != null) return r.floor.Contains("tile") ? Surface.Tile : r.floor == "concrete" ? Surface.Concrete : Surface.Wood;
+            if (h.MapGround(x, z, out var laid)) return laid;
             // The porch deck and its steps, the barn floor, the road and the path up from it (same shapes Blender built).
             if (x >= 3.3f && x < 10.3f && z >= -2.58f && z < 0 || x >= 6.2f && x < 7.8f && z >= -3.52f && z < -2.58f) return Surface.Porch;
             if (x > -20 && x < -11 && z > -3 && z < 10) return Surface.Dirt;
@@ -85,12 +86,13 @@ namespace Phasmo.Core
             new Stir(18.4f, 1.2f, -2.3f, 57, 171, .3f, 7, 11, "amb_chain0", "amb_rattle1"),                   // well
         };
 
-        readonly Random rng; readonly float[] due; float gap;
+        readonly Random rng; readonly float[] due; float gap; readonly Stir[] stirs;
 
-        public Nightlife(int seed)
+        /// <summary>The farm's noises, unless a map brings its own.</summary>
+        public Nightlife(int seed, Stir[] own = null)
         {
-            rng = new Random(seed); due = new float[Stirs.Length];
-            for (int i = 0; i < due.Length; i++) due[i] = 4 + (float)rng.NextDouble() * Stirs[i].Max;
+            rng = new Random(seed); stirs = own != null && own.Length > 0 ? own : Stirs; due = new float[stirs.Length];
+            for (int i = 0; i < due.Length; i++) due[i] = 4 + (float)rng.NextDouble() * stirs[i].Max;
         }
 
         float Between(float a, float b) => a + (float)rng.NextDouble() * (b - a);
@@ -106,12 +108,12 @@ namespace Phasmo.Core
             {
                 due[i] -= dt;
                 if (due[i] > 0) continue;
-                var c = Stirs[i]; float dx = c.X - x, dz = c.Z - z;
+                var c = stirs[i]; float dx = c.X - x, dz = c.Z - z;
                 if (dx * dx + dz * dz > c.Reach * c.Reach) due[i] = Between(c.Min, c.Max) * .5f;         // nobody there to hear it
                 else if (pick < 0 || due[i] < due[pick]) pick = i;
             }
             if (pick < 0 || gap > 0) return false;
-            var from = Stirs[pick]; due[pick] = Between(from.Min, from.Max); gap = Gap;
+            var from = stirs[pick]; due[pick] = Between(from.Min, from.Max); gap = Gap;
             s.From = from; s.Clip = from.Clips[rng.Next(from.Clips.Length)]; s.Pitch = Between(.9f, 1.08f);
             return true;
         }

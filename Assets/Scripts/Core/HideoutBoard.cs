@@ -12,6 +12,8 @@ namespace Phasmo.Core
         public string Client = "", Place = "", Call = "", BonusText = "";
         /// <summary>Decides the ghost and the night. Zero means pick one at random.</summary>
         public int NightSeed;
+        /// <summary>Which map the job is on, see <see cref="MapBook"/>.</summary>
+        public int Map;
         public int Difficulty = 1, BonusPay;
         public BonusRule Bonus;
         /// <summary>What each step of difficulty is worth in bonus pay.</summary>

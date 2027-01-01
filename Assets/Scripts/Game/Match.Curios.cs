@@ -22,7 +22,7 @@ namespace Phasmo
         void CurioBegin(int seed)
         {
             curses.Clear(); curios = Hosting ? new Cursed(new System.Random(seed ^ 0x0B0E)) : null;
-            foreach (var k in JobSetup.Keepsakes(seed))
+            foreach (var k in JobSetup.Keepsakes(seed, World.I.House))
             {
                 var it = new Item { Id = Items.Count, Kind = Gear.Plumb + (int)k.Item, Pos = new Vector3(k.X, k.Y, k.Z), Yaw = k.Yaw }; it.View = ItemView.Create(it); Items.Add(it);
             }

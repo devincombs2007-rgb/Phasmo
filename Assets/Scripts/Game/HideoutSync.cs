@@ -11,6 +11,8 @@ namespace Phasmo
         public HideoutCourt Court;
         /// <summary>The night the picked contract asks for. Zero means a random one.</summary>
         public int NextSeed;
+        /// <summary>The map the picked contract is on, and the one this job is running on (see MapBook).</summary>
+        public int NextMap, MapId;
         public int BoardSeed, Posting; public bool BoardHeard; float crewSendT;
 
         H3 Feet(Mate m) { var p = m.Pos - Hideout.Origin; return new H3(p.x, p.y, p.z); }

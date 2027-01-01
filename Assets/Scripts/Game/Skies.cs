@@ -34,7 +34,7 @@ namespace Phasmo
         {
             var w = World.I; var cam = Camera.main; if (m == null || w == null || !cam) return; float dt = Time.deltaTime; var eye = cam.transform.position;
             rain = Mathf.MoveTowards(rain, m.Rain, dt * .2f); wind = Mathf.MoveTowards(wind, m.Gale, dt * .2f); fog = Mathf.MoveTowards(fog, m.Fog, dt * .1f); chill = Mathf.MoveTowards(chill, Chill(m.OutdoorC), dt * .1f);
-            bool inside = w.House.RoomAt(eye.x, eye.z) != null, roofed = inside || JobSetup.Roofed(eye.x, eye.z) || InVan(w, eye);
+            bool inside = w.House.RoomAt(eye.x, eye.z) != null, roofed = inside || JobSetup.Roofed(w.House, eye.x, eye.z) || InVan(w, eye);
 
             w.Gale = wind; w.Chirp = Mathf.Clamp01(1 - rain * 1.6f - fog * .4f - chill * 2);
             float gain = Mix.Gain(Cue.Ambience); open.volume = rain * (inside ? .12f : roofed ? .32f : .62f) * gain; roof.volume = rain * (roofed ? .5f : 0) * gain;
@@ -92,7 +92,7 @@ namespace Phasmo
                         p.x = eye.x - Span + Mathf.Repeat(s.x * Span * 2 + blown - eye.x, Span * 2); p.z = eye.z - Span + Mathf.Repeat(s.z * Span * 2 + blown * .45f - eye.z, Span * 2);
                         p.y = Ground + Mathf.Repeat(s.y * h - time * fall * (.85f + s.x * .3f), h);
                         if (wobble > 0) { p.x += Mathf.Sin(time * 1.3f + s.y * 40) * wobble; p.z += Mathf.Cos(time * 1.1f + s.x * 40) * wobble; }
-                        on = !JobSetup.Roofed(p.x, p.z) && (p - eye).sqrMagnitude > .5f && !InVan(w, p);
+                        on = !JobSetup.Roofed(w.House, p.x, p.z) && (p - eye).sqrMagnitude > .5f && !InVan(w, p);
                     }
                     else if (i >= shown) break;   // already folded away
                     if (!on) { verts[v] = verts[v + 1] = verts[v + 2] = verts[v + 3] = Vector3.zero; continue; }

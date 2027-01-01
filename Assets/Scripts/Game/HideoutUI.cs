@@ -32,7 +32,7 @@ namespace Phasmo
             }
             if (want && h == null) OpenHideout();
             h = Hideout.I; if (h == null) return;
-            if (match.Hosting && h.Postings.Count > 0) match.NextSeed = h.Postings[Mathf.Clamp(match.Posting, 0, h.Postings.Count - 1)].NightSeed;
+            if (match.Hosting && h.Postings.Count > 0) { var sheet = h.Postings[Mathf.Clamp(match.Posting, 0, h.Postings.Count - 1)]; match.NextSeed = sheet.NightSeed; match.NextMap = sheet.Map; }
             h.Free = den == Den.Walk && card == null && confirm == null && keys == null && panel == Panel.None && freed != Time.frameCount;
             Cursor.lockState = den == Den.Crew || keys != null || panel != Panel.None ? CursorLockMode.None : CursorLockMode.Locked;
             drone.volume = Mathf.Min(drone.volume, .1f * Prefs.S.Ambience);
@@ -194,7 +194,8 @@ namespace Phasmo
             {
                 var p = posts[i]; float x = 170 + i * 540; bool on = i == Mathf.Clamp(match.Posting, 0, 2);
                 Ui.Box(x, 250, 510, 500, on ? Ui.Paper : Ui.Fold); if (on) Ui.Frame(x - 6, 244, 522, 512, 5, Ui.Red);
-                float y = Ui.Para(p.Client, x + 26, 272, 460, 30, Ui.Ink, Hand, false) + 8;
+                Ui.Text(MapBook.At(p.Map).Name.ToUpperInvariant(), x + 26, 262, 460, 30, Ui.Ink, null, TextAnchor.UpperLeft, false);
+                float y = Ui.Para(p.Client, x + 26, 304, 460, 30, Ui.Ink, Hand, false) + 8;
                 y = Ui.Para(p.Place, x + 26, y, 460, 24, Ui.Pencil, null, false) + 20;
                 Ui.Para("\"" + p.Call + "\"", x + 26, y, 460, 32, Ui.Ink, Hand, false);
                 Ui.Text("$" + (on ? p.PayAt(match.Crew.Difficulty) : p.BonusPay) + " extra: " + p.BonusText, x + 26, 640, 460, 24, Ui.Ink, null, TextAnchor.UpperLeft, false);

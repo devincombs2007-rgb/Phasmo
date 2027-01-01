@@ -165,7 +165,7 @@ namespace Phasmo
             var w = World.I; switch (f.K)
             {
                 case Msg.Names: { var keep = new HashSet<int>(); foreach (var line in f.S.Split('\n')) { var q = line.Split('\t'); int id = int.Parse(q[0]); keep.Add(id); if (!Mates.TryGetValue(id, out var m)) Mates[id] = m = new Mate { Id = id }; m.Name = q[1]; if (Running && id != MeId && m.Alive && m.View == null) { m.Pos = w.VanSpot; m.View = MateView.Create(m); } } foreach (var id in Mates.Keys.Where(k => !keep.Contains(k)).ToList()) { if (Mates[id].View) Destroy(Mates[id].View.gameObject); Mates.Remove(id); } break; }
-                case Msg.Start: if (!Running) { kit = JobSetup.ReadKit(f.S); StartJob(f.A, f.B); Clock = f.X; } break;
+                case Msg.Start: if (!Running) { kit = JobSetup.ReadKit(f.S); StartJob(f.A, f.B, (int)f.Y); Clock = f.X; } break;
                 case Msg.Goals: if (!Hosting && Goals != null) Goals.Unpack(f.S); break;
                 case Msg.Sky: TakeSky((WeatherKind)f.A, f.X, f.Y, f.Z, f.W); break; case Msg.Bolt: if (skies) skies.Strike(f.W); break;
                 case Msg.Recap: Story = Recap.FromText(f.S); break; case Msg.Curse: ApplyCurse(f); break;
@@ -182,12 +182,12 @@ namespace Phasmo
                 case Msg.Toast: if (f.A == -2) { if (!Hosting) { App.I.FollowToLobby(); } break; } if (f.A < 0 || f.A == MeId) Toast(f.S); break;
             }
         }
-        void StartJob(int seed, int diff)
+        void StartJob(int seed, int diff, int map)
         {
-            HideoutLeave(); Difficulty = diff; var w = World.I; var spawn = w.VanSpot; var known = Prepare(w, seed); var rules = known.Rules; Goals = new Objectives(new System.Random(seed ^ 77), Brain?.Shown, Mates.Count); Case = new CaseFile(Who, null, new System.Random(seed ^ 991)); w.Notes(Case); WeatherBegin(seed); LoreBegin(seed);
+            HideoutLeave(); Difficulty = diff; var w = World.Load(map); MapId = w.Map.Id; var spawn = w.VanSpot; var known = Prepare(w, seed); var rules = known.Rules; Goals = new Objectives(new System.Random(seed ^ 77), Brain?.Shown, Mates.Count); Case = new CaseFile(Who, null, new System.Random(seed ^ 991), MapId); w.Notes(Case); WeatherBegin(seed); LoreBegin(seed);
             Album = new PhotoBook(); motionCool.Clear(); shots.Clear(); shotAt = -9; Station = VanStation.Create(this); var kinds = GearBook.Loadout();
             for (int i = 0; i < kinds.Length; i++) { var p = Station.Stock(i, out float facing); var it = new Item { Id = i, Kind = kinds[i], Pos = p, Yaw = facing }; it.View = ItemView.Create(it); Items.Add(it); }
-            CurioBegin(seed); foreach (var m in Mates.Values) { m.Sanity = rules.StartSanity; m.Pos = spawn; if (m.Id != MeId) m.View = MateView.Create(m); } GhostView.Seed = seed; Ghost = GhostView.Create(this); Running = true; Haunting.I.Begin(seed ^ (MeId * 7919)); App.I.StartPlaying(w.Van.TransformPoint(new Vector3(-.45f + .4f * MeId, .58f, -.9f)), w.Van.eulerAngles.y); Toast(Terms.FuseStartsOn ? "Get your gear. The power's on." : "Get your gear. The power's out. The fuse box is in the utility room.");
+            CurioBegin(seed); foreach (var m in Mates.Values) { m.Sanity = rules.StartSanity; m.Pos = spawn; if (m.Id != MeId) m.View = MateView.Create(m); } GhostView.Seed = seed; Ghost = GhostView.Create(this); Running = true; Haunting.I.Begin(seed ^ (MeId * 7919)); App.I.StartPlaying(w.Van.TransformPoint(new Vector3(-.45f + .4f * MeId, .58f, -.9f)), w.Van.eulerAngles.y); Toast(Terms.FuseStartsOn ? "Get your gear. The power's on." : "Get your gear. The power's out. The fuse box is in the " + (string.IsNullOrEmpty(w.House.fuseRoom) ? "utility room" : w.House.fuseRoom) + ".");
         }
     }
 }

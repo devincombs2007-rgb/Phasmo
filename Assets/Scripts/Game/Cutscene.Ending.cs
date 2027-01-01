@@ -8,6 +8,8 @@ namespace Phasmo
     public abstract class EndingScene : Cutscene
     {
         protected const float Ground = -.4f;
+        /// <summary>The shots were laid out in front of the farm's door. This moves a point to stand the same way before this map's.</summary>
+        protected Vector3 At(float x, float y, float z) => new Vector3(x + w.FrontShift, y, z);
         protected override bool Fits(Player p) => m.Over && App.I.OnResults;
         protected override void Over(bool skipped) => App.I.EndingOver();
 
@@ -62,16 +64,16 @@ namespace Phasmo
             var rattle = new Vector3(0, (Mathf.PerlinNoise(t * 8, .3f) - .5f) * .05f * Prefs.S.Bob, 0);
             if (shot == 0)
             {
-                var at = Vector3.Lerp(new Vector3(7.6f, 1.3f, -5.4f), new Vector3(7, 1.5f, -11.3f), u * u * .6f + u * .4f);
-                LookFrom(at + rattle, new Vector3(7, 1.2f, 0), Mathf.Lerp(58, 52, u), .002f);
-                if (t > 1.2f) { var feet = new Vector3(7, 0, .3f); Stand(figure, feet, Yaw(feet, at)); door.enabled = true; door.transform.position = new Vector3(7, 2.1f, -.35f); }
+                var at = Vector3.Lerp(At(7.6f, 1.3f, -5.4f), At(7, 1.5f, -11.3f), u * u * .6f + u * .4f);
+                LookFrom(at + rattle, At(7, 1.2f, 0), Mathf.Lerp(58, 52, u), .002f);
+                if (t > 1.2f) { var feet = At(7, 0, .3f); Stand(figure, feet, Yaw(feet, at)); door.enabled = true; door.transform.position = At(7, 2.1f, -.35f); }
             }
             else
             {
-                var at = Vector3.Lerp(new Vector3(6.9f, 1.55f, -15.8f), new Vector3(6.85f, 1.7f, -20.5f), u);
-                LookFrom(at + rattle, new Vector3(7, 1.1f, -4), 54, .002f);
+                var at = Vector3.Lerp(At(6.9f, 1.55f, -15.8f), At(6.85f, 1.7f, -20.5f), u);
+                LookFrom(at + rattle, At(7, 1.1f, -4), 54, .002f);
                 // On the lane. Then, between one bump and the next, at the gate.
-                bool near = into > 1.55f; var feet = new Vector3(7, Ground, near ? -12.2f : -5.8f);
+                bool near = into > 1.55f; var feet = At(7, Ground, near ? -12.2f : -5.8f);
                 if (into < 1.45f || near) { Stand(figure, feet, 180); if (near) figure.Play("kill", .02f); door.enabled = true; door.transform.position = feet + new Vector3(.2f, 2.3f, -.7f); }
             }
         }
@@ -79,16 +81,16 @@ namespace Phasmo
         void Behind(int shot, float u, float t, float into)
         {
             // the truck, going
-            float gone = Mathf.Clamp01(t / (First + .8f)); gone = gone * gone * .5f + gone * .5f; var tail = new Vector3(7.1f, .35f, Mathf.Lerp(-6.5f, -26, gone));
+            float gone = Mathf.Clamp01(t / (First + .8f)); gone = gone * gone * .5f + gone * .5f; var tail = At(7.1f, .35f, Mathf.Lerp(-6.5f, -26, gone));
             tailLeft.enabled = tailRight.enabled = true; bulbLeft.SetActive(true); bulbRight.SetActive(true);
             tailLeft.transform.position = bulbLeft.transform.position = tail - Vector3.right * .55f; tailRight.transform.position = bulbRight.transform.position = tail + Vector3.right * .55f;
             porch.enabled = false;
-            var stood = new Vector3(6.15f, 1.55f, -1.55f);
-            if (shot == 0) { LookFrom(Vector3.Lerp(new Vector3(6.1f, 1.55f, -.9f), stood, Reel.Ease(u)), Vector3.Lerp(new Vector3(7.3f, .9f, -12), new Vector3(7.2f, .7f, -22), u), 60); return; }
+            var stood = At(6.15f, 1.55f, -1.55f);
+            if (shot == 0) { LookFrom(Vector3.Lerp(At(6.1f, 1.55f, -.9f), stood, Reel.Ease(u)), Vector3.Lerp(At(7.3f, .9f, -12), At(7.2f, .7f, -22), u), 60); return; }
             // You turn round.
-            var beside = new Vector3(6.9f, 0, -.45f); float turn = Reel.Ease(Reel.Ramp(into, .15f, 1.25f)), close = Reel.Ramp(into, 1.95f, 2.1f);
-            float a = Yaw(stood, new Vector3(7.2f, .7f, -22)), b = Yaw(stood, beside + Vector3.up * 1.4f);
-            var feet = Vector3.Lerp(beside, new Vector3(6.4f, 0, -1.15f), close);
+            var beside = At(6.9f, 0, -.45f); float turn = Reel.Ease(Reel.Ramp(into, .15f, 1.25f)), close = Reel.Ramp(into, 1.95f, 2.1f);
+            float a = Yaw(stood, At(7.2f, .7f, -22)), b = Yaw(stood, beside + Vector3.up * 1.4f);
+            var feet = Vector3.Lerp(beside, At(6.4f, 0, -1.15f), close);
             Place(stood, Quaternion.Euler(Mathf.Lerp(2, 6, turn), a + Mathf.DeltaAngle(a, b) * turn, 0), 60, .002f + close * .012f);
             Stand(figure, feet, Yaw(feet, stood)); if (into > 1.9f) figure.Play("kill", .05f);
             porch.enabled = true; porch.transform.position = Vector3.Lerp(stood, feet, .6f) + Vector3.up * .2f;
@@ -102,13 +104,14 @@ namespace Phasmo
     public sealed class WipeScene : EndingScene
     {
         const float Truck = 2.6f, Hall = 3.1f, Outside = 2.4f;
-        Puppet figure; Light lamp, glow; int hallLamp = -1; bool shut, dark;
+        Puppet figure; Light lamp, glow; int hallLamp = -1; bool shut, dark; /* how far back the building's way in runs, against the farm's hall */ float deep = 1;
 
         internal static void Begin(Match match)
         {
             var s = Begin<WipeScene>(match, Truck, Hall, Outside);
             s.figure = s.Figure(GhostView.Model); s.lamp = s.Glow(LightType.Point, new Color(1, .87f, .68f), .8f, 4); s.glow = s.Glow(LightType.Point, new Color(.75f, .84f, 1), .3f, 3);
-            for (int i = 0; i < s.w.Lights.Count; i++) if (s.w.Lights[i].Def.room == "Hallway") s.hallLamp = i;
+            var hall = string.IsNullOrEmpty(s.w.House.hallRoom) ? "Hallway" : s.w.House.hallRoom; if (s.w.House.hallCam > 0) s.deep = s.w.House.hallCam / 9.9f;
+            for (int i = 0; i < s.w.Lights.Count; i++) if (s.w.Lights[i].Def.room == hall) s.hallLamp = i;
             var fuse = new Vector3(s.w.House.fuseX, 1.5f, s.w.House.fuseZ);
             s.reel.At(0, () => s.Sound("static", Vector3.zero, .4f, 9, 1, true))
                 .At(.7f, () => Captions.Log.Add("Radio: \"...you there? Pick up.\"", "", true, 2.2f))
@@ -117,7 +120,7 @@ namespace Phasmo
                 .At(Truck + 2.05f, () => { s.Sound("breaker", Vector3.zero, .8f, 9, .85f, true); s.Sound("riser", Vector3.zero, .5f, 9, 1.3f, true); })
                 .At(Truck + 2.4f, () => Loud("scream", Vector3.zero, .9f, 9, .75f))
                 .At(Truck + Hall, () => s.FrontDoor(.95f, true))
-                .At(Truck + Hall + .9f, () => { s.shut = true; s.FrontDoor(0, false); s.Sound("slam", new Vector3(7, 1.2f, 0), 1, 30, .8f); })
+                .At(Truck + Hall + .9f, () => { s.shut = true; s.FrontDoor(0, false); s.Sound("slam", s.At(7, 1.2f, 0), 1, 30, .8f); })
                 .At(Truck + Hall + 1.35f, () => { s.dark = true; s.SetPower(false); s.Sound("breaker", fuse, 1, 40, .7f); });
         }
 
@@ -142,20 +145,20 @@ namespace Phasmo
             }
             else if (shot == 1)
             {
-                var at = Vector3.Lerp(new Vector3(7, 1.55f, 9.9f), new Vector3(7, 1.5f, 8.6f), u);
+                var at = Vector3.Lerp(At(7, 1.55f, 9.9f * deep), At(7, 1.5f, 8.6f * deep), u);
                 // Each time the lamp comes back it is closer.
                 bool off = into > 1.1f && into < 1.35f || into > 2.05f && into < 2.3f;
-                float z = into < 1.2f ? 1.4f : into < 2.15f ? 4.6f : 7.4f;
-                var feet = new Vector3(7, 0, z); LookFrom(at, new Vector3(7, into < 2.15f ? 1.3f : 1.45f, 0), 55, into > 2.3f ? .012f : 0);
+                float z = (into < 1.2f ? 1.4f : into < 2.15f ? 4.6f : 7.4f) * deep;
+                var feet = At(7, 0, z); LookFrom(at, At(7, into < 2.15f ? 1.3f : 1.45f, 0), 55, into > 2.3f ? .012f : 0);
                 if (hallLamp >= 0) w.Lights[hallLamp].On = !off;
                 if (!off) { Stand(figure, feet, 0); if (into > 2.15f) figure.Play("kill", .05f); glow.enabled = true; glow.transform.position = feet + new Vector3(.3f, 2.2f, .5f); }
                 if (into > Hall - .25f) Black = 1;
             }
             else
             {
-                LookFrom(Vector3.Lerp(new Vector3(6.6f, .9f, -8.8f), new Vector3(6.5f, 1.1f, -10.6f), Reel.Ease(u)), new Vector3(7, 1.4f, 0), 52);
-                if (!shut) Stand(figure, new Vector3(7, 0, .45f), 180);
-                lamp.enabled = !shut && !dark; lamp.transform.position = new Vector3(7, 2.1f, 1.2f);
+                LookFrom(Vector3.Lerp(At(6.6f, .9f, -8.8f), At(6.5f, 1.1f, -10.6f), Reel.Ease(u)), At(7, 1.4f, 0), 52);
+                if (!shut) Stand(figure, At(7, 0, .45f), 180);
+                lamp.enabled = !shut && !dark; lamp.transform.position = At(7, 2.1f, 1.2f);
             }
         }
     }

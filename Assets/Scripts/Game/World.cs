@@ -13,8 +13,8 @@ namespace Phasmo
     public class LightView { public LightDef Def; public Light Lamp; public Transform Switch, Lever; public float Tip, Face; public Renderer Bulb; public bool On; public float Flicker, Level, Dirty = .5f; public bool Was; public UnityEngine.Rendering.HighDefinition.HDAdditionalReflectionData Mirror; public Room Room; public float Reach; }
     public class HideView { public Furniture F; public Transform L, R; public float Open; public Swing Move; public Vector3 Inside, Out; public float Yaw; }
 
-    /// <summary>Builds the farmhouse from the same layout file Blender used.</summary>
-    public class World : MonoBehaviour
+    /// <summary>Builds the farmhouse, or another map, from the same layout file Blender used.</summary>
+    public partial class World : MonoBehaviour
     {
         public const int SolidLayer = 8, UsableLayer = 9; public const float HeadOut = 1.62f, LampPower = 4.3f;
         public static World I; public House House; public NavGrid Nav; public readonly List<DoorView> Doors = new List<DoorView>(); public readonly List<LightView> Lights = new List<LightView>(); public readonly List<HideView> Hides = new List<HideView>(); public bool Power = true; public Transform Van; public AudioSource Wind, Crickets, Room; public float Hush = 1; /* the weather sets these */ public float Gale, Chirp = 1; public Vector3 VanSpot; public Transform Rocker;
@@ -35,15 +35,16 @@ namespace Phasmo
             Solid(0, 1.29f, 1.92f, 2.4f, .05f, .55f); Solid(1.08f, .79f, .55f, .34f, .48f, 1.5f);
         }
 
-        public static World Build()
+        public static World Build(int map = 0)
         {
-            var w = I = new GameObject("World").AddComponent<World>(); w.House = JsonUtility.FromJson<House>(Resources.Load<TextAsset>("house").text); w.Nav = new NavGrid(w.House); var h = w.House; var root = w.transform;
-            foreach (var n in new[] { "shell", "outside", "farm" }) { var g = Art.Make(n, root); g.layer = SolidLayer; g.AddComponent<MeshCollider>().sharedMesh = Art.MeshOf(n); g.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.TwoSided; }
-            foreach (var n in new[] { "dressing", "grass", "corn" }) { var g = Art.Make(n, root); g.GetComponent<MeshRenderer>().shadowCastingMode = n != "dressing" ? UnityEngine.Rendering.ShadowCastingMode.Off : UnityEngine.Rendering.ShadowCastingMode.On; }
+            var info = MapBook.At(map); Forget(info);
+            var w = I = new GameObject("World").AddComponent<World>(); w.Map = info; w.House = JsonUtility.FromJson<House>(Resources.Load<TextAsset>(info.Layout).text); w.Nav = new NavGrid(w.House); var h = w.House; var root = w.transform;
+            foreach (var n in h.Farm ? new[] { "shell", "outside", "farm" } : h.shell) { var g = Art.Make(n, root); g.layer = SolidLayer; g.AddComponent<MeshCollider>().sharedMesh = Art.MeshOf(n); g.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.TwoSided; }
+            foreach (var n in h.Farm ? new[] { "dressing", "grass", "corn" } : h.scenery ?? new string[0]) { var g = Art.Make(n, root); g.GetComponent<MeshRenderer>().shadowCastingMode = !n.EndsWith("dressing") ? UnityEngine.Rendering.ShadowCastingMode.Off : UnityEngine.Rendering.ShadowCastingMode.On; }
             foreach (var f in h.furniture)
             {
                 var g = Art.Make(f.kind, root, new Vector3(f.x, 0, f.z), f.rot); g.layer = SolidLayer; if (f.kind == "rocking_chair") w.Rocker = g.transform;
-                if (f.hide) { w.AddHide(f, g); continue; } if (f.sx <= 0 || !Tall.TryGetValue(f.kind, out float tall)) continue;
+                if (f.hide) { w.AddHide(f, g); continue; } float tall = f.tall; if (f.sx <= 0 || tall <= 0 && !Tall.TryGetValue(f.kind, out tall)) continue;
                 var c = new GameObject("solid").AddComponent<BoxCollider>(); c.gameObject.layer = SolidLayer; c.transform.SetParent(root, false); c.transform.position = new Vector3(f.x, tall / 2, f.z); c.size = new Vector3(f.sx, tall, f.sz);
             }
             for (int i = 0; i < h.doors.Length; i++)
@@ -56,27 +57,27 @@ namespace Phasmo
                 var l = h.lights[i]; var go = new GameObject("lamp " + l.room); go.transform.SetParent(root, false); go.transform.position = new Vector3(l.x, h.ceiling - .36f, l.z); var L = Gfx.Lamp(go, LightType.Point, new Color(1, .68f, .38f), 0, 9.5f, true, .05f);
                 var bulb = GameObject.CreatePrimitive(PrimitiveType.Sphere); Destroy(bulb.GetComponent<Collider>()); bulb.transform.SetParent(go.transform, false); bulb.transform.localPosition = new Vector3(0, .1f, 0); bulb.transform.localScale = Vector3.one * .1f; var br = bulb.GetComponent<Renderer>(); br.sharedMaterial = Art.Mat("bulb"); br.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 var sw = GameObject.CreatePrimitive(PrimitiveType.Cube); sw.name = "switch"; sw.layer = UsableLayer; sw.transform.SetParent(root, false); sw.transform.position = new Vector3(l.sx, 1.2f, l.sz); sw.transform.rotation = Quaternion.Euler(0, l.sr, 0); sw.transform.localScale = new Vector3(.075f, .12f, .03f); sw.GetComponent<Renderer>().sharedMaterial = Art.Mat("wax"); sw.GetComponent<BoxCollider>().size = new Vector3(2.2f, 1.8f, 3); var u = sw.AddComponent<Usable>(); u.Kind = Use.Light; u.Index = i;
-                w.Lights.Add(new LightView { Def = l, Lamp = L, Switch = sw.transform, Bulb = br, Room = h.RoomNamed(l.room) }); var rm = h.RoomNamed(l.room); w.Lights[i].Reach = new Vector2(rm.x1 - rm.x0, rm.z1 - rm.z0).magnitude / 2 + .9f; w.Toggle(w.Lights[i], root, rm); w.Lights[i].Mirror = Gfx.Mirror(root, new Vector3(rm.CX, 1.45f, rm.CZ), new Vector3(rm.x1 - rm.x0, h.ceiling + .2f, rm.z1 - rm.z0));
+                w.Lights.Add(new LightView { Def = l, Lamp = L, Switch = sw.transform, Bulb = br, Room = h.RoomNamed(l.room) }); var rm = h.RoomNamed(l.room); w.Lights[i].Reach = new Vector2(rm.x1 - rm.x0, rm.z1 - rm.z0).magnitude / 2 + .9f; w.Toggle(w.Lights[i], root, rm); w.Lights[i].Mirror = w.Lights.Take(i).FirstOrDefault(o => o.Room == rm)?.Mirror ?? Gfx.Mirror(root, new Vector3(rm.CX, 1.45f, rm.CZ), new Vector3(rm.x1 - rm.x0, h.ceiling + .2f, rm.z1 - rm.z0));      // one to a room, however many lamps it has
             }
             var fb = new GameObject("fuse"); fb.layer = UsableLayer; fb.transform.SetParent(root, false); fb.transform.position = new Vector3(h.fuseX, 1.5f, h.fuseZ); fb.AddComponent<BoxCollider>().size = new Vector3(.3f, .7f, .5f); fb.AddComponent<Usable>().Kind = Use.Fuse;
             w.Van = Art.Make("van", root, new Vector3(h.truckX, -.4f, h.truckZ), 160).transform; w.Van.gameObject.layer = SolidLayer; w.Truck(); w.VanSpot = w.Van.TransformPoint(new Vector3(0, 0, -3.1f));
             var lv = new GameObject("leave"); lv.layer = UsableLayer; lv.transform.SetParent(w.Van, false); lv.transform.localPosition = new Vector3(1.15f, 1.7f, -1.9f); lv.AddComponent<BoxCollider>().size = new Vector3(.2f, .45f, .5f); lv.AddComponent<Usable>().Kind = Use.Leave;
             var vl = new GameObject("van light"); vl.transform.SetParent(w.Van, false); vl.transform.localPosition = new Vector3(0, 2.5f, -3.2f); Gfx.Lamp(vl, LightType.Point, new Color(.78f, .88f, 1), 1.8f, 8, true, .1f);
             var moon = new GameObject("moon"); moon.transform.SetParent(root, false); moon.transform.rotation = Quaternion.Euler(38, 28, 0); RenderSettings.sun = Gfx.Moon(moon);
-            Homestead.Create(w); Scarecrow.Create(root);
+            Homestead.Create(w); if (h.Farm) Scarecrow.Create(root); else if (h.creep != null && h.creep.Length > 1) Creeper.Create(w);
             // The barn and the back of the van mirror themselves too, so their metal and glass don't show open sky.
-            Gfx.Mirror(root, new Vector3(-15.5f, 1.9f, 3.5f), new Vector3(9, 3.9f, 13)); Gfx.Mirror(root, w.Van.TransformPoint(new Vector3(0, 1.7f, -.1f)), new Vector3(2.6f, 2.4f, 4.6f));
-            w.Wind = Art.Loop(w.gameObject, "wind", .3f, true); w.Crickets = Art.Loop(w.gameObject, "crickets", .2f, true); w.Room = Art.Loop(w.gameObject, "house", 0, true); w.Wind.Play(); w.Crickets.Play(); w.Room.Play(); var ck = h.furniture.First(f => f.kind == "clock"); var ct = new GameObject("clock tick").AddComponent<Ticker>(); ct.transform.SetParent(root, false); ct.transform.position = new Vector3(ck.x, 1.6f, ck.z); return w;
+            if (h.Farm) Gfx.Mirror(root, new Vector3(-15.5f, 1.9f, 3.5f), new Vector3(9, 3.9f, 13)); Gfx.Mirror(root, w.Van.TransformPoint(new Vector3(0, 1.7f, -.1f)), new Vector3(2.6f, 2.4f, 4.6f));
+            w.Wind = Art.Loop(w.gameObject, "wind", .3f, true); w.Crickets = Art.Loop(w.gameObject, "crickets", .2f, true); w.Room = Art.Loop(w.gameObject, "house", 0, true); w.Wind.Play(); w.Crickets.Play(); w.Room.Play(); var ck = h.furniture.FirstOrDefault(f => f.kind == "clock"); if (ck != null) { var ct = new GameObject("clock tick").AddComponent<Ticker>(); ct.transform.SetParent(root, false); ct.transform.position = new Vector3(ck.x, 1.6f, ck.z); } return w;
         }
         /// <summary>Four scraps of the family's story, left where they would have been left.</summary>
         public void Notes(CaseFile c)
         {
-            var spots = new[] { (new Vector3(4.05f, .752f, 8.0f), 24f), (new Vector3(9.75f, .945f, .42f), -12f), (new Vector3(3.2f, .441f, 2.22f), 70f), (new Vector3(12.0f, .014f, 9.35f), 145f) };
+            var spots = House.notes != null && House.notes.Length >= 4 ? House.notes.Select(n => (new Vector3(n.x, n.y, n.z), n.rot)).ToArray() : new[] { (new Vector3(4.05f, .752f, 8.0f), 24f), (new Vector3(9.75f, .945f, .42f), -12f), (new Vector3(3.2f, .441f, 2.22f), 70f), (new Vector3(12.0f, .014f, 9.35f), 145f) };
             for (int i = 0; i < 4; i++) { var g = GameObject.CreatePrimitive(PrimitiveType.Quad); g.name = "note"; Destroy(g.GetComponent<Collider>()); g.layer = UsableLayer; g.transform.SetParent(transform, false); g.transform.position = spots[i].Item1; g.transform.rotation = Quaternion.Euler(90, spots[i].Item2, 0); g.transform.localScale = new Vector3(.17f, .23f, 1); g.GetComponent<Renderer>().sharedMaterial = Art.Mat("dc_paper"); var b = g.AddComponent<BoxCollider>(); b.isTrigger = true; b.size = new Vector3(1.2f, 1.2f, .12f); var u = g.AddComponent<Usable>(); u.Kind = Use.Note; u.Index = i; }
         }
         void AddHide(Furniture f, GameObject g)
         {
-            float hw = f.kind == "wardrobe" ? .69f : f.kind == "pantry" ? .54f : .64f, d = f.kind == "wardrobe" ? .325f : .3f; var t = g.transform; var v = new HideView { F = f, Yaw = f.rot };
+            float hw = f.kind == "wardrobe" ? .69f : f.kind == "pantry" ? .54f : f.kind == "locker" ? .48f : .64f, d = f.kind == "wardrobe" ? .325f : .3f; var t = g.transform; var v = new HideView { F = f, Yaw = f.rot };
             for (int s = 1; s >= -1; s -= 2) { var q = Art.Make(f.kind + "_door", t, new Vector3(-s * hw, .09f, d)); q.transform.localScale = new Vector3(s, 1, 1); q.layer = UsableLayer; var b = q.AddComponent<BoxCollider>(); b.center = new Vector3(hw / 2, 1, 0); b.size = new Vector3(hw, 2, .06f); var u = q.AddComponent<Usable>(); u.Kind = Use.Hide; u.Index = Hides.Count; if (s > 0) v.L = q.transform; else v.R = q.transform; }
             var c = g.AddComponent<BoxCollider>(); c.center = new Vector3(0, 1.05f, -d + .03f); c.size = new Vector3(hw * 2, 2.1f, .06f); v.Inside = t.TransformPoint(new Vector3(0, 0, -.02f)); v.Out = t.TransformPoint(new Vector3(0, 0, d + .55f)); Hides.Add(v);
         }

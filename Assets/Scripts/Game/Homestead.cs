@@ -8,7 +8,7 @@ namespace Phasmo
     /// Everything about the farm that isn't the ghost: the clutter, the things that stir in the wind, the small lights and
     /// the noises of an old place. It is set dressing, run separately on every machine, and none of it counts as evidence.
     /// </summary>
-    public class Homestead : MonoBehaviour
+    public partial class Homestead : MonoBehaviour
     {
         class Sway { public Transform T; public float X, XGust, Z, ZGust, Speed, Lean, Phase; }
         class Glow { public Light L; public Renderer Bulb; public float Power, Waver, Seed, Near; public bool Mains; }
@@ -36,7 +36,7 @@ namespace Phasmo
 
         public static void Create(World world)
         {
-            var h = world.gameObject.AddComponent<Homestead>(); h.w = world; h.night = new Nightlife(Random.Range(0, 100000));
+            var h = world.gameObject.AddComponent<Homestead>(); h.w = world; h.night = new Nightlife(Random.Range(0, 100000), h.OwnStirs());
             h.Furnish(); h.Hang(); h.Lamps(); h.Voices(); if (world.Rocker) h.chairRest = world.Rocker.localRotation;
         }
 
@@ -74,6 +74,7 @@ namespace Phasmo
             var house = w.House;
             foreach (var win in house.windows)
             {
+                if (win.bare) continue;
                 bool x = win.axis == "x"; float line = x ? win.z : win.x, middle = x ? win.x : win.z, inward = line < 1 ? 1 : -1, wide = win.width * .33f, off = line + inward * (house.wall / 2 + .07f);
                 for (int s = -1; s <= 1; s += 2)
                 {
@@ -111,15 +112,21 @@ namespace Phasmo
 
         void Lamps()
         {
+            if (!w.House.Farm) { OwnLamps(); VanLamps(); return; }
             Kindle(transform, new Vector3(12.3f, .35f, 10.8f), LightType.Point, new Color(1, .52f, .36f), .14f, 2.8f, true, .08f, 0, .3f, true);    // nursery night light
             Kindle(transform, new Vector3(.62f, .22f, 4.05f), LightType.Point, new Color(1, .32f, .08f), .22f, 3.2f, false, .7f, 0, .4f, false);   // what's left of a fire
+            VanLamps();
+        }
+
+        void VanLamps()
+        {
             Kindle(w.Van, new Vector3(0, 2.65f, -.9f), LightType.Point, new Color(1, .87f, .68f), 1.1f, 3.8f, false, 0, 20, .2f, false);           // the van's ceiling strip
             Kindle(w.Van, new Vector3(0, 2.65f, 1.1f), LightType.Point, new Color(1, .87f, .68f), 1.1f, 3.8f, false, 0, 20, .2f, false);           // the van's ceiling strip
         }
 
         void Voices()
         {
-            foreach (var d in Nightlife.Hums)
+            foreach (var d in OwnHums())
             {
                 var g = new GameObject("hum " + d.Clip); g.transform.SetParent(transform, false); g.transform.position = new Vector3(d.X, d.Y, d.Z);
                 var src = Art.Loop(g, d.Clip, 0, false, d.Range); var low = g.AddComponent<AudioLowPassFilter>(); low.cutoffFrequency = 22000;
@@ -204,7 +211,7 @@ namespace Phasmo
             if (run == null)
             {
                 ratWait -= dt; if (ratWait > 0 || !calm) return;
-                foreach (var r in RatRuns) if (Vector3.Distance((r[0] + r[1]) / 2, ear) < 7) { run = r; runT = 0; break; }
+                foreach (var r in Runs) if (Vector3.Distance((r[0] + r[1]) / 2, ear) < 7) { run = r; runT = 0; break; }
                 if (run == null) { ratWait = 5; return; }
                 var d = run[1] - run[0]; rat.position = run[0]; rat.rotation = Quaternion.Euler(0, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, 0); rat.gameObject.SetActive(true);
                 Art.Play(Random.value < .5f ? "amb_rat0" : "amb_rat1", run[0], .4f, 7, Random.Range(.9f, 1.15f));
