@@ -273,16 +273,19 @@ def mourner():
 # ------------------------------------------------------------------ Crooked Man: too tall for the doorways
 def crooked_man():
     fingers = {f"{q} Finger{f}{e}": (1.75 if f != "0" else 1.35, .72) for q in "LR" for f in "01234" for e in ("", "1", "2")}
-    o, J, src = load("Male_Adult_05", {**both("UpperArm", (1.30, .72)), **both("Forearm", (1.48, .66)), "Neck": (1.9, .68), **both("Thigh", (1.20, .74)), **both("Calf", (1.24, .70)), "Spine": (1.08, .78), "Spine1": (1.1, .76), "Spine2": (1.05, .84), "handL": (1.28, .86), "handR": (1.28, .86), **fingers})
+    o, J, src = load("Male_Adult_05", {**both("UpperArm", (1.30, .72)), **both("Forearm", (1.48, .66)), "Neck": (1.9, .68), **both("Thigh", (1.20, .74)), **both("Calf", (1.24, .70)), "Spine": (1.08, .78), "Spine1": (1.1, .76), "Spine2": (1.05, .84), "handL": (1.28, .86), "handR": (1.28, .86), **fingers}, cut=("opacity",))
     sculpt(o, J, gaunt(1.25, 1.35))
     # a grin that goes back nearly to the ears, and does not move
     for side, x in (("L", -1), ("R", 1)):
         push(o, side + "MouthCorner", (x * .017, -.012, .013)); push(o, side + "Caninus", (x * .004, 0, .007)); push(o, side + "Upperlip", (x * .003, 0, .004))
         push(o, side + "Masseter", (x * .004, 0, .004)); push(o, side + "MouthBottom", (x * .005, -.002, -.002)); push(o, side + "Cheek", (x * .004, .002, .006))
         push(o, (side + "EyeBlinkTop",), (0, 0, .004)); push(o, side + "EyeBlinkBottom", (0, 0, -.002))
-    push(o, "jaw", (0, .008, -.008)); dent(o, J, (0, .112, -.002), (.022, .02, .014), (0, .012, -.012))
+    push(o, "jaw", (0, .004, -.005)); dent(o, J, (0, .112, -.002), (.022, .02, .014), (0, .005, -.004))
     H = Paint(o, J, src, "head", ["head"]); photo = H.c.copy(); H.bald(701); H.dead((.93, .89, .74), 702, warm=.08, vein=1.0, mottle=.9, contrast=1.45)
     H.sockets(1.0, (.05, .012, .008), 1.15); H.hollow(1.3)
+    face_ = H.blob((0, .10, .14), (.045, .04, .025)); tone_ = (H.c * face_[..., None]).sum((0, 1)) / face_.sum()   # no beard: on a stretched jaw it reads as straw
+    beard = (smooth(.072, .050, H.Q[..., 2]) * smooth(.01, .04, H.Q[..., 1]) * (1 - H.eyeball()) * (H.X > .16))[..., None]
+    H.c = H.c * (1 - beard * .93) + tone_ * (.86 + .24 * H.noise(380, 707, 2)[..., None]) * beard * .93; H.nor = H.nor * (1 - beard * .8) + np.array((.5, .5, 1)) * beard * .8; H.creases(.6, 80, 708)
     m = (head(J, "LMouthCorner") + head(J, "RMouthCorner")) / 2
     grin = np.exp(-((H.Q[..., 2] - m[2] - 6.5 * (H.Q[..., 0]) ** 2) / .0075) ** 4) * smooth(.056, .040, np.abs(H.Q[..., 0])) * smooth(.06, .08, H.Q[..., 1]) * (1 - H.eyeball())
     rows = np.clip(grin, 0, 1); gaps = smooth(.55, .9, np.abs(np.sin(H.Q[..., 0] * math.pi / .0062))); bite = np.exp(-((H.Q[..., 2] - m[2] - 6.5 * H.Q[..., 0] ** 2) / .0011) ** 2)
@@ -290,20 +293,52 @@ def crooked_man():
     edge = np.clip(np.exp(-((np.abs(H.Q[..., 2] - m[2] - 6.5 * H.Q[..., 0] ** 2) - .0085) / .0026) ** 2) * smooth(.058, .044, np.abs(H.Q[..., 0])) * smooth(.06, .08, H.Q[..., 1]), 0, 1); H.mix((.13, .025, .022), edge * .9)
     H.h += rows * (gaps - .5) * .0008
     t = teeth_of(H, photo); H.mix((.62, .53, .30), t * .9); H.r = H.r * (1 - rows) + .25 * rows
-    H.eyes("pale"); H.save("true_crooked_head", up=2, mask=True)
+    H.eyes("pale"); H.mix((.02, .01, .01), smooth(.0045, .0075, np.hypot(H.X - .263, H.Y - .931)) * smooth(.020, .012, np.hypot(H.X - .263, H.Y - .931)) * H.eyeball() * .25); H.save("true_crooked_head", up=2, mask=True)
     B = Paint(o, J, src, "body", ["body"], skin=HANDS + NECK); cloth = (B.c @ LUM)[..., None] * .26 * np.array((1.1, .95, .8)); B.dead((.92, .88, .74), 703, warm=.08, vein=1.2); k = smooth(.4, .6, B.w["skin"])[..., None]
     B.c = cloth * (1 - k) + B.c * k; B.mix((.06, .035, .02), B.w["skin"] * smooth(.5, .7, B.noise(30, 704)) * .6); B.save("true_crooked_body", smooth_=.3)
-    grain("true_crooked_coat", (.090, .066, .042), 51, kind="wool"); grain("true_crooked_felt", (.062, .048, .036), 52, kind="wool", meters=.2)
-    dress(o, {"head": "true_crooked_head", "body": "true_crooked_body"}); opacity(o, J, src, "true_crooked_hair", (.26, .22, .17), 1.2); dress(o, {"opacity": "true_crooked_hair"})
+    grain("true_crooked_coat", (.135, .098, .062), 51, kind="wool", var=.5); grain("true_crooked_felt", (.085, .066, .048), 52, kind="wool", meters=.2); grain("true_crooked_shirt", (.44, .39, .29), 55, kind="linen", var=.45, meters=.35)
+    grain("true_crooked_tooth", (.66, .55, .29), 56, kind="linen", var=.55, meters=.02, two=False, smooth_=.55); flat("true_brass", (.52, .38, .13), .55, .9); flat("true_black", (.012, .01, .01), .2)
+    dress(o, {"head": "true_crooked_head", "body": "true_crooked_body"}); locks = hair(o, J, "true_crooked_hair", (.115, .095, .065), 705, n=46, length=.24, curtain=0, rad=(.072, .092, .105), crown=.188, y=.014, wet=.25, width=.35); hair_weights(locks, J)
     hip = at(J, "hips")[2]; knee = at(J, "L Calf")[2]
     coat = shell(o, J, lambda P, W: (W(*TORSO, "L UpperArm", "R UpperArm") + .9 * W("L Forearm", "R Forearm") > .55) & (P[:, 2] > hip - .06), "true_crooked_coat", gap=.014, wrinkle=.01, tear=.12, seed=53, name="coat", ragged=.24)
     tails = skirt(J, o, "true_crooked_coat", hip + .08, knee * .45, (.15, .12), (.25, .21), 54, depth=.03, folds=11, ragged=.28, tear=.30, trail=.10, arc_=(math.pi / 2 + .42, math.pi * 2.5 - .42))
     drape_weights([tails], o, J)
-    # a hat that has been sat on
-    brow = at(J, "head") + V(0, .04, .178); p = Part("hat"); tilt = (-9, 8, 0)
-    p.lathe("true_crooked_felt", tuple(brow + V(.006, 0, .004)), [(.150, -.012), (.148, -.004), (.100, .004), (.094, .012), (.090, .075), (.097, .14), (.090, .19), (.070, .197), (.002, .185)], n=28, rot=tilt)
-    hat = p.obj(); P = verts(hat); q = P - brow; hi = smooth(.02, .19, q[:, 2]); P[:, 0] += hi ** 2 * .06 + np.sin(hi * 9) * .012; P[:, 1] -= hi * .025; P[:, 2] -= smooth(.07, .16, np.hypot(q[:, 0], q[:, 1])) * (.02 + .02 * np.sin(np.arctan2(q[:, 1], q[:, 0]) * 3)); put(hat, P); rigid(hat, "head")
-    finish("true_crooked_man", o, J, [coat, tails, hat])
+    # real teeth in the grin, long and crowded, that stay put whatever the jaw does
+    sf = surface(o); h = at(J, "head"); p = Part("teeth"); r = random.Random(706)
+    def face_(x, z):
+        q = sf.ray_cast(Vector((h[0] + x, h[1] + .4, h[2] + z)), Vector((0, -1, 0)), .6)[0]
+        return None if q is None or q.y - h[1] < .055 else np.array(q)
+    for row in (1, -1):
+        x = -.041 + (.003 if row < 0 else 0)
+        while x < .042:
+            w = r.uniform(.0048, .0068); mid = x + w / 2; line = m[2] + 6.5 * mid ** 2; L = r.uniform(.0065, .0105) * (1 - .45 * (mid / .045) ** 2)
+            root, tip = face_(mid, line + row * (L + .001)), face_(mid, line + row * .0012)
+            if root is not None and tip is not None:
+                root = root + V(0, -.001, 0); tip = tip + V(r.uniform(-.0008, .0008), .0042, 0); p.tube("true_crooked_tooth", [tuple(root), tuple((root + tip) / 2 + V(0, .002, 0)), tuple(tip)], w * .50, 8, w * .28)
+            x += w + r.uniform(.0002, .0011)
+    teeth = rigid(p.obj(), "head")
+    # a starched front gone yellow, a wing collar, a bootlace tie and brass buttons
+    neck = at(J, "Neck"); chest = at(J, "Spine")[2]
+    front = shell(o, J, lambda P, W: (W("Spine", "Spine1", "Spine2", "L Clavicle", "R Clavicle") > .5) & (P[:, 1] > at(J, "Spine2")[1] + .02) & (np.abs(P[:, 0]) < .006 + .075 * smooth(chest - .02, neck[2] - .03, P[:, 2])) & (P[:, 2] < neck[2] - .01) & (P[:, 2] > chest - .02), "true_crooked_shirt", gap=.021, wrinkle=.003, seed=57, name="front", ragged=.12)
+    nz = neck[2] + .012; p = Part("collar")
+    for k_ in range(3): p.tube("true_crooked_shirt", [tuple(hit(sf, (neck[0], neck[1] + .012, nz - k_ * .009), (math.sin(a), math.cos(a), 0), .007, far=.10)) for a in np.linspace(.22, 2 * math.pi - .22, 40)], .0062, 7)
+    collar = rigid(p.obj(), "Neck")
+    p = Part("tie"); knot = hit(sf, (0, neck[1], neck[2] - .022), (0, 1, 0), .030, far=.2); p.ball("true_black", tuple(knot), .009, n=10)
+    for s_, L in ((-1, .15), (1, .21)): p.tube("true_black", [tuple(knot), tuple(knot + V(s_ * .018, .012, -L * .45)), tuple(knot + V(s_ * .030, .008, -L))], .0036, 6)
+    tie = rigid(p.obj(), "Spine2")
+    buttons = []
+    for s_ in (-1, 1):
+        for i in range(4):
+            z_ = neck[2] - .10 - i * .065; q = hit(sf, (s_ * .055, at(J, "Spine1")[1] * .6, z_), (s_ * .25, 1, 0), .022, far=.24)
+            p = Part("b"); p.ball("true_brass", tuple(q), .0095, (1, .5, 1), n=14); buttons.append(rigid(p.obj(), "Spine2" if z_ > at(J, "Spine2")[2] else "Spine1" if z_ > at(J, "Spine")[2] + .03 else "hips"))
+    # a tall hat that has been sat on, pushed to the back of the head so nothing hides the face
+    seat = at(J, "head") + V(0, .004, .190); p = Part("hat"); tilt = (24, 9, 0)
+    p.lathe("true_crooked_felt", tuple(seat), [(.120, -.010), (.118, -.002), (.086, .003), (.080, .010), (.071, .075), (.075, .135), (.069, .200), (.054, .208), (.002, .196)], n=32, rot=tilt)
+    hat = p.obj(); P = verts(hat); q = P - seat; up = np.array(Euler([math.radians(a) for a in tilt]).to_matrix()) @ V(0, 0, 1); hi = smooth(.02, .20, q @ up)
+    P[:, 0] += hi ** 2 * .055 + np.sin(hi * 10) * .010; P[:, 1] -= hi * .012; P -= up * (smooth(.06, .14, np.linalg.norm(q - np.outer(q @ up, up), axis=1)) * (.012 + .016 * np.sin(np.arctan2(q[:, 1], q[:, 0]) * 3)))[:, None]; put(hat, P); rigid(hat, "head")
+    p = Part("hatband"); M_ = np.array(Euler([math.radians(a) for a in tilt]).to_matrix())
+    p.tube("true_black", [tuple(seat + M_ @ V(math.cos(a) * .080, math.sin(a) * .080, .022)) for a in np.linspace(0, 2 * math.pi, 41)], .0075, 6); hatband = rigid(p.obj(), "head")
+    finish("true_crooked_man", o, J, [coat, tails, hat, hatband, locks, teeth, front, collar, tie, *buttons])
 
 # ------------------------------------------------------------------ Hollow Child: ready or not
 def hollow_child():
