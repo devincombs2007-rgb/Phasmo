@@ -132,11 +132,12 @@ namespace Phasmo.Core
     {
         public static void Apply(float[] pcm, int rate = 16000)
         {
-            if (pcm == null || pcm.Length < 4) return; var was = (float[])pcm.Clone(); double w = 2 * Math.PI * 70 / rate;
+            if (pcm == null || pcm.Length < 4) return; var was = (float[])pcm.Clone(); double w = 2 * Math.PI * 75 / rate;   // three whole turns to a frame, so the hum doesn't click
             for (int i = 0; i < pcm.Length; i++)
             {
                 // Read at two thirds speed (the pitch drops), and beat it against a low hum.
                 float at = i * 2f / 3; int k = (int)at; float f = at - k, low = was[k] + (was[Math.Min(was.Length - 1, k + 1)] - was[k]) * f;
+                low += (was[i] - low) * Math.Max(0, 1 - (pcm.Length - 1 - i) / 64f);   // and back on their own words by the end of the frame
                 float x = low * .85f + was[i] * (float)Math.Sin(w * i) * .6f;
                 pcm[i] = Math.Max(-1, Math.Min(1, x));
             }

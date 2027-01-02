@@ -37,7 +37,7 @@ namespace Phasmo
         bool Level(Vector3 a, Vector3 b) => Mathf.Abs(a.y - b.y) < 1.6f;
 
         /// <summary>Small loose things only. Never the book, and never salt: those can hold evidence.</summary>
-        bool Rockable(Item i) => i.Holder < 0 && !i.On && !i.Spent && i.Kind != Gear.Book && i.Kind != Gear.Salt && World.I.Here(i.Pos) != null;
+        bool Rockable(Item i) => i.Holder < 0 && !i.On && !i.Spent && i.Kind != Gear.Book && i.Kind != Gear.Salt;
 
         /// <summary>What a dead player would touch from where they are: an item, a friend, a lamp, or a friend's torch (negative, -1 - id). Null if there is nothing.</summary>
         int? TargetFor(DeadStir what, Mate m, float yaw)

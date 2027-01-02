@@ -104,7 +104,7 @@ namespace Phasmo
             if (Pad.Interact && Aim != null) switch (Aim.Kind)
             {
                 case Use.Door: m.Do(new Fx { K = Msg.Door, A = Aim.Index }); break; case Use.Light: m.Do(new Fx { K = Msg.Light, A = Aim.Index }); break; case Use.Fuse: m.Do(new Fx { K = Msg.Fuse }); break;
-                case Use.Hide: if (hideT < .5f) break; Hiding = Aim.Index; hideT = 0; crouch = false; m.Do(new Fx { K = Msg.Hide, A = Hiding }); transform.rotation = Quaternion.Euler(0, World.I.Hides[Hiding].Yaw, 0); pitch = 0; break;
+                case Use.Hide: if (m.IAmWorn) { App.I.Toast("It won't hide."); break; } if (hideT < .5f) break; Hiding = Aim.Index; hideT = 0; crouch = false; m.Do(new Fx { K = Msg.Hide, A = Hiding }); transform.rotation = Quaternion.Euler(0, World.I.Hides[Hiding].Yaw, 0); pitch = 0; break;
                 case Use.Gadget: ((Gadget)Aim).Press(); break; case Use.Board: m.Do(new Fx { K = Msg.Sit, A = m.Sitting(m.MeId) ? 0 : 1 }); break; case Use.Leave: m.Do(new Fx { K = Msg.Leave }); break; case Use.Note: App.I.ReadNote(Aim.Index); break;
                 case Use.Item: if (mine.Count >= 3) App.I.Toast("Your hands are full. Drop something first."); else { wanted = AimItem.Id; wantedT = Time.time + 2; m.Do(new Fx { K = Msg.Take, A = AimItem.Id }); } break;
             }
