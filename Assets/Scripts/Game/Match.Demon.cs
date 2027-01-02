@@ -184,6 +184,7 @@ namespace Phasmo
                 if (night.Rite.Warning && Downstairs(m) && P.Dist(Flat(m.Pos), Summoning.Circle(h)) < Summoning.QuenchReach) { var was = night.Rite.Phase; night.Rite.Quench(); ouija.Open *= .25f; hit = 2; Moved(was); SendBoard(""); }
                 else if (night.Rite.Abroad && night.Brain != null && soul != null && night.Brain.Splash(soul, senses)) hit = 1;
             }
+            if (PossessSplash(m) && hit == 0) hit = 1;
             if (left <= 0) { it.Spent = true; SendItem(it); }
             Emit(new Fx { K = Msg.Sprinkle, A = it.Id, B = hit | left << 4, W = m.Yaw, X = m.Pos.x, Y = m.Pos.y + 1.35f, Z = m.Pos.z });
             return true;

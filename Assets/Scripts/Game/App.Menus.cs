@@ -308,7 +308,7 @@ namespace Phasmo
             void Line(string what, string amount, Color c, int size = 28) { Ui.Text(what, 980, r, 600, size, c); Ui.Text(amount, end - 300, r, 300, size, c, null, TextAnchor.UpperRight); r += size + 12; }
             Line(right ? "Right answer" : "Call-out fee", "$" + basePay, Ui.Bone);
             if (died) Line("You died, half the fee", "-$" + lostPay, Ui.Red);
-            Line("Side jobs", "$" + (sidePay - photos), Ui.Bone); if (photos > 0) Line("Photographs", "$" + photos, Ui.Bone); if (contractBonus > 0) Line("Contract bonus", "$" + contractBonus, Ui.Bone); Ui.Box(980, r, end - 980, 2, Ui.Faint); r += 12;
+            Line("Side jobs", "$" + (sidePay - photos - match.ErrandPay), Ui.Bone); if (match.ErrandPay > 0) Line("What you did for it", "$" + match.ErrandPay, Ui.Bone); if (photos > 0) Line("Photographs", "$" + photos, Ui.Bone); if (contractBonus > 0) Line("Contract bonus", "$" + contractBonus, Ui.Bone); Ui.Box(980, r, end - 980, 2, Ui.Faint); r += 12;
             Line("Paid", "$" + earned, Ui.Bone, 36); Line("In the bank", "$" + money, Ui.Dim, 26);
             Line("Time, " + match.Terms.Name, TimeSpan.FromSeconds(jobTime).ToString(@"mm\:ss"), Ui.Dim, 26);
             if (prints) van.Prints(1420, 640);

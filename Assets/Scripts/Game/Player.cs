@@ -17,7 +17,7 @@ namespace Phasmo
         public static Vector2 Move { get { var v = G != null ? Shaped(G.leftStick, Prefs.S.LeftDead) : Vector2.zero; if (K != null) v += new Vector2((K.dKey.isPressed ? 1 : 0) - (K.aKey.isPressed ? 1 : 0), (K.wKey.isPressed ? 1 : 0) - (K.sKey.isPressed ? 1 : 0)); return Vector2.ClampMagnitude(v, 1); } }
         public static bool RunPress => B(g => g.leftStickButton, Key.LeftShift); public static void Quiet() { rumble = 0; G?.SetMotorSpeeds(0, 0); }
         public static Vector2 Look(float sens) { var v = Vector2.zero; if (G != null) { var s = Shaped(G.rightStick, Prefs.S.RightDead); if (Prefs.S.InvertX) s.x = -s.x; v += s * s.magnitude * 175 * sens * Time.deltaTime; } if (M != null) v += M.delta.ReadValue() * .07f * sens; return v; }
-        public static bool Interact => B(g => g.buttonSouth, Key.E); public static bool Use => B(g => g.rightTrigger, Key.F) || M != null && M.leftButton.wasPressedThisFrame; public static bool Drop => B(g => g.buttonNorth, Key.G); public static bool Next => B(g => g.rightShoulder, Key.Q); public static bool Torch => B(g => g.leftShoulder, Key.T); public static bool Crouch => B(g => g.buttonEast, Key.C); public static bool Run => B(g => g.leftStickButton, Key.LeftShift, true); public static bool Walkie => B(g => g.leftTrigger, Key.V, true); public static bool Journal => B(g => g.selectButton, Key.J); public static bool Ask => B(g => g.buttonWest, Key.R); public static bool Menu => B(g => g.startButton, Key.Escape);
+        public static bool Interact => B(g => g.buttonSouth, Key.E); public static bool Use => B(g => g.rightTrigger, Key.F) || M != null && M.leftButton.wasPressedThisFrame; public static bool Drop => B(g => g.buttonNorth, Key.G); public static bool Next => B(g => g.rightShoulder, Key.Q); public static bool Torch => B(g => g.leftShoulder, Key.T); public static bool Crouch => B(g => g.buttonEast, Key.C); public static bool Run => B(g => g.leftStickButton, Key.LeftShift, true); public static bool Walkie => B(g => g.leftTrigger, Key.V, true); public static bool Journal => B(g => g.selectButton, Key.J); public static bool Ask => B(g => g.buttonWest, Key.R); public static bool Holding => B(g => g.buttonSouth, Key.E, true); public static bool Menu => B(g => g.startButton, Key.Escape);
         public static bool Up => B(g => g.dpad.up, Key.UpArrow); public static bool Down => B(g => g.dpad.down, Key.DownArrow); public static bool Left => B(g => g.dpad.left, Key.LeftArrow); public static bool Right => B(g => g.dpad.right, Key.RightArrow); public static bool Ok => B(g => g.buttonSouth, Key.Enter); public static bool Back => B(g => g.buttonEast, Key.Backspace);
         static float rumble; public static void Rumble(float low, float high, float time) { if (!Prefs.S.Vibration) return; rumble = Mathf.Max(rumble, time); G?.SetMotorSpeeds(low, high); }
         public static void Tick() { if (rumble > 0 && (rumble -= Time.unscaledDeltaTime) <= 0) G?.SetMotorSpeeds(0, 0); }
@@ -90,9 +90,13 @@ namespace Phasmo
         bool Carried(int id) { for (int k = 0; k < mine.Count; k++) if (mine[k].Id == id) return true; return false; }
         void Hands(Match m, Mate me)
         {
-            if (Pad.Torch) { TorchOn = !TorchOn; Art.Play("switch", Head, .4f, 4, 1.4f); } Aim = null; AimItem = null; if (Dead || Hiding >= 0) return;
+            if (Pad.Torch) { TorchOn = !TorchOn; Art.Play("switch", Head, .4f, 4, 1.4f); } Aim = null; AimItem = null; bool pulling = m.Pulling(this, Time.deltaTime);
+            // The dead have three buttons left: rock something, breathe on someone, blink a light.
+            if (Dead) { if (Pad.Ask) m.AskStir(DeadStir.Move, Yaw); if (Pad.Drop) m.AskStir(DeadStir.Breath, Yaw); if (Pad.Use) m.AskStir(DeadStir.Blink, Yaw); return; }
+            if (Hiding >= 0) return;
             if (Physics.Raycast(Head, Cam.transform.forward, out var h, 2.1f, 1 << World.UsableLayer | 1 << World.SolidLayer, QueryTriggerInteraction.Collide)) { var u = h.collider.GetComponent<Usable>(); if (u != null) { Aim = u; if (u.Kind == Use.Item) AimItem = m.Items[u.Index]; } }
             if (Aim == null) { float best = .16f; foreach (var i in m.Items) if (i.Holder < 0) { var d = i.View.transform.position - Head; if (d.magnitude > 2.3f) continue; float off = Vector3.Cross(Cam.transform.forward, d).magnitude; if (Vector3.Dot(d, Cam.transform.forward) > 0 && off < best && !Walled(Head, i.View.transform.position + Vector3.up * .05f)) { best = off; AimItem = i; Aim = i.View.GetComponent<Usable>(); } } }
+            if (pulling) { Aim = null; AimItem = null; }   // A is for getting hold of them, not for the door behind them
             mine.Clear(); foreach (var i in m.Items) if (i.Holder == m.MeId) mine.Add(i); // Picked up: put it in hand only once the host agrees it is yours.
             if (wanted >= 0) { if (Carried(wanted)) { Held = wanted; wanted = -1; } else if (Time.time > wantedT) wanted = -1; }
             if (Held >= 0 && !Carried(Held)) Held = -1; if (Held < 0 && mine.Count > 0) Held = mine[mine.Count - 1].Id; if (Pad.Next && mine.Count > 1) { Held = mine[(mine.FindIndex(i => i.Id == Held) + 1) % mine.Count].Id; Art.Play("pickup", Head, .25f, 4); }
@@ -100,7 +104,7 @@ namespace Phasmo
             if (Pad.Interact && Aim != null) switch (Aim.Kind)
             {
                 case Use.Door: m.Do(new Fx { K = Msg.Door, A = Aim.Index }); break; case Use.Light: m.Do(new Fx { K = Msg.Light, A = Aim.Index }); break; case Use.Fuse: m.Do(new Fx { K = Msg.Fuse }); break;
-                case Use.Hide: if (hideT < .5f) break; Hiding = Aim.Index; hideT = 0; crouch = false; m.Do(new Fx { K = Msg.Hide, A = Hiding }); transform.rotation = Quaternion.Euler(0, World.I.Hides[Hiding].Yaw, 0); pitch = 0; break;
+                case Use.Hide: if (m.IAmWorn) { App.I.Toast("It won't hide."); break; } if (hideT < .5f) break; Hiding = Aim.Index; hideT = 0; crouch = false; m.Do(new Fx { K = Msg.Hide, A = Hiding }); transform.rotation = Quaternion.Euler(0, World.I.Hides[Hiding].Yaw, 0); pitch = 0; break;
                 case Use.Gadget: ((Gadget)Aim).Press(); break; case Use.Board: m.Do(new Fx { K = Msg.Sit, A = m.Sitting(m.MeId) ? 0 : 1 }); break; case Use.Leave: m.Do(new Fx { K = Msg.Leave }); break; case Use.Note: App.I.ReadNote(Aim.Index); break;
                 case Use.Item: if (mine.Count >= 3) App.I.Toast("Your hands are full. Drop something first."); else { wanted = AimItem.Id; wantedT = Time.time + 2; m.Do(new Fx { K = Msg.Take, A = AimItem.Id }); } break;
             }
@@ -151,7 +155,7 @@ namespace Phasmo
         void TorchLight(float dt, Match m, Mate me)
         {
             float g = m.Ghost ? Vector3.Distance(m.Ghost.transform.position, transform.position) : 99; bool bad = m.Hunting && g < 9 || m.Dreadful && m.Hell && Vector3.Distance(m.Hell.Stands, transform.position) < 9 || Haunting.I.TorchSick > 0; torchJitter = bad ? (Mathf.PerlinNoise(Time.time * 21, 3) > .5f ? 1 : .06f) : 1; var i = Held >= 0 && Held < m.Items.Count ? m.Items[Held] : null; bool cam = i != null && i.Kind == Gear.Camcorder && i.On, uv = i != null && i.Kind == Gear.Uv && i.On; App.I.NightVision = cam && !Dead;
-            Torch.enabled = TorchOn && !Dead && !cam && !uv && Hiding < 0 && !m.Smothered; Gfx.Power(Torch, 34 * torchJitter); Torch.transform.localRotation = Quaternion.Slerp(Torch.transform.localRotation, Quaternion.Euler(1 + sway.y * 3, -1.5f + sway.x * 3, 0), dt * 8);
+            Torch.enabled = TorchOn && !Dead && !cam && !uv && Hiding < 0 && !m.Smothered && !m.Blinking(m.MeId) && !(m.IAmWorn && m.Surfacing(m.MeId) && Mathf.PerlinNoise(Time.time * 19, .3f) > .45f); Gfx.Power(Torch, 34 * torchJitter); Torch.transform.localRotation = Quaternion.Slerp(Torch.transform.localRotation, Quaternion.Euler(1 + sway.y * 3, -1.5f + sway.x * 3, 0), dt * 8);
         }
         public void Die() { if (Dead) return; Dead = true; if (Hiding >= 0 && Hiding < World.I.Hides.Count) Place2(World.I.Hides[Hiding].Out); Hiding = -1; Shake = 1; Pad.Rumble(1, 1, 1.2f); Art.Play("kill", Head, 1, 20, 1, true); App.I.Killed(); Held = wanted = -1; }
     }

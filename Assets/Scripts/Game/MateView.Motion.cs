@@ -54,6 +54,7 @@ namespace Phasmo
 
             Hands();
             pup.Skin.enabled = !m.Hidden; torch.enabled = m.Torch && !m.Hidden; torch.transform.position = pup.Head.position + transform.forward * .16f; torch.transform.rotation = Quaternion.Euler(aimPitch, aimYaw, 0);
+            Uncanny();
 
             // A step sounds as the foot lands.
             since += dt; bool landed;
@@ -95,7 +96,7 @@ namespace Phasmo
         /// <summary>Down once, away from whatever did it if there's room, and stays down.</summary>
         void Collapse()
         {
-            torch.enabled = false; pup.Look = Vector2.zero; pup.Twist = 0; pup.Hold(null); carried = null; carriedId = -1;
+            torch.enabled = false; if (eyeL) { eyeL.SetActive(false); eyeR.SetActive(false); } pup.Look = Vector2.zero; pup.Twist = 0; pup.Hold(null); carried = null; carriedId = -1;
             if (fallen) return; fallen = true; pup.Speed = 1;
             var ghost = Match.I != null ? Match.I.Ghost : null;
             if (ghost != null) { var to = ghost.transform.position - transform.position; if (to.x * to.x + to.z * to.z > .01f) transform.rotation = Quaternion.Euler(0, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg, 0); }

@@ -12,7 +12,7 @@ namespace Phasmo
     /// <summary>Your mic: proximity chat, walkie-talkie, how loud the ghost thinks you are, and the words it understands.</summary>
     public class VoiceChat : MonoBehaviour
     {
-        public static VoiceChat I; public float Level { get; private set; } public bool MicOk, Listening, Sending; public string Problem = "Starting the mic...", LastHeard = ""; AudioClip mic; int read, head; float[] hold = new float[VoiceCodec.Frame]; int fill; float hang, moved; ushort seq, loop; public bool Monitor; const int Myself = 249; MicFilter filter; float[] raw = new float[0], clean = new float[0]; bool walkie, wordsStarted; byte[] before; readonly Dictionary<int, Speaker> speakers = new Dictionary<int, Speaker>();
+        public static VoiceChat I; public float Level { get; private set; } public bool MicOk, Listening, Sending; /* frames heard from someone it was wearing */ public int Warped; public string Problem = "Starting the mic...", LastHeard = ""; AudioClip mic; int read, head; float[] hold = new float[VoiceCodec.Frame]; int fill; float hang, moved; ushort seq, loop; public bool Monitor; const int Myself = 249; MicFilter filter; float[] raw = new float[0], clean = new float[0]; bool walkie, wordsStarted; byte[] before; readonly Dictionary<int, Speaker> speakers = new Dictionary<int, Speaker>();
         float gain = 1; public float Gain { get => gain; set { gain = value; PlayerPrefs.SetFloat("micgain", value); } }
         public static void Create() => I = new GameObject("VoiceChat").AddComponent<VoiceChat>();
         VoiceMix people; bool? muted;
@@ -107,12 +107,12 @@ namespace Phasmo
             m.SendVoice(frame, walkie, seq++);
         }
 
-        public void Hear(int who, ushort seq, byte[] frame, bool stolen, bool radio, bool dead, Vector3 pos)
+        public void Hear(int who, ushort seq, byte[] frame, bool stolen, bool radio, bool dead, Vector3 pos, bool warped = false)
         {
             if (!speakers.TryGetValue(who, out var s) || !s) speakers[who] = s = Speaker.Create(who, who == Myself); var m = Match.I; var me = m != null ? m.Me : null; Mate mate = null; m?.Mates.TryGetValue(who, out mate); if (mate != null) { mate.Seen = Time.time; mate.Walkie = radio; } bool lobby = (m == null || !m.Running || m.Over) && !Hideout.Open;
             // Turned down or muted: that goes for their borrowed voice too.
             int owner = VoiceMix.Owner(who); float level = 1; if (m != null && owner != m.MeId && m.Mates.TryGetValue(owner, out var from)) level = People.Level(from.Name);
-            if (!dead && level > 0) Mix.Heard(radio ? Cue.Radio : Cue.Voice, 1); s.Push(seq, VoiceCodec.Decode(frame), pos + (stolen ? Vector3.zero : Vector3.up * 1.6f), stolen, radio && !lobby && !dead, dead || lobby, level);
+            if (!dead && level > 0) Mix.Heard(radio ? Cue.Radio : Cue.Voice, 1); var pcm = VoiceCodec.Decode(frame); if (warped) { VoiceWarp.Apply(pcm); Warped++; } s.Push(seq, pcm, pos + (stolen ? Vector3.zero : Vector3.up * 1.6f), stolen, radio && !lobby && !dead, dead || lobby, level);
         }
         /// <summary>New crew, clean lines: nothing from the last job may play again.</summary>
         public void Forget() { foreach (var s in speakers.Values) if (s) s.Forget(); }

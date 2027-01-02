@@ -35,6 +35,8 @@ mus_arrival.wav: AI-generated music, ElevenLabs Music (eleven_music_v2_5) on the
 sting.wav: AI-generated music, ElevenLabs Music (eleven_music_v2_5) on the owner's paid account; imported by Tools/audio/music_import.py. Not CC0.
 hunt_rush.wav: AI-generated music, ElevenLabs Music (eleven_music_v2_5) on the owner's paid account; imported by Tools/audio/music_import.py. Not CC0.
 hunt_close.wav: AI-generated music, ElevenLabs Music (eleven_music_v2_5) on the owner's paid account; imported by Tools/audio/music_import.py. Not CC0.
+veil_sigh, veil_stir, veil_other, veil_taken, veil_freed (the dead stirring, and possession): our own, synthesized from
+  noise and sine waves by Tools/audio/veil.py. No recordings.
 
 Levels: Tools/audio/loudness.py brings each group of sounds to the level in Tools/audio/levels.json (gain, and a smooth peak
 limit where needed). Run it after adding or replacing a sound. It never touches vo_*.
